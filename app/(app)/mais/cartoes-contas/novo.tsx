@@ -5,6 +5,7 @@ import { createCartaoConta, getCartoesContas } from '@/src/services/api/cartoesC
 import { getPessoasRelacionadas } from '@/src/services/api/pessoas';
 import {
   CartaoContaForm,
+  candidatosAGestor,
   cartaoContaParaInput,
   parSaldoCompleto,
   type CartaoContaFormValues,
@@ -24,6 +25,7 @@ function valoresIniciais(titularId: number | null): CartaoContaFormValues {
     contaDebitoId: null,
     saldoBase: null,
     saldoBaseData: '',
+    gestoresIds: [],
   };
 }
 
@@ -51,6 +53,9 @@ export default function NovoCartaoContaScreen() {
     }, [])
   );
 
+  const souTitular = values.titularId != null && values.titularId === titularDefault;
+  const nomeTitular = pessoas.find((p) => p.id === values.titularId)?.nome;
+
   const podeSalvar = values.nome.trim() !== '' && values.titularId != null && parSaldoCompleto(values);
 
   async function salvar() {
@@ -58,7 +63,8 @@ export default function NovoCartaoContaScreen() {
 
     setSalvando(true);
     try {
-      await createCartaoConta(cartaoContaParaInput(values));
+      // Para outra pessoa: quem cadastra passa a gerenciar (o backend faz).
+      await createCartaoConta(cartaoContaParaInput(values, { enviarGestores: souTitular }));
       router.back();
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
@@ -70,7 +76,21 @@ export default function NovoCartaoContaScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <CartaoContaForm values={values} onChange={setValues} pessoas={pessoas} contas={contas} />
+        <CartaoContaForm
+          values={values}
+          onChange={setValues}
+          pessoas={pessoas}
+          contas={contas}
+          gestores={
+            souTitular
+              ? { candidatos: candidatosAGestor(pessoas, values.titularId), editavel: true }
+              : {
+                  candidatos: [],
+                  editavel: false,
+                  aviso: `Você vai gerenciar esta conta junto com ${nomeTitular ?? 'quem é titular'}: importa extratos e edita. Quem é titular vê isso e pode retirar.`,
+                }
+          }
+        />
 
         <Pressable
           style={[styles.botao, (!podeSalvar || salvando) && styles.botaoDesabilitado]}

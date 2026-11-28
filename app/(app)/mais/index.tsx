@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { Link, router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/src/context/AuthContext';
 
@@ -16,6 +16,8 @@ export default function MaisScreen() {
       <Link href="/(app)/mais/ajuda">Ajuda e como usar</Link>
       <Link href="/(app)/mais/metas">Metas</Link>
       <Link href="/(app)/mais/cartoes-contas">Cartões e contas</Link>
+      {/* cast: os tipos de rota gerados listam esta pasta como .../importar-extrato/index */}
+      <Link href={'/(app)/mais/importar-extrato' as Href}>Importar extrato</Link>
       <Link href="/(app)/mais/despesas-fixas">Despesas fixas</Link>
       <Link href="/(app)/mais/receitas-fixas">Receitas fixas</Link>
       <Link href="/(app)/mais/relatorios">Relatórios</Link>
