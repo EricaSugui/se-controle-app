@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   base64DoDataUrl,
+  formaPagamentoDoMovimento,
   perguntaDoMovimento,
   preValoresDespesa,
   preValoresReceita,
@@ -92,6 +93,47 @@ describe('preValoresDespesa', () => {
   it('ignora sugestão que não é de despesa', () => {
     const v = preValoresDespesa(mov(), 3, { origem: 'fatura', decisao: 'sem_lancamento', motivo: 'fatura', nota: null });
     expect(v.categoriaId).toBeUndefined();
+  });
+});
+
+describe('formaPagamentoDoMovimento', () => {
+  const formas = [
+    { id: 1, nome: 'Boleto', ativo: true },
+    { id: 2, nome: 'Crédito', ativo: true },
+    { id: 3, nome: 'Débito', ativo: true },
+    { id: 4, nome: 'Dinheiro', ativo: true },
+    { id: 5, nome: 'PIX', ativo: true },
+  ];
+  const linha = (acao: string | null, tipo_banco: string | null, descricao: string) => ({ acao, tipo_banco, descricao });
+
+  it('PIX pelo tipo do lançamento, pela categoria do banco ou pela descrição', () => {
+    expect(formaPagamentoDoMovimento(linha('Pagamento de Pix QR Code', 'PIX', 'PIX QRS PADARIA'), formas)).toBe(5);
+    expect(formaPagamentoDoMovimento(linha('Pix enviado', 'Transferência', 'Pix enviado Fulana'), formas)).toBe(5);
+    expect(formaPagamentoDoMovimento(linha(null, 'DEBIT', 'PIX TRANSF FULANA 11 08'), formas)).toBe(5);
+    expect(formaPagamentoDoMovimento(linha('Transferência enviada pelo Pix', null, 'Transferência enviada pelo Pix - X'), formas)).toBe(5);
+  });
+
+  it('Boleto quando o banco fala em boleto', () => {
+    expect(formaPagamentoDoMovimento(linha('Pagamento de boleto', 'BOLETO', 'PAG BOLETO EMPRESA'), formas)).toBe(1);
+  });
+
+  it('Débito no resto do que sai da conta', () => {
+    expect(formaPagamentoDoMovimento(linha('Compra débito', 'COMPRA_NACIONAL', 'CAFE ESQUINA'), formas)).toBe(3);
+    expect(formaPagamentoDoMovimento(linha('IOF limite da conta', 'Impostos e Tributos', 'IOF'), formas)).toBe(3);
+  });
+
+  it('não confunde PIX dentro de outra palavra', () => {
+    expect(formaPagamentoDoMovimento(linha(null, null, 'PIXEL LOJA'), formas)).toBe(3);
+  });
+
+  it('null quando o catálogo não tem a forma', () => {
+    expect(formaPagamentoDoMovimento(linha('Pix enviado', null, 'X'), [{ id: 3, nome: 'Débito' }])).toBeNull();
+  });
+
+  it('entra no pré-preenchimento, mas a memória vale mais', () => {
+    expect(preValoresDespesa(mov(), 3, null, formas).formaPagamentoId).toBe(5);
+    const memoria = { origem: 'memoria' as const, decisao: 'compra' as const, preenchimento: { forma_pagamento_id: 3 } };
+    expect(preValoresDespesa(mov(), 3, memoria, formas).formaPagamentoId).toBe(3);
   });
 });
 

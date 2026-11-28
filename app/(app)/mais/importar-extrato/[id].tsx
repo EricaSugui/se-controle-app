@@ -5,6 +5,7 @@ import { PainelMovimento, type NomesDoCatalogo } from '@/src/components/domain/P
 import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getDashboard } from '@/src/services/api/dashboard';
+import { getFormasPagamento } from '@/src/services/api/formasPagamento';
 import { decidirMovimento, desfazerDecisaoMovimento, getRevisaoImportacao } from '@/src/services/api/importacoesExtrato';
 import { getOrigensReceita } from '@/src/services/api/origensReceita';
 import { nomeCasa } from '@/src/utils/casas';
@@ -13,7 +14,7 @@ import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { dataReal, ehSaida, proximoPendente, ROTULO_MOTIVO, textoSugestao, tituloDoMovimento } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
-import type { DecisaoMovimentoInput, FiltroRevisao, MovimentoRevisao, RevisaoImportacao } from '@/src/types';
+import type { DecisaoMovimentoInput, FiltroRevisao, FormaPagamento, MovimentoRevisao, RevisaoImportacao } from '@/src/types';
 
 // Revisão de uma importação (P4a, plano seção 8): lista no padrão das
 // telas de Despesas, filtros e um painel por movimento. Sair no meio não
@@ -44,6 +45,7 @@ export default function RevisaoImportacaoScreen() {
   const [irParaProxima, setIrParaProxima] = useState(true);
   const [terminou, setTerminou] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [formas, setFormas] = useState<FormaPagamento[]>([]);
   const [catalogo, setCatalogo] = useState<{ categorias: Map<number, string>; casas: Map<number, string>; origens: Map<number, string> }>({
     categorias: new Map(),
     casas: new Map(),
@@ -67,6 +69,7 @@ export default function RevisaoImportacaoScreen() {
   useFocusEffect(
     useCallback(() => {
       carregar();
+      getFormasPagamento(true).then(setFormas).catch(() => {});
       Promise.all([getCategorias(), getOrigensReceita(), getDashboard(competenciaAtual())])
         .then(([categorias, origens, dashboard]) =>
           setCatalogo({
@@ -148,6 +151,7 @@ export default function RevisaoImportacaoScreen() {
       movimento={selecionado}
       contaId={importacao.cartao_conta_id}
       nomes={nomes}
+      formas={formas}
       onDecidir={(d) => decidir(selecionado, d)}
       onDesfazer={() => desfazer(selecionado)}
       irParaProxima={irParaProxima}

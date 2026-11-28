@@ -65,8 +65,30 @@ export type PreValoresReceita = {
 const definido = <T extends object>(o: T) =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null)) as Partial<T>;
 
+const normalizar = (texto: string | null | undefined) =>
+  (texto ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+
+/**
+ * Forma de pagamento que o extrato indica: PIX quando o banco fala em Pix,
+ * Boleto quando fala em boleto, e Débito para o resto do que sai da conta.
+ * Procura pelo nome no catálogo; null se o catálogo não tiver.
+ */
+export function formaPagamentoDoMovimento(
+  m: Pick<MovimentoRevisao, 'acao' | 'tipo_banco' | 'descricao'>,
+  formas: { id: number; nome: string; ativo?: boolean }[]
+): number | null {
+  const texto = normalizar(`${m.acao ?? ''} ${m.tipo_banco ?? ''} ${m.descricao}`);
+  const alvo = /\bPIX\b/.test(texto) ? 'PIX' : /\bBOLETO\b/.test(texto) ? 'BOLETO' : 'DEBITO';
+  return formas.find((f) => f.ativo !== false && normalizar(f.nome) === alvo)?.id ?? null;
+}
+
 /** Formulário de despesa já com o que o extrato e a sugestão dizem. */
-export function preValoresDespesa(m: MovimentoRevisao, contaId: number, sugestao?: SugestaoMovimento | null): PreValoresDespesa {
+export function preValoresDespesa(
+  m: MovimentoRevisao,
+  contaId: number,
+  sugestao?: SugestaoMovimento | null,
+  formas: { id: number; nome: string; ativo?: boolean }[] = []
+): PreValoresDespesa {
   const p = sugestao && sugestao.decisao === 'compra' ? sugestao.preenchimento : {};
   return {
     valorParcela: Math.abs(Number(m.valor)),
@@ -77,7 +99,8 @@ export function preValoresDespesa(m: MovimentoRevisao, contaId: number, sugestao
       casaId: p.casa_id,
       pessoaId: p.pessoa_id,
       categoriaId: p.categoria_id,
-      formaPagamentoId: p.forma_pagamento_id,
+      // o que você escolheu da última vez vale mais que a regra
+      formaPagamentoId: p.forma_pagamento_id ?? formaPagamentoDoMovimento(m, formas),
     }),
   };
 }

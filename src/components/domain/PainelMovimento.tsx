@@ -14,7 +14,7 @@ import {
   tituloDoMovimento,
 } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
-import type { DecisaoMovimentoInput, MotivoSemLancamento, MovimentoRevisao, SugestaoMovimento } from '@/src/types';
+import type { DecisaoMovimentoInput, FormaPagamento, MotivoSemLancamento, MovimentoRevisao, SugestaoMovimento } from '@/src/types';
 
 // Painel de revisão de uma linha do extrato (P4a, plano seção 8): a
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
@@ -32,6 +32,8 @@ type Props = {
   movimento: MovimentoRevisao;
   contaId: number;
   nomes: NomesDoCatalogo;
+  /** Catálogo de formas de pagamento, para pré-preencher PIX, Boleto ou Débito. */
+  formas: FormaPagamento[];
   /** Grava a decisão; o pai recarrega a lista e decide se vai para a próxima. */
   onDecidir: (decisao: DecisaoMovimentoInput) => Promise<void>;
   onDesfazer: () => Promise<void>;
@@ -55,7 +57,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -123,7 +125,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, onDecidir, onDes
           </Text>
         </View>
         {saida ? (
-          <NovaDespesa key={`d-${m.id}`} preValores={preValoresDespesa(m, contaId, sugestaoUsada)} aoSalvar={aoSalvar} />
+          <NovaDespesa key={`d-${m.id}`} preValores={preValoresDespesa(m, contaId, sugestaoUsada, formas)} aoSalvar={aoSalvar} />
         ) : (
           <NovaReceita key={`r-${m.id}`} preValores={preValoresReceita(m, contaId, sugestaoUsada)} aoSalvar={aoSalvar} />
         )}
