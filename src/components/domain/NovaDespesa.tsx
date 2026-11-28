@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { createCompra } from '@/src/services/api/compras';
@@ -11,15 +11,18 @@ import { CompraForm, type CompraFormValues } from '@/src/components/domain/Compr
 import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
 import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
-import { competenciaAtual } from '@/src/utils/competencia';
+import { competenciaAtual, competenciaDaData } from '@/src/utils/competencia';
+import type { PreValoresDespesa } from '@/src/utils/importacaoExtrato';
 import { notificar } from '@/src/utils/confirmar';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
-import type { CartaoConta, CasaDashboard, Categoria, FormaPagamento, MembroCasa } from '@/src/types';
+import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa } from '@/src/types';
 
 // Formulário único de despesa. Usado por:
 // - Despesas → "+ Nova despesa" (app/(app)/despesas/novo.tsx);
 // - Despesas fixas → "Registrar pagamento"
-//   (app/(app)/mais/despesas-fixas/pagamento.tsx), já com a conta escolhida.
+//   (app/(app)/mais/despesas-fixas/pagamento.tsx), já com a conta escolhida;
+// - Importar extrato → revisão, já com valor, data, descrição e conta do
+//   extrato (e o que a sugestão trouxer).
 // Proposta: docs/propostas/proposta-ux-vinculo-despesas-contas-recorrentes.md
 // (workspace), seção 7: um único fluxo, com diferentes portas de entrada.
 
@@ -30,8 +33,8 @@ function hojeISO(): string {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
-function valoresIniciais(): CompraFormValues {
-  return {
+function valoresIniciais(pre?: PreValoresDespesa | null): CompraFormValues {
+  const base: CompraFormValues = {
     casaId: null,
     pessoaId: null,
     categoriaId: null,
@@ -44,17 +47,24 @@ function valoresIniciais(): CompraFormValues {
     valorParcela: null,
     acertoEixo: null,
   };
+  if (!pre) return base;
+  return { ...base, ...pre, descricao: pre.descricao, competencia: competenciaDaData(pre.data) };
 }
 
 type Props = {
   // Conta recorrente já escolhida ao abrir (porta de entrada das fixas).
   preVinculo?: { id: number; competencia: string } | null;
-  aoSalvar: () => void;
+  // Valores vindos de fora (linha do extrato). Lidos uma vez, ao montar.
+  preValores?: PreValoresDespesa | null;
+  aoSalvar: (compra: Compra) => void;
 };
 
-export function NovaDespesa({ preVinculo = null, aoSalvar }: Props) {
+export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar }: Props) {
   const { user } = useAuth();
-  const [values, setValues] = useState<CompraFormValues>(valoresIniciais);
+  // ref: o reset do foco não pode depender da identidade do objeto, senão
+  // cada render do pai apagaria o que a pessoa digitou
+  const pre = useRef(preValores).current;
+  const [values, setValues] = useState<CompraFormValues>(() => valoresIniciais(pre));
   const [casas, setCasas] = useState<CasaDashboard[]>([]);
   const [membros, setMembros] = useState<MembroCasa[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -69,10 +79,10 @@ export function NovaDespesa({ preVinculo = null, aoSalvar }: Props) {
   // mostraria o que foi digitado na última vez.
   useFocusEffect(
     useCallback(() => {
-      setValues(valoresIniciais());
+      setValues(valoresIniciais(pre));
       setVinculo(null);
       setChaveFormulario((k) => k + 1);
-    }, [])
+    }, [pre])
   );
 
   // Ao escolher a conta recorrente: casa e pessoa se ajustam ao contrato
@@ -144,7 +154,7 @@ export function NovaDespesa({ preVinculo = null, aoSalvar }: Props) {
 
     setSalvando(true);
     try {
-      await createCompra({
+      const compra = await createCompra({
         casa_id: values.casaId,
         pessoa_id: values.pessoaId,
         categoria_id: values.categoriaId,
@@ -160,7 +170,7 @@ export function NovaDespesa({ preVinculo = null, aoSalvar }: Props) {
         acerto_eixo: values.acertoEixo,
         ...(vinculo ? { despesa_fixa_id: vinculo.id, competencia_referencia: vinculo.competencia } : {}),
       });
-      aoSalvar();
+      aoSalvar(compra);
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
     } finally {

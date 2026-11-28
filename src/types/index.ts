@@ -98,6 +98,8 @@ export type Pessoa = {
   nome: string;
   email: string | null;
   ativo: boolean;
+  // vem em /pessoas/relacionadas: quem tem login pode gerenciar contas
+  supabase_user_id?: string | null;
 };
 
 export type TipoCartaoConta = 'credito' | 'debito' | 'aplicacao';
@@ -113,13 +115,20 @@ export type CartaoContaInput = {
   conta_debito_id: number | null; // só credito; conta debito/aplicacao do MESMO titular
   saldo_base: number | null; // só debito/aplicacao; par com saldo_base_data
   saldo_base_data: string | null; // AAAA-MM-DD; par com saldo_base
+  // quem gerencia além do titular (importa extratos e edita a conta). Só o
+  // titular envia; ausente = não muda a lista.
+  gestores_ids?: number[];
 };
+
+export type PapelNaConta = 'titular' | 'gestor';
 
 export type CartaoConta = CartaoContaInput & {
   id: number;
   ativo: boolean;
   created_at: string;
-  pode_editar: boolean;
+  pode_editar: boolean; // titular ou quem gerencia
+  papel: PapelNaConta | null; // null = só vê a conta por uma casa
+  gestores: { pessoa_id: number; nome: string }[];
 };
 
 export type CartaoCasaVisibilidadeInput = {
@@ -586,3 +595,97 @@ export type PercentualCusteio = {
   competencia: string; // MMM-AA
   percentual: number; // NUMERIC do Postgres pode chegar como string — coagir
 };
+
+// ─── Importação de extrato (P4a) ─────────────────────────────────────────
+// Contrato 3.13.0: openapi/resources/importacoes-extrato.yml (backend).
+
+export type FormatoExtrato = 'ofx' | 'itau_txt' | 'btg_xls' | 'nubank_csv';
+
+export type ImportacaoExtrato = {
+  id: number;
+  cartao_conta_id: number;
+  formato: FormatoExtrato;
+  nome_arquivo: string | null;
+  periodo_inicio: string | null;
+  periodo_fim: string | null;
+  total_lidas: number;
+  total_novas: number;
+  total_ja_vistas: number;
+  total_ja_resolvidas: number;
+  total_saldos: number;
+  total_ilegiveis: number;
+  linhas_ilegiveis?: { posicao: number; texto: string; motivo: string }[];
+  created_at: string;
+};
+
+export type ImportacaoExtratoListada = ImportacaoExtrato & { conta_nome: string; pendentes: number };
+
+export type ResumoImportacaoExtrato = { importacao: ImportacaoExtrato; avisos: string[] };
+
+export type MotivoSemLancamento = 'fatura' | 'transferencia' | 'estorno' | 'outro';
+
+export type DecisaoMovimento =
+  | { tipo: 'compra'; compra_id: number; decidido_em: string; registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null } }
+  | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
+  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string };
+
+export type PreenchimentoDespesa = {
+  casa_id?: number | null;
+  categoria_id?: number | null;
+  pessoa_id?: number | null;
+  forma_pagamento_id?: number | null;
+  descricao?: string | null;
+};
+
+export type PreenchimentoReceita = {
+  casa_id?: number | null;
+  origem_id?: number | null;
+  pessoa_id?: number | null;
+  observacao?: string | null;
+};
+
+export type SugestaoMovimento =
+  | { origem: 'memoria' | 'juros'; decisao: 'compra'; preenchimento: PreenchimentoDespesa }
+  | { origem: 'memoria'; decisao: 'receita'; preenchimento: PreenchimentoReceita }
+  | { origem: 'memoria' | 'fatura' | 'transferencia'; decisao: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null }
+  | { origem: 'candidato'; decisao: 'vinculo'; tipo: 'compra' | 'receita'; id: number };
+
+export type CandidatoMovimento = {
+  tipo: 'compra' | 'receita';
+  id: number;
+  data: string;
+  valor: number;
+  descricao: string | null;
+  casa_nome: string;
+  categoria_nome: string | null;
+  dias_de_diferenca: number;
+};
+
+export type MovimentoRevisao = {
+  id: number;
+  data_lancamento: string;
+  hora_lancamento: string | null;
+  data_original: string | null;
+  valor: number; // com sinal: negativo = saída
+  descricao: string;
+  acao: string | null;
+  contraparte: string | null;
+  tipo_banco: string | null;
+  status: 'pendente' | 'resolvido';
+  decisao: DecisaoMovimento | null;
+  sugestoes: SugestaoMovimento[];
+  candidatos: CandidatoMovimento[];
+};
+
+export type FiltroRevisao = 'todos' | 'pendentes' | 'resolvidos';
+
+export type RevisaoImportacao = {
+  importacao: ImportacaoExtrato & { conta_nome: string };
+  contagem: { todos: number; pendentes: number; resolvidos: number };
+  movimentos: MovimentoRevisao[];
+};
+
+export type DecisaoMovimentoInput =
+  | { compra_id: number }
+  | { receita_id: number }
+  | { motivo: MotivoSemLancamento; nota?: string | null };

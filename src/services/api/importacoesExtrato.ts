@@ -1,0 +1,34 @@
+import { api } from './client';
+import type {
+  DecisaoMovimentoInput,
+  FiltroRevisao,
+  ImportacaoExtratoListada,
+  ResumoImportacaoExtrato,
+  RevisaoImportacao,
+} from '../../types';
+
+// Importação de extrato (P4a). O arquivo vai em base64: o .xls do BTG é
+// binário, e quem lê o formato é o backend.
+export function importarExtrato(input: {
+  cartao_conta_id: number;
+  nome_arquivo: string | null;
+  conteudo_base64: string;
+}): Promise<ResumoImportacaoExtrato> {
+  return api.post<ResumoImportacaoExtrato>('/importacoes-extrato', input);
+}
+
+export function getImportacoesExtrato(): Promise<ImportacaoExtratoListada[]> {
+  return api.get<ImportacaoExtratoListada[]>('/importacoes-extrato');
+}
+
+export function getRevisaoImportacao(id: number, filtro: FiltroRevisao = 'todos'): Promise<RevisaoImportacao> {
+  return api.get<RevisaoImportacao>(`/importacoes-extrato/${id}/movimentos?filtro=${filtro}`);
+}
+
+export function decidirMovimento(id: number, decisao: DecisaoMovimentoInput): Promise<{ id: number; avisos: string[] }> {
+  return api.put<{ id: number; avisos: string[] }>(`/movimentos-bancarios/${id}/decisao`, decisao);
+}
+
+export function desfazerDecisaoMovimento(id: number): Promise<void> {
+  return api.delete<void>(`/movimentos-bancarios/${id}/decisao`);
+}
