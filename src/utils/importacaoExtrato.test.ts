@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   base64DoDataUrl,
   formaPagamentoDoMovimento,
+  sugestaoParaFormulario,
   perguntaDoMovimento,
   preValoresDespesa,
   preValoresReceita,
@@ -134,6 +135,31 @@ describe('formaPagamentoDoMovimento', () => {
     expect(preValoresDespesa(mov(), 3, null, formas).formaPagamentoId).toBe(5);
     const memoria = { origem: 'memoria' as const, decisao: 'compra' as const, preenchimento: { forma_pagamento_id: 3 } };
     expect(preValoresDespesa(mov(), 3, memoria, formas).formaPagamentoId).toBe(3);
+  });
+});
+
+describe('sugestaoParaFormulario', () => {
+  const juros = { origem: 'juros' as const, decisao: 'compra' as const, preenchimento: { categoria_id: 8 } };
+  const fatura = { origem: 'fatura' as const, decisao: 'sem_lancamento' as const, motivo: 'fatura' as const, nota: null };
+
+  it('usa a sugestão de despesa numa saída (ex.: IOF em Impostos e taxas)', () => {
+    expect(sugestaoParaFormulario(mov({ sugestoes: [juros] }))).toBe(juros);
+    expect(preValoresDespesa(mov(), 3, sugestaoParaFormulario(mov({ sugestoes: [juros] }))).categoriaId).toBe(8);
+  });
+
+  it('ignora sugestão que não preenche formulário', () => {
+    expect(sugestaoParaFormulario(mov({ sugestoes: [fatura] }))).toBeNull();
+  });
+
+  it('com várias memórias, a primeira (mais recente)', () => {
+    const a = { origem: 'memoria' as const, decisao: 'compra' as const, preenchimento: { categoria_id: 1 } };
+    const b = { origem: 'memoria' as const, decisao: 'compra' as const, preenchimento: { categoria_id: 2 } };
+    expect(sugestaoParaFormulario(mov({ sugestoes: [a, b] }))).toBe(a);
+  });
+
+  it('numa entrada, só sugestão de receita', () => {
+    const receita = { origem: 'memoria' as const, decisao: 'receita' as const, preenchimento: { origem_id: 1 } };
+    expect(sugestaoParaFormulario(mov({ valor: 10, sugestoes: [juros, receita] }))).toBe(receita);
   });
 });
 

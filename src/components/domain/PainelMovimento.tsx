@@ -10,6 +10,7 @@ import {
   preValoresDespesa,
   preValoresReceita,
   ROTULO_MOTIVO,
+  sugestaoParaFormulario,
   textoSugestao,
   tituloDoMovimento,
 } from '@/src/utils/importacaoExtrato';
@@ -154,7 +155,8 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidi
 
       {modo === 'escolher' && (
         <View style={styles.opcoes}>
-          <Pressable style={styles.opcao} onPress={() => { setSugestaoUsada(null); setModo('criar'); }}>
+          <Pressable style={styles.opcao} // sem tocar na sugestão, o formulário ainda usa a do mesmo tipo
+            onPress={() => { setSugestaoUsada(sugestaoParaFormulario(m)); setModo('criar'); }}>
             <Text style={styles.opcaoTitulo}>{saida ? 'Criar despesa' : 'Criar receita'}</Text>
             <Text style={styles.opcaoTexto}>Ainda não está no Tenência.</Text>
           </Pressable>

@@ -105,6 +105,16 @@ export function preValoresDespesa(
   };
 }
 
+/**
+ * Sugestão que preenche o formulário quando a pessoa escolhe "Criar despesa"
+ * (ou receita) direto, sem tocar na sugestão: a primeira do mesmo tipo (a
+ * memória mais recente, ou juros e IOF em "Impostos e taxas").
+ */
+export function sugestaoParaFormulario(m: Pick<MovimentoRevisao, 'valor' | 'sugestoes'>): SugestaoMovimento | null {
+  const tipo = ehSaida(m) ? 'compra' : 'receita';
+  return m.sugestoes.find((s) => s.decisao === tipo) ?? null;
+}
+
 /** Formulário de receita já com o que o extrato e a sugestão dizem. */
 export function preValoresReceita(m: MovimentoRevisao, contaId: number, sugestao?: SugestaoMovimento | null): PreValoresReceita {
   const p = sugestao && sugestao.decisao === 'receita' ? sugestao.preenchimento : {};
