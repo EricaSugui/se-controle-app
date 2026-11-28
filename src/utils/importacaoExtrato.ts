@@ -1,0 +1,149 @@
+// Regras de tela da importação de extrato (P4a). Plano: se-controle-workspace,
+// docs/planos/importacao-extrato-p4a.md, seções 5 e 8.
+
+import type {
+  ImportacaoExtrato,
+  MotivoSemLancamento,
+  MovimentoRevisao,
+  SugestaoMovimento,
+} from '../types';
+
+export const ROTULO_MOTIVO: Record<MotivoSemLancamento, string> = {
+  fatura: 'Pagamento de fatura do cartão',
+  transferencia: 'Transferência entre contas próprias',
+  estorno: 'Estorno ou reembolso',
+  outro: 'Outro motivo',
+};
+
+export const ehSaida = (m: Pick<MovimentoRevisao, 'valor'>) => Number(m.valor) < 0;
+
+/** Data em que o dinheiro realmente se moveu: a do Pix, quando o banco informa. */
+export const dataReal = (m: Pick<MovimentoRevisao, 'data_original' | 'data_lancamento'>) =>
+  m.data_original ?? m.data_lancamento;
+
+export function perguntaDoMovimento(m: Pick<MovimentoRevisao, 'valor'>): string {
+  return ehSaida(m) ? 'Vamos entender para onde foi.' : 'Vamos entender de onde veio.';
+}
+
+/** Quem recebeu ou pagou, por extenso quando o banco traz; senão a descrição. */
+export const tituloDoMovimento = (m: Pick<MovimentoRevisao, 'contraparte' | 'descricao'>) =>
+  m.contraparte?.trim() || m.descricao;
+
+/**
+ * Próxima linha pendente depois da atual, na ordem da lista; volta ao começo
+ * se precisar. null quando não sobrou nenhuma além da atual.
+ */
+export function proximoPendente(movimentos: Pick<MovimentoRevisao, 'id' | 'status'>[], atualId: number | null): number | null {
+  const pendentes = movimentos.filter((m) => m.status === 'pendente' && m.id !== atualId);
+  if (pendentes.length === 0) return null;
+  const posicaoAtual = movimentos.findIndex((m) => m.id === atualId);
+  const depois = pendentes.find((m) => movimentos.findIndex((x) => x.id === m.id) > posicaoAtual);
+  return (depois ?? pendentes[0]).id;
+}
+
+export type PreValoresDespesa = {
+  valorParcela: number;
+  data: string;
+  descricao: string;
+  cartaoContaId: number;
+  casaId?: number | null;
+  pessoaId?: number | null;
+  categoriaId?: number | null;
+  formaPagamentoId?: number | null;
+};
+
+export type PreValoresReceita = {
+  valorLiquido: number;
+  data: string;
+  observacao: string;
+  contaDestino: number;
+  casaId?: number | null;
+  pessoaId?: number | null;
+  origemId?: number | null;
+};
+
+const definido = <T extends object>(o: T) =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null)) as Partial<T>;
+
+/** Formulário de despesa já com o que o extrato e a sugestão dizem. */
+export function preValoresDespesa(m: MovimentoRevisao, contaId: number, sugestao?: SugestaoMovimento | null): PreValoresDespesa {
+  const p = sugestao && sugestao.decisao === 'compra' ? sugestao.preenchimento : {};
+  return {
+    valorParcela: Math.abs(Number(m.valor)),
+    data: dataReal(m),
+    descricao: p.descricao?.trim() || tituloDoMovimento(m),
+    cartaoContaId: contaId,
+    ...definido({
+      casaId: p.casa_id,
+      pessoaId: p.pessoa_id,
+      categoriaId: p.categoria_id,
+      formaPagamentoId: p.forma_pagamento_id,
+    }),
+  };
+}
+
+/** Formulário de receita já com o que o extrato e a sugestão dizem. */
+export function preValoresReceita(m: MovimentoRevisao, contaId: number, sugestao?: SugestaoMovimento | null): PreValoresReceita {
+  const p = sugestao && sugestao.decisao === 'receita' ? sugestao.preenchimento : {};
+  return {
+    valorLiquido: Number(m.valor),
+    data: dataReal(m),
+    observacao: p.observacao?.trim() || tituloDoMovimento(m),
+    contaDestino: contaId,
+    ...definido({ casaId: p.casa_id, pessoaId: p.pessoa_id, origemId: p.origem_id }),
+  };
+}
+
+type Nomes = {
+  categoria?: (id: number) => string | undefined;
+  casa?: (id: number) => string | undefined;
+  origem?: (id: number) => string | undefined;
+};
+
+/** Texto curto da sugestão, para a lista e o painel. */
+export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}): string {
+  switch (s.decisao) {
+    case 'sem_lancamento': {
+      const motivo = ROTULO_MOTIVO[s.motivo];
+      return s.origem === 'memoria' ? `Como da última vez: ${motivo.toLowerCase()}${s.nota ? ` (${s.nota})` : ''}` : motivo;
+    }
+    case 'vinculo':
+      return s.tipo === 'compra' ? 'Parece uma despesa que você já lançou' : 'Parece uma receita que você já lançou';
+    case 'compra': {
+      const categoria = s.preenchimento.categoria_id ? nomes.categoria?.(s.preenchimento.categoria_id) : undefined;
+      const casa = s.preenchimento.casa_id ? nomes.casa?.(s.preenchimento.casa_id) : undefined;
+      const detalhe = [categoria, casa].filter(Boolean).join(', ');
+      if (s.origem === 'juros') return `Despesa${categoria ? ` em ${categoria}` : ''} (juros ou tarifa do banco)`;
+      return `Como da última vez: despesa${detalhe ? ` (${detalhe})` : ''}`;
+    }
+    case 'receita': {
+      const origem = s.preenchimento.origem_id ? nomes.origem?.(s.preenchimento.origem_id) : undefined;
+      const casa = s.preenchimento.casa_id ? nomes.casa?.(s.preenchimento.casa_id) : undefined;
+      const detalhe = [origem, casa].filter(Boolean).join(', ');
+      return `Como da última vez: receita${detalhe ? ` (${detalhe})` : ''}`;
+    }
+  }
+}
+
+/** "19 novas · 19 já vistas (15 já resolvidas) · 19 linhas de saldo ignoradas". */
+export function resumoDoLote(i: Pick<ImportacaoExtrato, 'total_novas' | 'total_ja_vistas' | 'total_ja_resolvidas' | 'total_saldos' | 'total_ilegiveis'>): string {
+  const partes = [`${i.total_novas} ${i.total_novas === 1 ? 'nova' : 'novas'}`];
+  if (i.total_ja_vistas > 0) {
+    partes.push(
+      `${i.total_ja_vistas} já ${i.total_ja_vistas === 1 ? 'vista' : 'vistas'}` +
+        (i.total_ja_resolvidas > 0 ? ` (${i.total_ja_resolvidas} já ${i.total_ja_resolvidas === 1 ? 'resolvida' : 'resolvidas'})` : '')
+    );
+  }
+  if (i.total_saldos > 0) partes.push(`${i.total_saldos} ${i.total_saldos === 1 ? 'linha' : 'linhas'} de saldo ignoradas`);
+  if (i.total_ilegiveis > 0) partes.push(`${i.total_ilegiveis} que não deu para ler`);
+  return partes.join(' · ');
+}
+
+/** Tira o prefixo "data:...;base64," que o FileReader do navegador põe. */
+export function base64DoDataUrl(dataUrl: string): string {
+  const virgula = dataUrl.indexOf(',');
+  return dataUrl.startsWith('data:') && virgula >= 0 ? dataUrl.slice(virgula + 1) : dataUrl;
+}
+
+/** Limite do backend: 1 MB de arquivo. */
+export const TAMANHO_MAXIMO_EXTRATO = 1024 * 1024;

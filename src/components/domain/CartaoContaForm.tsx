@@ -13,6 +13,8 @@ export type CartaoContaFormValues = {
   contaDebitoId: number | null;
   saldoBase: number | null;
   saldoBaseData: string; // AAAA-MM-DD ou ''
+  // quem gerencia além do titular (importa extratos e edita a conta)
+  gestoresIds: number[];
 };
 
 const LABEL_TIPO: Record<TipoCartaoConta, string> = {
@@ -29,7 +31,12 @@ export function parSaldoCompleto(values: CartaoContaFormValues): boolean {
 // Campos de um tipo enviados no outro são rejeitados com 400 — o payload
 // zera o que não pertence ao tipo atual (o form pode ter estado residual
 // de quando outro tipo estava selecionado).
-export function cartaoContaParaInput(values: CartaoContaFormValues): CartaoContaInput {
+// gestores_ids só vai quando quem salva é o titular (o backend recusa de
+// quem só gerencia, e de quem cadastra a conta para outra pessoa).
+export function cartaoContaParaInput(
+  values: CartaoContaFormValues,
+  opcoes: { enviarGestores: boolean } = { enviarGestores: false }
+): CartaoContaInput {
   const ehCredito = values.tipo === 'credito';
   return {
     nome: values.nome.trim(),
@@ -41,7 +48,13 @@ export function cartaoContaParaInput(values: CartaoContaFormValues): CartaoConta
     conta_debito_id: ehCredito ? values.contaDebitoId : null,
     saldo_base: ehCredito ? null : values.saldoBase,
     saldo_base_data: !ehCredito && values.saldoBaseData ? values.saldoBaseData : null,
+    ...(opcoes.enviarGestores ? { gestores_ids: values.gestoresIds.filter((id) => id !== values.titularId) } : {}),
   };
+}
+
+/** Quem pode gerenciar: tem login e não é o titular. */
+export function candidatosAGestor(pessoas: Pessoa[], titularId: number | null): Pessoa[] {
+  return pessoas.filter((p) => p.id !== titularId && p.supabase_user_id);
 }
 
 type Props = {
@@ -49,9 +62,13 @@ type Props = {
   onChange: (values: CartaoContaFormValues) => void;
   pessoas: Pessoa[];
   contas: CartaoConta[]; // candidatas a conta de débito da fatura
+  // Quem gerencia: editável só para o titular; null esconde a seção.
+  gestores?: { candidatos: Pessoa[]; editavel: boolean; aviso?: string | null } | null;
+  // Quem só gerencia a conta não troca o titular.
+  podeTrocarTitular?: boolean;
 };
 
-export function CartaoContaForm({ values, onChange, pessoas, contas }: Props) {
+export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = null, podeTrocarTitular = true }: Props) {
   function set<K extends keyof CartaoContaFormValues>(key: K, value: CartaoContaFormValues[K]) {
     onChange({ ...values, [key]: value });
   }
@@ -85,7 +102,7 @@ export function CartaoContaForm({ values, onChange, pessoas, contas }: Props) {
         ))}
       </View>
 
-      {pessoas.length > 0 && (
+      {pessoas.length > 0 && podeTrocarTitular && (
         <>
           <Text style={styles.label}>Titular</Text>
           <View style={styles.opcoesContainer}>
@@ -103,6 +120,41 @@ export function CartaoContaForm({ values, onChange, pessoas, contas }: Props) {
               </Pressable>
             ))}
           </View>
+        </>
+      )}
+
+      {gestores && (
+        <>
+          <Text style={styles.label}>Quem mais gerencia esta conta</Text>
+          {gestores.editavel && gestores.candidatos.length > 0 && (
+            <View style={styles.opcoesContainer}>
+              {gestores.candidatos.map((p) => {
+                const ativo = values.gestoresIds.includes(p.id);
+                return (
+                  <Pressable
+                    key={p.id}
+                    style={[styles.opcao, ativo && styles.opcaoAtiva]}
+                    onPress={() =>
+                      set('gestoresIds', ativo ? values.gestoresIds.filter((id) => id !== p.id) : [...values.gestoresIds, p.id])
+                    }
+                  >
+                    <Text style={[styles.opcaoTexto, ativo && styles.opcaoTextoAtivo]}>{p.nome}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+          {gestores.editavel && gestores.candidatos.length === 0 && (
+            <Text style={styles.ajuda}>Ninguém das suas casas com login para escolher.</Text>
+          )}
+          {!gestores.editavel && (
+            <Text style={styles.ajuda}>
+              {gestores.candidatos.length > 0 ? gestores.candidatos.map((p) => p.nome).join(', ') : 'Só o titular.'}
+            </Text>
+          )}
+          <Text style={styles.ajuda}>
+            {gestores.aviso ?? 'Quem gerencia importa extratos e edita a conta, mas não troca o titular.'}
+          </Text>
         </>
       )}
 
@@ -193,6 +245,7 @@ const styles = StyleSheet.create({
   label:           { fontSize: 14, color: '#555', marginTop: 10 },
   input:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 16 },
   hint:            { fontSize: 12, color: '#e65100', marginTop: 2 },
+  ajuda:           { fontSize: 12, color: '#777', marginTop: 2 },
 
   dataRow:         { flexDirection: 'row', alignItems: 'center', gap: 12 },
   remover:         { color: '#c62828', fontSize: 14 },

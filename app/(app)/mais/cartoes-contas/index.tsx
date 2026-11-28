@@ -109,6 +109,7 @@ export default function CartoesContasScreen() {
               <Text style={styles.itemNome}>{item.nome}</Text>
               <Text style={styles.itemTipo}>
                 {item.tipo === 'credito' ? 'Crédito' : item.tipo === 'debito' ? 'Débito' : 'Aplicação'}
+                {item.papel === 'gestor' ? ' · você gerencia' : ''}
               </Text>
             </View>
             {item.pode_editar && (
@@ -116,15 +117,18 @@ export default function CartoesContasScreen() {
                 <Pressable onPress={() => editar(item)}>
                   <Text style={styles.editar}>Editar</Text>
                 </Pressable>
-                <Pressable onPress={() => compartilhar(item)}>
-                  <Text style={styles.editar}>Compartilhar</Text>
-                </Pressable>
+                {/* compartilhar e ativar/desativar seguem só com o titular */}
+                {item.papel === 'titular' && (
+                  <Pressable onPress={() => compartilhar(item)}>
+                    <Text style={styles.editar}>Compartilhar</Text>
+                  </Pressable>
+                )}
                 {item.tipo === 'credito' && (
                   <Pressable onPress={() => verFaturas(item)}>
                     <Text style={styles.editar}>Faturas</Text>
                   </Pressable>
                 )}
-                {item.ativo ? (
+                {item.papel !== 'titular' ? null : item.ativo ? (
                   <Pressable onPress={() => confirmarDesativar(item)}>
                     <Text style={styles.desativar}>Desativar</Text>
                   </Pressable>

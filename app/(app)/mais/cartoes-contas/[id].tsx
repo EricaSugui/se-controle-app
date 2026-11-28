@@ -5,6 +5,7 @@ import { getCartoesContas, updateCartaoConta } from '@/src/services/api/cartoesC
 import { getPessoasRelacionadas } from '@/src/services/api/pessoas';
 import {
   CartaoContaForm,
+  candidatosAGestor,
   cartaoContaParaInput,
   parSaldoCompleto,
   type CartaoContaFormValues,
@@ -45,6 +46,7 @@ export default function EditarCartaoContaScreen() {
       contaDebitoId: params.contaDebitoId ? Number(params.contaDebitoId) : null,
       saldoBase: params.saldoBase ? Number(params.saldoBase) : null,
       saldoBaseData: params.saldoBaseData ?? '',
+      gestoresIds: [],
     };
   }
 
@@ -52,6 +54,13 @@ export default function EditarCartaoContaScreen() {
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [contas, setContas] = useState<CartaoConta[]>([]);
   const [salvando, setSalvando] = useState(false);
+  // a lista traz papel e quem gerencia; os params só levam os campos
+  const conta = contas.find((c) => c.id === id) ?? null;
+  const souTitular = conta?.papel === 'titular';
+
+  useEffect(() => {
+    if (conta) setValues((v) => ({ ...v, gestoresIds: conta.gestores.map((g) => g.pessoa_id) }));
+  }, [conta?.id, conta?.gestores.length]);
 
   // A tela é reaproveitada ao navegar de um cartão/conta para outro (mesma
   // rota [id]), então o estado precisa ser resincronizado quando o id muda.
@@ -62,7 +71,8 @@ export default function EditarCartaoContaScreen() {
   useFocusEffect(
     useCallback(() => {
       getPessoasRelacionadas(true).then(setPessoas).catch(() => {});
-      getCartoesContas(true).then(setContas).catch(() => {});
+      // todas (não só ativas): a conta editada vem daqui com papel e gestores
+      getCartoesContas().then(setContas).catch(() => {});
     }, [])
   );
 
@@ -79,7 +89,7 @@ export default function EditarCartaoContaScreen() {
 
     setSalvando(true);
     try {
-      await updateCartaoConta(id, cartaoContaParaInput(values));
+      await updateCartaoConta(id, cartaoContaParaInput(values, { enviarGestores: souTitular }));
       router.back();
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
@@ -96,7 +106,19 @@ export default function EditarCartaoContaScreen() {
           onChange={setValues}
           pessoas={pessoas}
           // um cartão não pode debitar a fatura de si mesmo
-          contas={contas.filter((c) => c.id !== id)}
+          contas={contas.filter((c) => c.id !== id && c.ativo)}
+          podeTrocarTitular={conta?.papel !== 'gestor'}
+          gestores={
+            !conta
+              ? null
+              : souTitular
+                ? { candidatos: candidatosAGestor(pessoas, values.titularId), editavel: true }
+                : {
+                    candidatos: conta.gestores.map((g) => ({ id: g.pessoa_id, nome: g.nome, email: null, ativo: true })),
+                    editavel: false,
+                    aviso: 'Você gerencia esta conta: importa extratos e edita. Só quem é titular troca o titular e escolhe quem gerencia.',
+                  }
+          }
         />
 
         <Pressable

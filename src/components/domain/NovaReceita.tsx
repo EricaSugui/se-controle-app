@@ -11,19 +11,22 @@ import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
 import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
 import { notificar } from '@/src/utils/confirmar';
-import { competenciaAtual } from '@/src/utils/competencia';
+import { competenciaAtual, competenciaDaData } from '@/src/utils/competencia';
+import type { PreValoresReceita } from '@/src/utils/importacaoExtrato';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
-import type { CartaoConta, CasaDashboard, MembroCasa, OrigemReceita } from '@/src/types';
+import type { CartaoConta, CasaDashboard, MembroCasa, OrigemReceita, Receita } from '@/src/types';
 
 // Formulário único de receita. Usado por:
 // - Receitas → "+ Nova receita" (app/(app)/receitas/novo.tsx);
 // - Receitas fixas → "Registrar recebimento"
-//   (app/(app)/mais/receitas-fixas/recebimento.tsx), já com a receita escolhida.
+//   (app/(app)/mais/receitas-fixas/recebimento.tsx), já com a receita escolhida;
+// - Importar extrato → revisão, já com valor, data, descrição e conta do
+//   extrato (e o que a sugestão trouxer).
 // Proposta: docs/propostas/proposta-ux-vinculo-receitas-recorrentes.md
 // (workspace), seções 5 (escopo casa × pessoal) e 9 (um único fluxo).
 
-function valoresIniciais(): ReceitaFormValues {
-  return {
+function valoresIniciais(pre?: PreValoresReceita | null): ReceitaFormValues {
+  const base: ReceitaFormValues = {
     casaId: null,
     pessoaId: null,
     origemId: null,
@@ -35,17 +38,24 @@ function valoresIniciais(): ReceitaFormValues {
     competencia: competenciaAtual(),
     contaDestino: null,
   };
+  if (!pre) return base;
+  return { ...base, ...pre, competencia: competenciaDaData(pre.data) };
 }
 
 type Props = {
   // Receita recorrente já escolhida ao abrir (porta de entrada das fixas).
   preVinculo?: { id: number; competencia: string } | null;
-  aoSalvar: () => void;
+  // Valores vindos de fora (linha do extrato). Lidos uma vez, ao montar.
+  preValores?: PreValoresReceita | null;
+  aoSalvar: (receita: Receita) => void;
 };
 
-export function NovaReceita({ preVinculo = null, aoSalvar }: Props) {
+export function NovaReceita({ preVinculo = null, preValores = null, aoSalvar }: Props) {
   const { user } = useAuth();
-  const [values, setValues] = useState<ReceitaFormValues>(valoresIniciais);
+  // ref: o reset do foco não pode depender da identidade do objeto, senão
+  // cada render do pai apagaria o que a pessoa digitou
+  const pre = useRef(preValores).current;
+  const [values, setValues] = useState<ReceitaFormValues>(() => valoresIniciais(pre));
   const [casas, setCasas] = useState<CasaDashboard[]>([]);
   const [membros, setMembros] = useState<MembroCasa[]>([]);
   const [origens, setOrigens] = useState<OrigemReceita[]>([]);
@@ -62,10 +72,10 @@ export function NovaReceita({ preVinculo = null, aoSalvar }: Props) {
   // mostraria o que foi digitado na última vez.
   useFocusEffect(
     useCallback(() => {
-      setValues(valoresIniciais());
+      setValues(valoresIniciais(pre));
       setVinculo(null);
       setChaveFormulario((k) => k + 1);
-    }, [])
+    }, [pre])
   );
 
   // Ao escolher a receita recorrente: casa e pessoa se ajustam ao contrato
@@ -136,7 +146,7 @@ export function NovaReceita({ preVinculo = null, aoSalvar }: Props) {
 
     setSalvando(true);
     try {
-      await createReceita({
+      const receita = await createReceita({
         casa_id: values.casaId,
         pessoa_id: values.pessoaId,
         origem_id: values.origemId,
@@ -158,7 +168,7 @@ export function NovaReceita({ preVinculo = null, aoSalvar }: Props) {
               conta_destino_id: values.contaDestino === 'herdar' ? null : values.contaDestino,
             }),
       });
-      aoSalvar();
+      aoSalvar(receita);
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
     } finally {
