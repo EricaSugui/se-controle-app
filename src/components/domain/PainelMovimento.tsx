@@ -1,0 +1,294 @@
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
+import { NovaReceita } from '@/src/components/domain/NovaReceita';
+import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import {
+  dataReal,
+  ehSaida,
+  perguntaDoMovimento,
+  preValoresDespesa,
+  preValoresReceita,
+  ROTULO_MOTIVO,
+  textoSugestao,
+  tituloDoMovimento,
+} from '@/src/utils/importacaoExtrato';
+import { cores, raio } from '@/src/theme/tokens';
+import type { DecisaoMovimentoInput, MotivoSemLancamento, MovimentoRevisao, SugestaoMovimento } from '@/src/types';
+
+// Painel de revisão de uma linha do extrato (P4a, plano seção 8): a
+// evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
+// só sugerem — a pessoa confirma.
+
+type Modo = 'escolher' | 'criar' | 'vinculo' | 'sem_lancamento';
+
+export type NomesDoCatalogo = {
+  categoria: (id: number) => string | undefined;
+  casa: (id: number) => string | undefined;
+  origem: (id: number) => string | undefined;
+};
+
+type Props = {
+  movimento: MovimentoRevisao;
+  contaId: number;
+  nomes: NomesDoCatalogo;
+  /** Grava a decisão; o pai recarrega a lista e decide se vai para a próxima. */
+  onDecidir: (decisao: DecisaoMovimentoInput) => Promise<void>;
+  onDesfazer: () => Promise<void>;
+  irParaProxima: boolean;
+  onAlternarProxima: (valor: boolean) => void;
+};
+
+const MOTIVOS: MotivoSemLancamento[] = ['transferencia', 'fatura', 'estorno', 'outro'];
+
+function resumoDecisao(m: MovimentoRevisao): string {
+  const d = m.decisao;
+  if (!d) return '';
+  if (d.tipo === 'compra') {
+    const r = d.registro;
+    return `Despesa${r.categoria_nome ? ` em ${r.categoria_nome}` : ''}${r.descricao ? `: ${r.descricao}` : ''}`;
+  }
+  if (d.tipo === 'receita') {
+    const r = d.registro;
+    return `Receita${r.origem_nome ? ` (${r.origem_nome})` : ''}${r.descricao ? `: ${r.descricao}` : ''}`;
+  }
+  return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
+}
+
+export function PainelMovimento({ movimento: m, contaId, nomes, onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
+  const saida = ehSaida(m);
+  const [modo, setModo] = useState<Modo>('escolher');
+  const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
+  const [candidatoId, setCandidatoId] = useState<number | null>(m.candidatos.length === 1 ? m.candidatos[0].id : null);
+  const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
+  const [nota, setNota] = useState('');
+  const [gravando, setGravando] = useState(false);
+
+  async function gravar(decisao: DecisaoMovimentoInput) {
+    setGravando(true);
+    try {
+      await onDecidir(decisao);
+    } finally {
+      setGravando(false);
+    }
+  }
+
+  function usarSugestao(s: SugestaoMovimento) {
+    if (s.decisao === 'sem_lancamento') return gravar({ motivo: s.motivo, nota: s.nota });
+    if (s.decisao === 'vinculo') return gravar(s.tipo === 'compra' ? { compra_id: s.id } : { receita_id: s.id });
+    setSugestaoUsada(s);
+    setModo('criar');
+  }
+
+  const evidencia = (
+    <View style={styles.evidencia}>
+      <Text style={[styles.valor, saida ? styles.saida : styles.entrada]}>{formatCurrency(m.valor)}</Text>
+      <Text style={styles.titulo}>{tituloDoMovimento(m)}</Text>
+      {m.acao && <Text style={styles.detalhe}>{m.acao}</Text>}
+      <Text style={styles.detalhe}>
+        {formatDate(dataReal(m))}
+        {m.hora_lancamento ? ` às ${m.hora_lancamento}` : ''}
+        {m.data_original && m.data_original !== m.data_lancamento ? ` · lançado em ${formatDate(m.data_lancamento)}` : ''}
+      </Text>
+      <Text style={styles.original}>No extrato: {m.descricao}</Text>
+    </View>
+  );
+
+  if (m.status === 'resolvido') {
+    return (
+      <ScrollView contentContainerStyle={styles.container}>
+        {evidencia}
+        <View style={styles.resolvido}>
+          <Text style={styles.resolvidoTitulo}>Resolvido</Text>
+          <Text style={styles.resolvidoTexto}>{resumoDecisao(m)}</Text>
+        </View>
+        <Pressable onPress={onDesfazer}>
+          <Text style={styles.link}>Desfazer e revisar de novo</Text>
+        </Pressable>
+        <Text style={styles.ajuda}>Desfazer não apaga a despesa ou receita criada.</Text>
+      </ScrollView>
+    );
+  }
+
+  if (modo === 'criar') {
+    const aoSalvar = (registro: { id: number }) => gravar(saida ? { compra_id: registro.id } : { receita_id: registro.id });
+    return (
+      <View style={{ flex: 1 }}>
+        <View style={styles.barraVoltar}>
+          <Pressable onPress={() => setModo('escolher')}>
+            <Text style={styles.link}>‹ Voltar</Text>
+          </Pressable>
+          <Text style={styles.detalhe}>
+            {formatCurrency(m.valor)} · {tituloDoMovimento(m)}
+          </Text>
+        </View>
+        {saida ? (
+          <NovaDespesa key={`d-${m.id}`} preValores={preValoresDespesa(m, contaId, sugestaoUsada)} aoSalvar={aoSalvar} />
+        ) : (
+          <NovaReceita key={`r-${m.id}`} preValores={preValoresReceita(m, contaId, sugestaoUsada)} aoSalvar={aoSalvar} />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      {evidencia}
+      <Text style={styles.pergunta}>{perguntaDoMovimento(m)}</Text>
+
+      {modo === 'escolher' && m.sugestoes.length > 0 && (
+        <View style={styles.sugestoes}>
+          <Text style={styles.sugestoesTitulo}>{m.sugestoes.length > 1 ? 'Sugestões (escolha uma)' : 'Sugestão'}</Text>
+          {m.sugestoes.map((s, i) => (
+            <View key={i} style={styles.sugestao}>
+              <Text style={styles.sugestaoTexto}>{textoSugestao(s, nomes)}</Text>
+              <Pressable style={styles.botaoPequeno} onPress={() => usarSugestao(s)} disabled={gravando}>
+                <Text style={styles.botaoPequenoTexto}>{s.decisao === 'compra' || s.decisao === 'receita' ? 'Revisar e salvar' : 'Usar'}</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {modo === 'escolher' && (
+        <View style={styles.opcoes}>
+          <Pressable style={styles.opcao} onPress={() => { setSugestaoUsada(null); setModo('criar'); }}>
+            <Text style={styles.opcaoTitulo}>{saida ? 'Criar despesa' : 'Criar receita'}</Text>
+            <Text style={styles.opcaoTexto}>Ainda não está no Tenência.</Text>
+          </Pressable>
+          <Pressable style={styles.opcao} onPress={() => setModo('vinculo')}>
+            <Text style={styles.opcaoTitulo}>Já lancei</Text>
+            <Text style={styles.opcaoTexto}>
+              {m.candidatos.length > 0
+                ? `${m.candidatos.length} ${m.candidatos.length === 1 ? 'registro parecido' : 'registros parecidos'}`
+                : 'Ligar a um registro que já existe.'}
+            </Text>
+          </Pressable>
+          <Pressable style={styles.opcao} onPress={() => setModo('sem_lancamento')}>
+            <Text style={styles.opcaoTitulo}>{saida ? 'Não é gasto' : 'Não é receita'}</Text>
+            <Text style={styles.opcaoTexto}>Transferência, fatura, estorno...</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {modo === 'vinculo' && (
+        <View style={styles.bloco}>
+          {m.candidatos.length === 0 ? (
+            <Text style={styles.ajuda}>
+              Não encontramos {saida ? 'despesa' : 'receita'} com o mesmo valor até 3 dias dessa data. Se o valor lançado
+              foi outro, crie {saida ? 'a despesa' : 'a receita'} a partir daqui ou ajuste o lançamento antigo.
+            </Text>
+          ) : (
+            m.candidatos.map((c) => (
+              <Pressable key={`${c.tipo}-${c.id}`} style={[styles.candidato, candidatoId === c.id && styles.candidatoAtivo]} onPress={() => setCandidatoId(c.id)}>
+                <Text style={styles.candidatoTitulo}>{c.descricao || c.categoria_nome || (c.tipo === 'compra' ? 'Despesa' : 'Receita')}</Text>
+                <Text style={styles.detalhe}>
+                  {formatCurrency(c.valor)} · {formatDate(c.data)}
+                  {c.dias_de_diferenca > 0 ? ` (${c.dias_de_diferenca} ${c.dias_de_diferenca === 1 ? 'dia' : 'dias'} de diferença)` : ''} · {c.casa_nome}
+                  {c.categoria_nome ? ` · ${c.categoria_nome}` : ''}
+                </Text>
+              </Pressable>
+            ))
+          )}
+          <Rodape
+            podeConcluir={candidatoId != null && !gravando}
+            gravando={gravando}
+            onConcluir={() => gravar(saida ? { compra_id: candidatoId! } : { receita_id: candidatoId! })}
+            onVoltar={() => setModo('escolher')}
+            irParaProxima={irParaProxima}
+            onAlternarProxima={onAlternarProxima}
+          />
+        </View>
+      )}
+
+      {modo === 'sem_lancamento' && (
+        <View style={styles.bloco}>
+          {MOTIVOS.map((mot) => (
+            <Pressable key={mot} style={[styles.candidato, motivo === mot && styles.candidatoAtivo]} onPress={() => setMotivo(mot)}>
+              <Text style={styles.candidatoTitulo}>{ROTULO_MOTIVO[mot]}</Text>
+            </Pressable>
+          ))}
+          <TextInput style={styles.input} value={nota} onChangeText={setNota} placeholder="Observação (opcional)" />
+          <Rodape
+            podeConcluir={motivo != null && !gravando}
+            gravando={gravando}
+            onConcluir={() => gravar({ motivo: motivo!, nota: nota.trim() || null })}
+            onVoltar={() => setModo('escolher')}
+            irParaProxima={irParaProxima}
+            onAlternarProxima={onAlternarProxima}
+          />
+        </View>
+      )}
+
+      {modo === 'escolher' && (
+        <AlternarProxima irParaProxima={irParaProxima} onAlternarProxima={onAlternarProxima} />
+      )}
+    </ScrollView>
+  );
+}
+
+function AlternarProxima({ irParaProxima, onAlternarProxima }: Pick<Props, 'irParaProxima' | 'onAlternarProxima'>) {
+  return (
+    <Pressable style={styles.alternar} onPress={() => onAlternarProxima(!irParaProxima)}>
+      <Text style={styles.caixa}>{irParaProxima ? '☑' : '☐'}</Text>
+      <Text style={styles.ajuda}>Ir para o próximo movimento ao concluir</Text>
+    </Pressable>
+  );
+}
+
+function Rodape(props: {
+  podeConcluir: boolean;
+  gravando: boolean;
+  onConcluir: () => void;
+  onVoltar: () => void;
+} & Pick<Props, 'irParaProxima' | 'onAlternarProxima'>) {
+  return (
+    <View style={{ gap: 10, marginTop: 8 }}>
+      <Pressable style={[styles.botao, !props.podeConcluir && styles.botaoDesabilitado]} onPress={props.onConcluir} disabled={!props.podeConcluir}>
+        {props.gravando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>{props.irParaProxima ? 'Concluir e ir para o próximo' : 'Concluir'}</Text>}
+      </Pressable>
+      <AlternarProxima irParaProxima={props.irParaProxima} onAlternarProxima={props.onAlternarProxima} />
+      <Pressable onPress={props.onVoltar}>
+        <Text style={styles.link}>‹ Voltar</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container:         { padding: 20, gap: 12 },
+  evidencia:         { gap: 2, backgroundColor: cores.fundoSuave, borderRadius: raio.md, padding: 14 },
+  valor:             { fontSize: 22, fontWeight: 'bold' },
+  saida:             { color: cores.negativo },
+  entrada:           { color: cores.positivo },
+  titulo:            { fontSize: 16, fontWeight: '600', marginTop: 4 },
+  detalhe:           { fontSize: 13, color: cores.textoMedio },
+  original:          { fontSize: 12, color: cores.textoSuave, marginTop: 4 },
+  pergunta:          { fontSize: 16, fontWeight: '600', marginTop: 4 },
+  sugestoes:         { gap: 8, backgroundColor: cores.primariaSuave, borderRadius: raio.md, padding: 12 },
+  sugestoesTitulo:   { fontSize: 12, color: cores.primaria, fontWeight: '600', textTransform: 'uppercase' },
+  sugestao:          { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sugestaoTexto:     { flex: 1, fontSize: 14, color: cores.textoForte },
+  botaoPequeno:      { backgroundColor: cores.primaria, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 12 },
+  botaoPequenoTexto: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  opcoes:            { gap: 8 },
+  opcao:             { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 14 },
+  opcaoTitulo:       { fontSize: 15, fontWeight: '600' },
+  opcaoTexto:        { fontSize: 13, color: cores.textoSuave, marginTop: 2 },
+  bloco:             { gap: 8 },
+  candidato:         { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12 },
+  candidatoAtivo:    { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  candidatoTitulo:   { fontSize: 14, fontWeight: '500' },
+  input:             { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12, fontSize: 15 },
+  botao:             { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center' },
+  botaoDesabilitado: { opacity: 0.5 },
+  botaoTexto:        { color: '#fff', fontWeight: '600', fontSize: 15 },
+  link:              { color: cores.primaria, fontSize: 14 },
+  ajuda:             { fontSize: 13, color: cores.textoSuave },
+  alternar:          { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  caixa:             { fontSize: 16, color: cores.primaria },
+  resolvido:         { backgroundColor: cores.positivoSuave, borderRadius: raio.md, padding: 12, gap: 2 },
+  resolvidoTitulo:   { fontSize: 12, color: cores.positivo, fontWeight: '600', textTransform: 'uppercase' },
+  resolvidoTexto:    { fontSize: 14, color: cores.textoForte },
+  barraVoltar:       { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 24, paddingTop: 12 },
+});

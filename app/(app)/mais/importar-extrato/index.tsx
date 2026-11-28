@@ -1,0 +1,211 @@
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { EmptyState } from '@/src/components/ui/EmptyState';
+import { escolherArquivo, podeEscolherArquivo } from '@/src/components/ui/escolherArquivo';
+import { getCartoesContas } from '@/src/services/api/cartoesContas';
+import { getImportacoesExtrato, importarExtrato } from '@/src/services/api/importacoesExtrato';
+import { notificar } from '@/src/utils/confirmar';
+import { formatDate } from '@/src/utils/formatters';
+import { base64DoDataUrl, resumoDoLote, TAMANHO_MAXIMO_EXTRATO } from '@/src/utils/importacaoExtrato';
+import { cores, raio } from '@/src/theme/tokens';
+import type { CartaoConta, ImportacaoExtratoListada, ResumoImportacaoExtrato } from '@/src/types';
+
+// Importar extrato (P4a): escolher a conta e o arquivo; depois, o resumo e a
+// revisão. Plano: se-controle-workspace, docs/planos/importacao-extrato-p4a.md.
+
+const ACEITAR = '.ofx,.txt,.csv,.xls,text/plain,text/csv,application/vnd.ms-excel,application/x-ofx';
+
+const FORMATOS = 'Itaú: TXT (melhor) ou OFX · Nubank: CSV ou OFX · BTG: Excel (.xls)';
+
+function periodo(i: { periodo_inicio: string | null; periodo_fim: string | null }): string {
+  if (!i.periodo_inicio || !i.periodo_fim) return '';
+  return `${formatDate(i.periodo_inicio)} a ${formatDate(i.periodo_fim)}`;
+}
+
+export default function ImportarExtratoScreen() {
+  const [contas, setContas] = useState<CartaoConta[]>([]);
+  const [lotes, setLotes] = useState<ImportacaoExtratoListada[]>([]);
+  const [contaId, setContaId] = useState<number | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [importando, setImportando] = useState(false);
+  const [resultado, setResultado] = useState<ResumoImportacaoExtrato | null>(null);
+
+  const carregar = useCallback(() => {
+    setCarregando(true);
+    Promise.all([getCartoesContas(true), getImportacoesExtrato()])
+      .then(([todas, importacoes]) => {
+        // extrato é de conta corrente, de quem é titular ou gerencia
+        const minhas = todas.filter((c) => c.tipo === 'debito' && (c.papel === 'titular' || c.papel === 'gestor'));
+        setContas(minhas);
+        setLotes(importacoes);
+        setContaId((atual) => atual ?? (minhas.length === 1 ? minhas[0].id : null));
+      })
+      .catch((e: Error) => notificar('Erro', e.message))
+      .finally(() => setCarregando(false));
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      setResultado(null);
+      carregar();
+    }, [carregar])
+  );
+
+  async function importar() {
+    if (contaId == null) return;
+    const arquivo = await escolherArquivo(ACEITAR).catch((e: Error) => {
+      notificar('Erro', e.message);
+      return null;
+    });
+    if (!arquivo) return;
+    if (arquivo.tamanho > TAMANHO_MAXIMO_EXTRATO) {
+      notificar('Arquivo grande demais', 'O arquivo passa de 1 MB. Exporte um período menor.');
+      return;
+    }
+
+    setImportando(true);
+    try {
+      const resumo = await importarExtrato({
+        cartao_conta_id: contaId,
+        nome_arquivo: arquivo.nome,
+        conteudo_base64: base64DoDataUrl(arquivo.dataUrl),
+      });
+      setResultado(resumo);
+      carregar();
+    } catch (e: unknown) {
+      notificar('Não conseguimos importar', (e as Error).message);
+    } finally {
+      setImportando(false);
+    }
+  }
+
+  function revisar(id: number) {
+    router.push({ pathname: '/(app)/mais/importar-extrato/[id]', params: { id } });
+  }
+
+  if (carregando && lotes.length === 0 && contas.length === 0) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+
+  const cabecalho = (
+    <View style={styles.cabecalho}>
+      <Text style={styles.titulo}>Importar extrato</Text>
+      <Text style={styles.ajuda}>
+        O Tenência lê o extrato da conta e você decide o que cada movimento é. Nada é lançado sem você confirmar,
+        e importar de novo um período não duplica nada.
+      </Text>
+
+      {!podeEscolherArquivo ? (
+        <Text style={styles.aviso}>
+          Por enquanto, a importação é pelo navegador (computador ou celular). Abra o Tenência na web para importar.
+        </Text>
+      ) : contas.length === 0 ? (
+        <Text style={styles.aviso}>
+          Cadastre a conta corrente em Mais → Cartões e contas. Dá para importar das contas em que você é titular ou
+          que gerencia.
+        </Text>
+      ) : (
+        <>
+          <Text style={styles.label}>De qual conta é o extrato?</Text>
+          <View style={styles.opcoes}>
+            {contas.map((c) => (
+              <Pressable key={c.id} style={[styles.opcao, contaId === c.id && styles.opcaoAtiva]} onPress={() => setContaId(c.id)}>
+                <Text style={[styles.opcaoTexto, contaId === c.id && styles.opcaoTextoAtivo]}>
+                  {c.nome}
+                  {c.papel === 'gestor' ? ' (você gerencia)' : ''}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.formatos}>{FORMATOS}</Text>
+          <Pressable
+            style={[styles.botao, (contaId == null || importando) && styles.botaoDesabilitado]}
+            onPress={importar}
+            disabled={contaId == null || importando}
+          >
+            {importando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Escolher arquivo e importar</Text>}
+          </Pressable>
+        </>
+      )}
+
+      {resultado && (
+        <View style={styles.resultado}>
+          <Text style={styles.resultadoTitulo}>Extrato importado</Text>
+          <Text style={styles.resultadoTexto}>{resumoDoLote(resultado.importacao)}</Text>
+          {resultado.avisos.map((a) => (
+            <Text key={a} style={styles.aviso}>{a}</Text>
+          ))}
+          {resultado.importacao.total_ilegiveis > 0 && (
+            <Text style={styles.aviso}>
+              Algumas linhas do arquivo não puderam ser lidas. O restante foi importado e está pronto para revisar.
+            </Text>
+          )}
+          <Pressable style={styles.botao} onPress={() => revisar(resultado.importacao.id)}>
+            <Text style={styles.botaoTexto}>Revisar movimentos</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {lotes.length > 0 && <Text style={styles.secao}>Importações</Text>}
+    </View>
+  );
+
+  return (
+    <FlatList
+      data={lotes}
+      keyExtractor={(l) => String(l.id)}
+      contentContainerStyle={styles.lista}
+      ListHeaderComponent={cabecalho}
+      ListEmptyComponent={
+        <EmptyState titulo="Nenhuma importação ainda" descricao="Escolha a conta e o arquivo exportado do banco." />
+      }
+      renderItem={({ item }) => (
+        <Pressable style={styles.lote} onPress={() => revisar(item.id)}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.loteNome}>
+              {item.conta_nome}
+              {periodo(item) ? ` · ${periodo(item)}` : ''}
+            </Text>
+            <Text style={styles.loteDetalhe}>{resumoDoLote(item)}</Text>
+          </View>
+          <Text style={item.pendentes > 0 ? styles.pendentes : styles.tudoCerto}>
+            {item.pendentes > 0 ? `${item.pendentes} para revisar` : 'Tudo revisado'}
+          </Text>
+        </Pressable>
+      )}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  center:            { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  lista:             { padding: 16, gap: 8, flexGrow: 1, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  cabecalho:         { gap: 8, marginBottom: 8 },
+  titulo:            { fontSize: 20, fontWeight: 'bold' },
+  ajuda:             { fontSize: 14, color: cores.textoMedio },
+  aviso:             { fontSize: 13, color: cores.alerta, backgroundColor: cores.alertaSuave, borderRadius: raio.md, padding: 10 },
+  label:             { fontSize: 14, color: cores.textoMedio, marginTop: 8 },
+  formatos:          { fontSize: 12, color: cores.textoSuave },
+  opcoes:            { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  opcao:             { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 10, paddingHorizontal: 14 },
+  opcaoAtiva:        { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  opcaoTexto:        { fontSize: 14, color: cores.textoMedio },
+  opcaoTextoAtivo:   { color: cores.primaria, fontWeight: '600' },
+  botao:             { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center', marginTop: 8 },
+  botaoDesabilitado: { opacity: 0.5 },
+  botaoTexto:        { color: '#fff', fontWeight: '600', fontSize: 15 },
+  resultado:         { backgroundColor: cores.positivoSuave, borderRadius: raio.md, padding: 14, gap: 6, marginTop: 8 },
+  resultadoTitulo:   { fontSize: 15, fontWeight: '600', color: cores.positivo },
+  resultadoTexto:    { fontSize: 14, color: cores.textoForte },
+  secao:             { fontSize: 15, fontWeight: '600', marginTop: 16 },
+  lote:              { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: cores.fundoSuave, borderRadius: raio.md, padding: 14 },
+  loteNome:          { fontSize: 15, fontWeight: '500' },
+  loteDetalhe:       { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
+  pendentes:         { fontSize: 13, color: cores.primaria, fontWeight: '600' },
+  tudoCerto:         { fontSize: 13, color: cores.positivo },
+});
