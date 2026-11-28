@@ -187,7 +187,7 @@ describe('textoSugestao', () => {
       'Como da última vez: despesa (Alimentação, Pessoal)'
     );
     expect(textoSugestao({ origem: 'juros', decisao: 'compra', preenchimento: { categoria_id: 8 } }, nomes)).toBe(
-      'Despesa em Impostos e taxas (juros ou tarifa do banco)'
+      'Despesa em Impostos e taxas (juros, tarifa ou imposto)'
     );
   });
 });

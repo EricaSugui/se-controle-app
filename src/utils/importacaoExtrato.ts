@@ -146,7 +146,7 @@ export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}): string {
       const categoria = s.preenchimento.categoria_id ? nomes.categoria?.(s.preenchimento.categoria_id) : undefined;
       const casa = s.preenchimento.casa_id ? nomes.casa?.(s.preenchimento.casa_id) : undefined;
       const detalhe = [categoria, casa].filter(Boolean).join(', ');
-      if (s.origem === 'juros') return `Despesa${categoria ? ` em ${categoria}` : ''} (juros ou tarifa do banco)`;
+      if (s.origem === 'juros') return `Despesa${categoria ? ` em ${categoria}` : ''} (juros, tarifa ou imposto)`;
       return `Como da última vez: despesa${detalhe ? ` (${detalhe})` : ''}`;
     }
     case 'receita': {
