@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { EmptyState } from '@/src/components/ui/EmptyState';
-import { escolherArquivo, podeEscolherArquivo } from '@/src/components/ui/escolherArquivo';
+import { escolherArquivo, podeEscolherArquivo, type ArquivoEscolhido } from '@/src/components/ui/escolherArquivo';
+import type { ErroApi } from '@/src/services/api/client';
 import { getCartoesContas } from '@/src/services/api/cartoesContas';
 import { getImportacoesExtrato, importarExtrato } from '@/src/services/api/importacoesExtrato';
 import { notificar } from '@/src/utils/confirmar';
@@ -14,9 +15,9 @@ import type { CartaoConta, ImportacaoExtratoListada, ResumoImportacaoExtrato } f
 // Importar extrato (P4a): escolher a conta e o arquivo; depois, o resumo e a
 // revisão. Plano: se-controle-workspace, docs/planos/importacao-extrato-p4a.md.
 
-const ACEITAR = '.ofx,.txt,.csv,.xls,.xlsx,.ods,application/vnd.oasis.opendocument.spreadsheet,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx';
+const ACEITAR = '.ofx,.txt,.csv,.xls,.xlsx,.ods,.pdf,application/pdf,application/vnd.oasis.opendocument.spreadsheet,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx';
 
-const FORMATOS = 'Conta: Itaú em TXT (melhor) ou OFX · Nubank em CSV ou OFX · BTG em Excel (.xls). Cartão: fatura do Itaú (.xlsx) e do BTG (.xlsx ou .ods, salva sem senha).';
+const FORMATOS = 'Conta: Itaú em TXT (melhor) ou OFX · Nubank em CSV ou OFX · BTG em Excel (.xls). Cartão: fatura do Itaú (.xlsx), do BTG (.xlsx ou .ods, salva sem senha) e do Mercado Pago (PDF, com ou sem senha).';
 
 function periodo(i: { periodo_inicio: string | null; periodo_fim: string | null }): string {
   if (!i.periodo_inicio || !i.periodo_fim) return '';
@@ -30,6 +31,10 @@ export default function ImportarExtratoScreen() {
   const [carregando, setCarregando] = useState(true);
   const [importando, setImportando] = useState(false);
   const [resultado, setResultado] = useState<ResumoImportacaoExtrato | null>(null);
+  // PDF com senha: o arquivo espera aqui até a pessoa digitar a senha, que
+  // vai só no envio e é apagada logo depois
+  const [aguardandoSenha, setAguardandoSenha] = useState<{ arquivo: ArquivoEscolhido; erro: string } | null>(null);
+  const [senha, setSenha] = useState('');
 
   const carregar = useCallback(() => {
     setCarregando(true);
@@ -65,19 +70,32 @@ export default function ImportarExtratoScreen() {
       notificar('Arquivo grande demais', 'O arquivo passa de 1 MB. Exporte um período menor.');
       return;
     }
+    await enviar(arquivo, null);
+  }
 
+  async function enviar(arquivo: ArquivoEscolhido, senhaDoArquivo: string | null) {
+    if (contaId == null) return;
     setImportando(true);
     try {
       const resumo = await importarExtrato({
         cartao_conta_id: contaId,
         nome_arquivo: arquivo.nome,
         conteudo_base64: base64DoDataUrl(arquivo.dataUrl),
+        senha: senhaDoArquivo,
       });
+      setAguardandoSenha(null);
       setResultado(resumo);
       carregar();
     } catch (e: unknown) {
-      notificar('Não conseguimos importar', (e as Error).message);
+      const erro = e as ErroApi;
+      if (erro.codigo === 'pdf_com_senha' || erro.codigo === 'senha_incorreta') {
+        setAguardandoSenha({ arquivo, erro: erro.message });
+      } else {
+        setAguardandoSenha(null);
+        notificar('Não conseguimos importar', erro.message);
+      }
     } finally {
+      setSenha('');
       setImportando(false);
     }
   }
@@ -134,6 +152,35 @@ export default function ImportarExtratoScreen() {
             {importando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Escolher arquivo e importar</Text>}
           </Pressable>
         </>
+      )}
+
+      {aguardandoSenha && (
+        <View style={styles.senhaBloco}>
+          <Text style={styles.resultadoTexto}>{aguardandoSenha.erro}</Text>
+          <Text style={styles.formatos}>{aguardandoSenha.arquivo.nome} · a senha é usada só para abrir o arquivo e não fica guardada.</Text>
+          <TextInput
+            style={styles.input}
+            value={senha}
+            onChangeText={setSenha}
+            placeholder="Senha do arquivo"
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="off"
+            onSubmitEditing={() => senha && enviar(aguardandoSenha.arquivo, senha)}
+          />
+          <View style={styles.linhaBotoes}>
+            <Pressable
+              style={[styles.botao, { flex: 1 }, (!senha || importando) && styles.botaoDesabilitado]}
+              onPress={() => enviar(aguardandoSenha.arquivo, senha)}
+              disabled={!senha || importando}
+            >
+              {importando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Abrir e importar</Text>}
+            </Pressable>
+            <Pressable onPress={() => { setAguardandoSenha(null); setSenha(''); }}>
+              <Text style={styles.cancelar}>Cancelar</Text>
+            </Pressable>
+          </View>
+        </View>
       )}
 
       {resultado && (
@@ -204,6 +251,10 @@ const styles = StyleSheet.create({
   botao:             { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center', marginTop: 8 },
   botaoDesabilitado: { opacity: 0.5 },
   botaoTexto:        { color: '#fff', fontWeight: '600', fontSize: 15 },
+  senhaBloco:        { backgroundColor: cores.alertaSuave, borderRadius: raio.md, padding: 14, gap: 8, marginTop: 8 },
+  input:             { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12, fontSize: 15, backgroundColor: cores.fundo },
+  linhaBotoes:       { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  cancelar:          { color: cores.textoMedio, fontSize: 14, marginTop: 8 },
   resultado:         { backgroundColor: cores.positivoSuave, borderRadius: raio.md, padding: 14, gap: 6, marginTop: 8 },
   resultadoTitulo:   { fontSize: 15, fontWeight: '600', color: cores.positivo },
   resultadoTexto:    { fontSize: 14, color: cores.textoForte },
