@@ -19,6 +19,9 @@
 - **App Android** (APK) distribuído para grupos de testadores pelo Firebase
   App Distribution. Ao reabrir o app, a pessoa continua logada.
 - Não há app nativo iOS; no iPhone o caminho é a PWA.
+- **Importar extrato** só funciona na web (computador ou PWA): a escolha de
+  arquivo usa o navegador. No app Android, a tela avisa para importar pela
+  web.
 - Em **homologação**, uma faixa no topo avisa "Ambiente de homologação".
 
 ## Moldura
@@ -116,7 +119,26 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 - **Metas** — lista, criação e edição.
 - **Cartões e contas** — lista, novo, detalhe; **faturas** do cartão
   (lista e detalhe); **visibilidade/compartilhamento** com casas
-  (incl. compartilhar saldo, opt-in).
+  (incl. compartilhar saldo, opt-in). **Quem mais gerencia esta conta**:
+  o titular escolhe pessoas (com login, de uma casa em comum) que importam
+  extratos e editam a conta; quem cadastra uma conta para outra pessoa passa
+  a gerenciá-la. Quem gerencia vê "você gerencia" na lista e não troca o
+  titular, não compartilha nem ativa/desativa.
+- **Importar extrato** — escolher a conta corrente ou o cartão e o arquivo
+  do banco (extrato: Itaú TXT ou OFX, Nubank CSV ou OFX, BTG Excel; fatura:
+  Itaú `.xlsx`, BTG `.xlsx`/`.ods` sem senha, Mercado Pago PDF, pedindo a
+  senha quando o PDF tem). Mostra o resumo (novas, já vistas, saldos
+  ignorados, avisos) e a lista de importações com quantos faltam revisar.
+  **Revisão**: filtros Para revisar / Resolvidos / Todos, sugestão na
+  lista, e um painel por movimento (ao lado no desktop largo, tela cheia no
+  celular) com a evidência do banco, a pergunta ("Vamos entender para onde
+  foi") e as decisões: **criar despesa/receita** (formulário já preenchido
+  com valor, data real, favorecido, conta, forma de pagamento e o que a
+  sugestão trouxer; numa parcela "5 de 12", cria a compra inteira),
+  **já lancei** (candidatos, inclusive a parcela de uma compra já lançada)
+  e **não é gasto nem receita** (motivo e observação). Depois de decidir,
+  vai para o próximo (opcional) e pode desfazer. Na fatura, o topo mostra a
+  **conferência** do total do banco com o da fatura do Tenência.
 - **Despesas fixas** — status do mês (em dia/atrasado), lista de
   **contratos** (com linhagem de versões), novo contrato, com **Pertence a**
   ("Pessoal" ou uma casa; "Pessoal" grava no espaço pessoal),
@@ -140,8 +162,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   pessoas; nesse caso cada gasto conta integralmente para quem pagou.
 - **Convidar** — gera convite para entrar numa casa.
 - **Ajuda e como usar** — primeiros passos, como registrar um gasto, caixa
-  e competência, combinado, acerto, relatórios e convites; permite rever o
-  wizard de primeiro uso.
+  e competência, combinado, acerto, importar extrato e fatura, relatórios e
+  convites; permite rever o wizard de primeiro uso.
 - **Perfil** — dados da pessoa, fuso horário e **casa principal**.
 - **Administração** — só para admin do sistema: gestão dos catálogos
   (categorias, formas de pagamento, origens de receita).
@@ -171,10 +193,18 @@ sem meio padrão etc.) — guiam, não bloqueiam.
    para o login.
 7. **Esqueci a senha**: login → recuperar senha → link no e-mail →
    redefinir senha.
+8. **Pôr o mês em dia com o banco**: Mais → Importar extrato → conta ou
+   cartão + arquivo → revisar movimento a movimento (as sugestões e a
+   memória do que foi decidido antes aceleram) → as despesas e receitas
+   criadas aparecem em Despesas, Receitas e no Dashboard como qualquer
+   lançamento. Importar de novo o mesmo período não duplica; dá para parar e
+   continuar depois.
 
 ## O que a tela NÃO faz (por design)
 
 - Não edita totais nem "fecha" mês na mão — resumos são todos derivados.
+- Não lança nada sozinha a partir do extrato — cada movimento importado
+  espera a decisão da pessoa; importar parte de um mês não "fecha" o mês.
 - Não apaga nada — contratos encerram, cadastros desativam.
 - Não mistura casas em nenhuma visão.
 - Reembolso não vira receita — vive só no acerto.
