@@ -162,8 +162,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   pessoas; nesse caso cada gasto conta integralmente para quem pagou.
 - **Convidar** — gera convite para entrar numa casa.
 - **Ajuda e como usar** — primeiros passos, como registrar um gasto, caixa
-  e competência, combinado, acerto, relatórios e convites; permite rever o
-  wizard de primeiro uso.
+  e competência, combinado, acerto, importar extrato e fatura, relatórios e
+  convites; permite rever o wizard de primeiro uso.
 - **Perfil** — dados da pessoa, fuso horário e **casa principal**.
 - **Administração** — só para admin do sistema: gestão dos catálogos
   (categorias, formas de pagamento, origens de receita).
