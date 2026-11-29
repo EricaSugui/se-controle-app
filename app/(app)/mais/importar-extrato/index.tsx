@@ -14,9 +14,9 @@ import type { CartaoConta, ImportacaoExtratoListada, ResumoImportacaoExtrato } f
 // Importar extrato (P4a): escolher a conta e o arquivo; depois, o resumo e a
 // revisão. Plano: se-controle-workspace, docs/planos/importacao-extrato-p4a.md.
 
-const ACEITAR = '.ofx,.txt,.csv,.xls,text/plain,text/csv,application/vnd.ms-excel,application/x-ofx';
+const ACEITAR = '.ofx,.txt,.csv,.xls,.xlsx,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx';
 
-const FORMATOS = 'Itaú: TXT (melhor) ou OFX · Nubank: CSV ou OFX · BTG: Excel (.xls)';
+const FORMATOS = 'Conta: Itaú em TXT (melhor) ou OFX · Nubank em CSV ou OFX · BTG em Excel (.xls). Cartão: fatura do Itaú em Excel (.xlsx).';
 
 function periodo(i: { periodo_inicio: string | null; periodo_fim: string | null }): string {
   if (!i.periodo_inicio || !i.periodo_fim) return '';
@@ -35,8 +35,10 @@ export default function ImportarExtratoScreen() {
     setCarregando(true);
     Promise.all([getCartoesContas(true), getImportacoesExtrato()])
       .then(([todas, importacoes]) => {
-        // extrato é de conta corrente, de quem é titular ou gerencia
-        const minhas = todas.filter((c) => c.tipo === 'debito' && (c.papel === 'titular' || c.papel === 'gestor'));
+        // extrato de conta corrente ou fatura de cartão, de quem é titular ou gerencia
+        const minhas = todas.filter(
+          (c) => (c.tipo === 'debito' || c.tipo === 'credito') && (c.papel === 'titular' || c.papel === 'gestor')
+        );
         setContas(minhas);
         setLotes(importacoes);
         setContaId((atual) => atual ?? (minhas.length === 1 ? minhas[0].id : null));
@@ -111,12 +113,13 @@ export default function ImportarExtratoScreen() {
         </Text>
       ) : (
         <>
-          <Text style={styles.label}>De qual conta é o extrato?</Text>
+          <Text style={styles.label}>De qual conta ou cartão é o arquivo?</Text>
           <View style={styles.opcoes}>
             {contas.map((c) => (
               <Pressable key={c.id} style={[styles.opcao, contaId === c.id && styles.opcaoAtiva]} onPress={() => setContaId(c.id)}>
                 <Text style={[styles.opcaoTexto, contaId === c.id && styles.opcaoTextoAtivo]}>
                   {c.nome}
+                  {c.tipo === 'credito' ? ' · cartão' : ''}
                   {c.papel === 'gestor' ? ' (você gerencia)' : ''}
                 </Text>
               </Pressable>
@@ -169,7 +172,9 @@ export default function ImportarExtratoScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.loteNome}>
               {item.conta_nome}
-              {periodo(item) ? ` · ${periodo(item)}` : ''}
+              {item.formato === 'itau_fatura' && item.fatura_vencimento
+                ? ` · fatura com vencimento em ${formatDate(item.fatura_vencimento)}`
+                : periodo(item) ? ` · ${periodo(item)}` : ''}
             </Text>
             <Text style={styles.loteDetalhe}>{resumoDoLote(item)}</Text>
           </View>

@@ -3,6 +3,8 @@ import {
   base64DoDataUrl,
   formaPagamentoDoMovimento,
   sugestaoParaFormulario,
+  decisaoDeCompra,
+  textoParcela,
   perguntaDoMovimento,
   preValoresDespesa,
   preValoresReceita,
@@ -127,6 +129,12 @@ describe('formaPagamentoDoMovimento', () => {
     expect(formaPagamentoDoMovimento(linha(null, null, 'PIXEL LOJA'), formas)).toBe(3);
   });
 
+  it('na fatura do cartão de crédito, Crédito', () => {
+    expect(formaPagamentoDoMovimento(linha(null, 'Físico', 'PADARIA SOL'), formas, 'credito')).toBe(2);
+    expect(formaPagamentoDoMovimento(linha(null, 'Virtual', 'PIX*LOJA'), formas, 'credito')).toBe(2);
+    expect(preValoresDespesa(mov(), 3, null, formas, 'credito').formaPagamentoId).toBe(2);
+  });
+
   it('null quando o catálogo não tem a forma', () => {
     expect(formaPagamentoDoMovimento(linha('Pix enviado', null, 'X'), [{ id: 3, nome: 'Débito' }])).toBeNull();
   });
@@ -160,6 +168,30 @@ describe('sugestaoParaFormulario', () => {
   it('numa entrada, só sugestão de receita', () => {
     const receita = { origem: 'memoria' as const, decisao: 'receita' as const, preenchimento: { origem_id: 1 } };
     expect(sugestaoParaFormulario(mov({ valor: 10, sugestoes: [juros, receita] }))).toBe(receita);
+  });
+});
+
+describe('fatura parcelada', () => {
+  const parcela = mov({ parcela_numero: 6, parcela_total: 12, data_original: null, data_lancamento: '2026-03-26', valor: -10.05 });
+
+  it('a despesa nasce com todas as parcelas, na data da compra original', () => {
+    expect(preValoresDespesa(parcela, 9)).toMatchObject({ totalParcelas: '12', valorParcela: 10.05, data: '2026-03-26', cartaoContaId: 9 });
+    expect(preValoresDespesa(mov(), 9).totalParcelas).toBeUndefined();
+  });
+
+  it('o vínculo vai para a parcela da linha', () => {
+    expect(decisaoDeCompra(77, parcela)).toEqual({ compra_id: 77, parcela: 6 });
+    expect(decisaoDeCompra(77, parcela, 7)).toEqual({ compra_id: 77, parcela: 7 });
+    expect(decisaoDeCompra(77, mov())).toEqual({ compra_id: 77 });
+  });
+
+  it('textos', () => {
+    expect(textoParcela(parcela)).toBe('Parcela 6 de 12');
+    expect(textoParcela(mov())).toBeNull();
+    expect(textoSugestao({ origem: 'candidato', decisao: 'vinculo', tipo: 'compra', id: 1, parcela: 6 })).toBe(
+      'Parece a parcela 6 de uma compra que você já lançou'
+    );
+    expect(textoSugestao({ origem: 'estorno', decisao: 'sem_lancamento', motivo: 'estorno', nota: null })).toBe('Estorno ou reembolso');
   });
 });
 

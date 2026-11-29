@@ -597,9 +597,11 @@ export type PercentualCusteio = {
 };
 
 // ─── Importação de extrato (P4a) ─────────────────────────────────────────
-// Contrato 3.13.0: openapi/resources/importacoes-extrato.yml (backend).
+// Contrato 3.14.0: openapi/resources/importacoes-extrato.yml (backend).
+// Fatura de cartão (P4b): parcela na linha, vínculo por compra + parcela,
+// conferência do total.
 
-export type FormatoExtrato = 'ofx' | 'itau_txt' | 'btg_xls' | 'nubank_csv';
+export type FormatoExtrato = 'ofx' | 'itau_txt' | 'btg_xls' | 'nubank_csv' | 'itau_fatura';
 
 export type ImportacaoExtrato = {
   id: number;
@@ -616,16 +618,24 @@ export type ImportacaoExtrato = {
   total_ilegiveis: number;
   linhas_ilegiveis?: { posicao: number; texto: string; motivo: string }[];
   created_at: string;
+  fatura_vencimento?: string | null;
+  fatura_total?: number | null;
 };
 
-export type ImportacaoExtratoListada = ImportacaoExtrato & { conta_nome: string; pendentes: number };
+export type ImportacaoExtratoListada = ImportacaoExtrato & { conta_nome: string; conta_tipo?: TipoCartaoConta; pendentes: number };
 
 export type ResumoImportacaoExtrato = { importacao: ImportacaoExtrato; avisos: string[] };
 
 export type MotivoSemLancamento = 'fatura' | 'transferencia' | 'estorno' | 'outro';
 
 export type DecisaoMovimento =
-  | { tipo: 'compra'; compra_id: number; decidido_em: string; registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null } }
+  | {
+      tipo: 'compra';
+      compra_id: number;
+      parcela?: number | null; // fatura: a parcela da compra que a linha representa
+      decidido_em: string;
+      registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null; total_parcelas?: number | null };
+    }
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
   | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string };
 
@@ -647,8 +657,8 @@ export type PreenchimentoReceita = {
 export type SugestaoMovimento =
   | { origem: 'memoria' | 'juros'; decisao: 'compra'; preenchimento: PreenchimentoDespesa }
   | { origem: 'memoria'; decisao: 'receita'; preenchimento: PreenchimentoReceita }
-  | { origem: 'memoria' | 'fatura' | 'transferencia'; decisao: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null }
-  | { origem: 'candidato'; decisao: 'vinculo'; tipo: 'compra' | 'receita'; id: number };
+  | { origem: 'memoria' | 'fatura' | 'transferencia' | 'estorno'; decisao: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null }
+  | { origem: 'candidato'; decisao: 'vinculo'; tipo: 'compra' | 'receita'; id: number; parcela?: number | null };
 
 export type CandidatoMovimento = {
   tipo: 'compra' | 'receita';
@@ -659,6 +669,8 @@ export type CandidatoMovimento = {
   casa_nome: string;
   categoria_nome: string | null;
   dias_de_diferenca: number;
+  parcela?: number; // fatura: a parcela da compra parcelada
+  total_parcelas?: number;
 };
 
 export type MovimentoRevisao = {
@@ -671,6 +683,8 @@ export type MovimentoRevisao = {
   acao: string | null;
   contraparte: string | null;
   tipo_banco: string | null;
+  parcela_numero?: number | null; // fatura: "Parcela 5 de 12"
+  parcela_total?: number | null;
   status: 'pendente' | 'resolvido';
   decisao: DecisaoMovimento | null;
   sugestoes: SugestaoMovimento[];
@@ -679,13 +693,23 @@ export type MovimentoRevisao = {
 
 export type FiltroRevisao = 'todos' | 'pendentes' | 'resolvidos';
 
+export type ConferenciaFatura = {
+  vencimento: string;
+  total_banco: number | null;
+  fatura_id: number | null;
+  mes_referencia: string | null;
+  total_tenencia: number;
+  diferenca: number | null;
+};
+
 export type RevisaoImportacao = {
-  importacao: ImportacaoExtrato & { conta_nome: string };
+  importacao: ImportacaoExtrato & { conta_nome: string; conta_tipo?: TipoCartaoConta };
   contagem: { todos: number; pendentes: number; resolvidos: number };
   movimentos: MovimentoRevisao[];
+  conferencia?: ConferenciaFatura | null;
 };
 
 export type DecisaoMovimentoInput =
-  | { compra_id: number }
+  | { compra_id: number; parcela?: number | null }
   | { receita_id: number }
   | { motivo: MotivoSemLancamento; nota?: string | null };
