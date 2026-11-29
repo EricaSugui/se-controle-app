@@ -14,9 +14,9 @@ import type { CartaoConta, ImportacaoExtratoListada, ResumoImportacaoExtrato } f
 // Importar extrato (P4a): escolher a conta e o arquivo; depois, o resumo e a
 // revisão. Plano: se-controle-workspace, docs/planos/importacao-extrato-p4a.md.
 
-const ACEITAR = '.ofx,.txt,.csv,.xls,.xlsx,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx';
+const ACEITAR = '.ofx,.txt,.csv,.xls,.xlsx,.ods,application/vnd.oasis.opendocument.spreadsheet,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx';
 
-const FORMATOS = 'Conta: Itaú em TXT (melhor) ou OFX · Nubank em CSV ou OFX · BTG em Excel (.xls). Cartão: fatura do Itaú em Excel (.xlsx).';
+const FORMATOS = 'Conta: Itaú em TXT (melhor) ou OFX · Nubank em CSV ou OFX · BTG em Excel (.xls). Cartão: fatura do Itaú (.xlsx) e do BTG (.xlsx ou .ods, salva sem senha).';
 
 function periodo(i: { periodo_inicio: string | null; periodo_fim: string | null }): string {
   if (!i.periodo_inicio || !i.periodo_fim) return '';
@@ -172,7 +172,7 @@ export default function ImportarExtratoScreen() {
           <View style={{ flex: 1 }}>
             <Text style={styles.loteNome}>
               {item.conta_nome}
-              {item.formato === 'itau_fatura' && item.fatura_vencimento
+              {item.fatura_vencimento
                 ? ` · fatura com vencimento em ${formatDate(item.fatura_vencimento)}`
                 : periodo(item) ? ` · ${periodo(item)}` : ''}
             </Text>

@@ -601,7 +601,7 @@ export type PercentualCusteio = {
 // Fatura de cartão (P4b): parcela na linha, vínculo por compra + parcela,
 // conferência do total.
 
-export type FormatoExtrato = 'ofx' | 'itau_txt' | 'btg_xls' | 'nubank_csv' | 'itau_fatura';
+export type FormatoExtrato = 'ofx' | 'itau_txt' | 'btg_xls' | 'nubank_csv' | 'itau_fatura' | 'btg_fatura';
 
 export type ImportacaoExtrato = {
   id: number;
