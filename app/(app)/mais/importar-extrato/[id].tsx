@@ -29,7 +29,10 @@ const FILTROS: { valor: FiltroRevisao; rotulo: string }[] = [
 function resumoCurto(m: MovimentoRevisao): string {
   const d = m.decisao;
   if (!d) return '';
-  if (d.tipo === 'compra') return `Despesa${d.registro.categoria_nome ? ` · ${d.registro.categoria_nome}` : ''}`;
+  if (d.tipo === 'compra') {
+    const parcela = d.parcela && d.registro.total_parcelas ? ` · parcela ${d.parcela}/${d.registro.total_parcelas}` : '';
+    return `Despesa${d.registro.categoria_nome ? ` · ${d.registro.categoria_nome}` : ''}${parcela}`;
+  }
   if (d.tipo === 'receita') return `Receita${d.registro.origem_nome ? ` · ${d.registro.origem_nome}` : ''}`;
   return ROTULO_MOTIVO[d.motivo];
 }
@@ -143,7 +146,7 @@ export default function RevisaoImportacaoScreen() {
     );
   }
 
-  const { importacao, contagem } = dados;
+  const { importacao, contagem, conferencia } = dados;
 
   const painel = selecionado && (
     <PainelMovimento
@@ -152,6 +155,7 @@ export default function RevisaoImportacaoScreen() {
       contaId={importacao.cartao_conta_id}
       nomes={nomes}
       formas={formas}
+      contaTipo={importacao.conta_tipo ?? null}
       onDecidir={(d) => decidir(selecionado, d)}
       onDesfazer={() => desfazer(selecionado)}
       irParaProxima={irParaProxima}
@@ -178,6 +182,25 @@ export default function RevisaoImportacaoScreen() {
               : `Todos os ${contagem.todos} movimentos resolvidos`}
           </Text>
           <Text style={styles.ajuda}>Só os movimentos deste arquivo. Importar parte de um mês não fecha o mês.</Text>
+
+          {conferencia && conferencia.total_banco != null && (
+            <View style={[styles.conferencia, Math.abs(conferencia.diferenca ?? 0) < 0.01 ? styles.conferenciaOk : styles.conferenciaDiferente]}>
+              <Text style={styles.conferenciaTitulo}>
+                Fatura com vencimento em {formatDate(conferencia.vencimento)}
+              </Text>
+              <Text style={styles.conferenciaTexto}>
+                Banco: {formatCurrency(conferencia.total_banco)} · Tenência: {formatCurrency(conferencia.total_tenencia)}
+                {Math.abs(conferencia.diferenca ?? 0) < 0.01 ? ' · bate!' : ` · diferença de ${formatCurrency(conferencia.diferenca ?? 0)}`}
+              </Text>
+              {Math.abs(conferencia.diferenca ?? 0) >= 0.01 && (
+                <Text style={styles.ajuda}>
+                  {conferencia.fatura_id == null
+                    ? 'O Tenência ainda não tem compras nesta fatura.'
+                    : 'Pode ser compra ainda não lançada, lançada em outro cartão, ou um crédito que o banco abate do total.'}
+                </Text>
+              )}
+            </View>
+          )}
 
           {terminou && contagem.pendentes === 0 && (
             <View style={styles.fim}>
@@ -279,6 +302,11 @@ const styles = StyleSheet.create({
   fim:               { backgroundColor: cores.positivoSuave, borderRadius: raio.md, padding: 14, gap: 4, marginTop: 8 },
   fimTitulo:         { fontSize: 15, fontWeight: '600', color: cores.positivo },
   fimTexto:          { fontSize: 14, color: cores.textoForte },
+  conferencia:       { borderRadius: raio.md, padding: 12, gap: 2, marginTop: 8 },
+  conferenciaOk:     { backgroundColor: cores.positivoSuave },
+  conferenciaDiferente: { backgroundColor: cores.alertaSuave },
+  conferenciaTitulo: { fontSize: 13, fontWeight: '600', color: cores.textoForte },
+  conferenciaTexto:  { fontSize: 14, color: cores.textoForte },
   filtros:           { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   filtro:            { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 12 },
   filtroAtivo:       { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
