@@ -13,6 +13,8 @@ export function importarExtrato(input: {
   cartao_conta_id: number;
   nome_arquivo: string | null;
   conteudo_base64: string;
+  // só para PDF protegido; vai neste envio e não fica guardada
+  senha?: string | null;
 }): Promise<ResumoImportacaoExtrato> {
   return api.post<ResumoImportacaoExtrato>('/importacoes-extrato', input);
 }

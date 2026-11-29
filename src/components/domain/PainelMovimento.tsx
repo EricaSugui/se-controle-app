@@ -10,6 +10,8 @@ import {
   preValoresDespesa,
   preValoresReceita,
   ROTULO_MOTIVO,
+  decisaoDeCompra,
+  textoParcela,
   sugestaoParaFormulario,
   textoSugestao,
   tituloDoMovimento,
@@ -35,6 +37,8 @@ type Props = {
   nomes: NomesDoCatalogo;
   /** Catálogo de formas de pagamento, para pré-preencher PIX, Boleto ou Débito. */
   formas: FormaPagamento[];
+  /** Tipo da conta do extrato: na fatura do cartão (credito), crédito não vira receita. */
+  contaTipo?: string | null;
   /** Grava a decisão; o pai recarrega a lista e decide se vai para a próxima. */
   onDecidir: (decisao: DecisaoMovimentoInput) => Promise<void>;
   onDesfazer: () => Promise<void>;
@@ -49,7 +53,8 @@ function resumoDecisao(m: MovimentoRevisao): string {
   if (!d) return '';
   if (d.tipo === 'compra') {
     const r = d.registro;
-    return `Despesa${r.categoria_nome ? ` em ${r.categoria_nome}` : ''}${r.descricao ? `: ${r.descricao}` : ''}`;
+    const parcela = d.parcela && r.total_parcelas ? ` (parcela ${d.parcela} de ${r.total_parcelas})` : '';
+    return `Despesa${r.categoria_nome ? ` em ${r.categoria_nome}` : ''}${r.descricao ? `: ${r.descricao}` : ''}${parcela}`;
   }
   if (d.tipo === 'receita') {
     const r = d.registro;
@@ -58,7 +63,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -78,7 +83,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidi
 
   function usarSugestao(s: SugestaoMovimento) {
     if (s.decisao === 'sem_lancamento') return gravar({ motivo: s.motivo, nota: s.nota });
-    if (s.decisao === 'vinculo') return gravar(s.tipo === 'compra' ? { compra_id: s.id } : { receita_id: s.id });
+    if (s.decisao === 'vinculo') return gravar(s.tipo === 'compra' ? decisaoDeCompra(s.id, m, s.parcela) : { receita_id: s.id });
     setSugestaoUsada(s);
     setModo('criar');
   }
@@ -87,6 +92,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidi
     <View style={styles.evidencia}>
       <Text style={[styles.valor, saida ? styles.saida : styles.entrada]}>{formatCurrency(m.valor)}</Text>
       <Text style={styles.titulo}>{tituloDoMovimento(m)}</Text>
+      {textoParcela(m) && <Text style={styles.detalhe}>{textoParcela(m)} · compra de {formatDate(m.data_lancamento)}</Text>}
       {m.acao && <Text style={styles.detalhe}>{m.acao}</Text>}
       <Text style={styles.detalhe}>
         {formatDate(dataReal(m))}
@@ -114,7 +120,8 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidi
   }
 
   if (modo === 'criar') {
-    const aoSalvar = (registro: { id: number }) => gravar(saida ? { compra_id: registro.id } : { receita_id: registro.id });
+    // fatura parcelada: a compra nasce com todas as parcelas e a linha liga à dela
+    const aoSalvar = (registro: { id: number }) => gravar(saida ? decisaoDeCompra(registro.id, m) : { receita_id: registro.id });
     return (
       <View style={{ flex: 1 }}>
         <View style={styles.barraVoltar}>
@@ -126,7 +133,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidi
           </Text>
         </View>
         {saida ? (
-          <NovaDespesa key={`d-${m.id}`} preValores={preValoresDespesa(m, contaId, sugestaoUsada, formas)} aoSalvar={aoSalvar} />
+          <NovaDespesa key={`d-${m.id}`} preValores={preValoresDespesa(m, contaId, sugestaoUsada, formas, contaTipo)} aoSalvar={aoSalvar} />
         ) : (
           <NovaReceita key={`r-${m.id}`} preValores={preValoresReceita(m, contaId, sugestaoUsada)} aoSalvar={aoSalvar} />
         )}
@@ -155,11 +162,15 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidi
 
       {modo === 'escolher' && (
         <View style={styles.opcoes}>
-          <Pressable style={styles.opcao} // sem tocar na sugestão, o formulário ainda usa a do mesmo tipo
-            onPress={() => { setSugestaoUsada(sugestaoParaFormulario(m)); setModo('criar'); }}>
-            <Text style={styles.opcaoTitulo}>{saida ? 'Criar despesa' : 'Criar receita'}</Text>
-            <Text style={styles.opcaoTexto}>Ainda não está no Tenência.</Text>
-          </Pressable>
+          {(saida || contaTipo !== 'credito') && (
+            <Pressable style={styles.opcao} // sem tocar na sugestão, o formulário ainda usa a do mesmo tipo
+              onPress={() => { setSugestaoUsada(sugestaoParaFormulario(m)); setModo('criar'); }}>
+              <Text style={styles.opcaoTitulo}>{saida ? 'Criar despesa' : 'Criar receita'}</Text>
+              <Text style={styles.opcaoTexto}>
+                {textoParcela(m) ? `Ainda não está no Tenência. Cria a compra com as ${m.parcela_total} parcelas.` : 'Ainda não está no Tenência.'}
+              </Text>
+            </Pressable>
+          )}
           <Pressable style={styles.opcao} onPress={() => setModo('vinculo')}>
             <Text style={styles.opcaoTitulo}>Já lancei</Text>
             <Text style={styles.opcaoTexto}>
@@ -186,6 +197,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidi
             m.candidatos.map((c) => (
               <Pressable key={`${c.tipo}-${c.id}`} style={[styles.candidato, candidatoId === c.id && styles.candidatoAtivo]} onPress={() => setCandidatoId(c.id)}>
                 <Text style={styles.candidatoTitulo}>{c.descricao || c.categoria_nome || (c.tipo === 'compra' ? 'Despesa' : 'Receita')}</Text>
+                {c.parcela && c.total_parcelas && (
+                  <Text style={styles.detalhe}>Parcela {c.parcela} de {c.total_parcelas} da compra de {formatDate(c.data)}</Text>
+                )}
                 <Text style={styles.detalhe}>
                   {formatCurrency(c.valor)} · {formatDate(c.data)}
                   {c.dias_de_diferenca > 0 ? ` (${c.dias_de_diferenca} ${c.dias_de_diferenca === 1 ? 'dia' : 'dias'} de diferença)` : ''} · {c.casa_nome}
@@ -197,7 +211,13 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, onDecidi
           <Rodape
             podeConcluir={candidatoId != null && !gravando}
             gravando={gravando}
-            onConcluir={() => gravar(saida ? { compra_id: candidatoId! } : { receita_id: candidatoId! })}
+            onConcluir={() =>
+              gravar(
+                saida
+                  ? decisaoDeCompra(candidatoId!, m, m.candidatos.find((c) => c.id === candidatoId)?.parcela)
+                  : { receita_id: candidatoId! }
+              )
+            }
             onVoltar={() => setModo('escolher')}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}

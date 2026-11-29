@@ -46,6 +46,8 @@ export type PreValoresDespesa = {
   data: string;
   descricao: string;
   cartaoContaId: number;
+  /** Fatura: linha "Parcela 5 de 12" cria a compra com as 12 parcelas. */
+  totalParcelas?: string;
   casaId?: number | null;
   pessoaId?: number | null;
   categoriaId?: number | null;
@@ -75,10 +77,12 @@ const normalizar = (texto: string | null | undefined) =>
  */
 export function formaPagamentoDoMovimento(
   m: Pick<MovimentoRevisao, 'acao' | 'tipo_banco' | 'descricao'>,
-  formas: { id: number; nome: string; ativo?: boolean }[]
+  formas: { id: number; nome: string; ativo?: boolean }[],
+  contaTipo: string | null = null
 ): number | null {
   const texto = normalizar(`${m.acao ?? ''} ${m.tipo_banco ?? ''} ${m.descricao}`);
-  const alvo = /\bPIX\b/.test(texto) ? 'PIX' : /\bBOLETO\b/.test(texto) ? 'BOLETO' : 'DEBITO';
+  // na fatura do cartão de crédito, tudo é Crédito
+  const alvo = contaTipo === 'credito' ? 'CREDITO' : /\bPIX\b/.test(texto) ? 'PIX' : /\bBOLETO\b/.test(texto) ? 'BOLETO' : 'DEBITO';
   return formas.find((f) => f.ativo !== false && normalizar(f.nome) === alvo)?.id ?? null;
 }
 
@@ -87,7 +91,8 @@ export function preValoresDespesa(
   m: MovimentoRevisao,
   contaId: number,
   sugestao?: SugestaoMovimento | null,
-  formas: { id: number; nome: string; ativo?: boolean }[] = []
+  formas: { id: number; nome: string; ativo?: boolean }[] = [],
+  contaTipo: string | null = null
 ): PreValoresDespesa {
   const p = sugestao && sugestao.decisao === 'compra' ? sugestao.preenchimento : {};
   return {
@@ -95,14 +100,29 @@ export function preValoresDespesa(
     data: dataReal(m),
     descricao: p.descricao?.trim() || tituloDoMovimento(m),
     cartaoContaId: contaId,
+    ...(m.parcela_total && m.parcela_total > 1 ? { totalParcelas: String(m.parcela_total) } : {}),
     ...definido({
       casaId: p.casa_id,
       pessoaId: p.pessoa_id,
       categoriaId: p.categoria_id,
       // o que você escolheu da última vez vale mais que a regra
-      formaPagamentoId: p.forma_pagamento_id ?? formaPagamentoDoMovimento(m, formas),
+      formaPagamentoId: p.forma_pagamento_id ?? formaPagamentoDoMovimento(m, formas, contaTipo),
     }),
   };
+}
+
+/** "Parcela 5 de 12", quando a linha é de fatura parcelada. */
+export function textoParcela(m: Pick<MovimentoRevisao, 'parcela_numero' | 'parcela_total'>): string | null {
+  return m.parcela_numero && m.parcela_total ? `Parcela ${m.parcela_numero} de ${m.parcela_total}` : null;
+}
+
+/**
+ * Decisão de ligar a linha a uma compra: na fatura parcelada, a parcela que
+ * a linha representa (a compra recém-criada ou a candidata).
+ */
+export function decisaoDeCompra(compraId: number, m: Pick<MovimentoRevisao, 'parcela_numero'>, parcela?: number | null) {
+  const numero = parcela ?? m.parcela_numero ?? null;
+  return numero ? { compra_id: compraId, parcela: numero } : { compra_id: compraId };
 }
 
 /**
@@ -141,6 +161,7 @@ export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}): string {
       return s.origem === 'memoria' ? `Como da última vez: ${motivo.toLowerCase()}${s.nota ? ` (${s.nota})` : ''}` : motivo;
     }
     case 'vinculo':
+      if (s.parcela) return `Parece a parcela ${s.parcela} de uma compra que você já lançou`;
       return s.tipo === 'compra' ? 'Parece uma despesa que você já lançou' : 'Parece uma receita que você já lançou';
     case 'compra': {
       const categoria = s.preenchimento.categoria_id ? nomes.categoria?.(s.preenchimento.categoria_id) : undefined;

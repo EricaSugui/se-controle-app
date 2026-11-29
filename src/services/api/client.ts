@@ -1,5 +1,15 @@
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
+// Erro da API com o status e o código que o backend manda (ex.: pdf_com_senha)
+export type ErroApi = Error & { status?: number; codigo?: string };
+
+function erroDaApi(mensagem: string, status: number, codigo?: string): ErroApi {
+  const erro: ErroApi = new Error(mensagem);
+  erro.status = status;
+  if (codigo) erro.codigo = codigo;
+  return erro;
+}
+
 let authToken: string | null = null;
 let onUnauthorized: (() => void) | null = null;
 
@@ -23,8 +33,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!response.ok) {
     if (response.status === 401) onUnauthorized?.();
     
-    const corpo = await response.json().catch(() => null) as { erro?: string } | null;
-    throw new Error(corpo?.erro ?? `${response.status} ${response.statusText} — ${path}`);
+    const corpo = await response.json().catch(() => null) as { erro?: string; codigo?: string } | null;
+    throw erroDaApi(corpo?.erro ?? `${response.status} ${response.statusText} — ${path}`, response.status, corpo?.codigo);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
@@ -38,8 +48,8 @@ async function requestBinary(path: string): Promise<{ data: ArrayBuffer; filenam
   if (!response.ok) {
     if (response.status === 401) onUnauthorized?.();
     
-    const corpo = await response.json().catch(() => null) as { erro?: string } | null;
-    throw new Error(corpo?.erro ?? `${response.status} ${response.statusText} — ${path}`);
+    const corpo = await response.json().catch(() => null) as { erro?: string; codigo?: string } | null;
+    throw erroDaApi(corpo?.erro ?? `${response.status} ${response.statusText} — ${path}`, response.status, corpo?.codigo);
   }
 
   const disposition = response.headers.get('Content-Disposition');
