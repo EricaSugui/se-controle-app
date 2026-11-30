@@ -13,6 +13,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
 import { competenciaAtual, competenciaDaData } from '@/src/utils/competencia';
 import type { PreValoresDespesa } from '@/src/utils/importacaoExtrato';
+import type { PreValoresDeNota } from '@/src/utils/comprovantes';
 import { moedaParaApi, SEM_MOEDA } from '@/src/utils/moeda';
 import { notificar } from '@/src/utils/confirmar';
 import { ajusteDeEscopo, moedaDoContrato, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
@@ -34,7 +35,7 @@ function hojeISO(): string {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
-function valoresIniciais(pre?: PreValoresDespesa | null): CompraFormValues {
+function valoresIniciais(pre?: PreValoresDespesa | PreValoresDeNota | null): CompraFormValues {
   const base: CompraFormValues = {
     casaId: null,
     pessoaId: null,
@@ -56,8 +57,8 @@ function valoresIniciais(pre?: PreValoresDespesa | null): CompraFormValues {
 type Props = {
   // Conta recorrente já escolhida ao abrir (porta de entrada das fixas).
   preVinculo?: { id: number; competencia: string } | null;
-  // Valores vindos de fora (linha do extrato). Lidos uma vez, ao montar.
-  preValores?: PreValoresDespesa | null;
+  // Valores vindos de fora (linha do extrato ou comprovante). Lidos uma vez, ao montar.
+  preValores?: PreValoresDespesa | PreValoresDeNota | null;
   aoSalvar: (compra: Compra) => void;
 };
 

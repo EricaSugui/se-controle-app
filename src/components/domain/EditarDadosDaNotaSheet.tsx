@@ -13,7 +13,8 @@ import type { Comprovante } from '@/src/types';
 type Props = {
   visivel: boolean;
   comprovante: Comprovante;
-  onSalvo: () => void;
+  /** Com o comprovante já atualizado. */
+  onSalvo: (atualizado: Comprovante) => void;
   onFechar: () => void;
 };
 
@@ -40,8 +41,7 @@ export function EditarDadosDaNotaSheet({ visivel, comprovante, onSalvo, onFechar
     if (erroDocumento) return;
     setSalvando(true);
     try {
-      await atualizarComprovante(comprovante.id, dadosParaApi(dados));
-      onSalvo();
+      onSalvo(await atualizarComprovante(comprovante.id, dadosParaApi(dados)));
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
     } finally {

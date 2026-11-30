@@ -794,3 +794,33 @@ export type ComprovanteEnviado = {
   avisos: string[]; // ex.: arquivo já enviado antes para a casa
   repetido_de: number[];
 };
+
+// C2: despesas que combinam com a nota. Nada é ligado pelo servidor.
+export type DespesaCandidataDaNota = {
+  id: number;
+  data: string;
+  descricao: string | null;
+  categoria_nome: string | null;
+  valor: number; // total em reais
+  moeda_original: MoedaEstrangeira | null;
+  valor_original: number | null;
+  total_parcelas: number;
+  ja_tem_comprovante: boolean;
+  dias_de_diferenca: number | null;
+  mesmo_estabelecimento: boolean;
+};
+
+/** O que a nota diz para abrir uma despesa nova. Em reais: valor_parcela; em outra moeda: moeda e valor original. */
+export type PreenchimentoDaNota = {
+  data: string | null;
+  descricao: string | null;
+  valor_parcela?: number;
+  moeda_original?: MoedaEstrangeira;
+  valor_original?: number;
+};
+
+export type SugestoesDoComprovante = {
+  candidatas: DespesaCandidataDaNota[];
+  preenchimento: PreenchimentoDaNota | null;
+  motivo_sem_sugestao: 'sem_valor' | null;
+};

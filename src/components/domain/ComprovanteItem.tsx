@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View
 import { excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
+import { SugestoesDoComprovanteSheet } from '@/src/components/domain/SugestoesDoComprovanteSheet';
 import { detalheDoComprovante, ehPdf, linhasDaSugestao, temDadosDaNota, tituloDoComprovante } from '@/src/utils/comprovantes';
 import { cores, raio } from '@/src/theme/tokens';
 import type { Comprovante } from '@/src/types';
@@ -22,6 +23,9 @@ type Props = {
 export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Props) {
   const [abrindo, setAbrindo] = useState(false);
   const [editando, setEditando] = useState(false);
+  const [sugerindo, setSugerindo] = useState(false);
+  // sem despesa ainda: é a hora de achar a que combina (ou criar uma)
+  const semDespesa = c.compra_id == null;
   const linhas = linhasDaSugestao(c);
 
   async function ver() {
@@ -85,6 +89,11 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
             <Text style={styles.link}>{acaoDeLigacao.texto}</Text>
           </Pressable>
         )}
+        {semDespesa && (
+          <Pressable onPress={() => setSugerindo(true)} accessibilityRole="link">
+            <Text style={styles.link}>Achar despesa</Text>
+          </Pressable>
+        )}
         {c.pode_editar && (
           <Pressable onPress={() => setEditando(true)} accessibilityRole="link">
             <Text style={styles.link}>{temDadosDaNota(c) ? 'Editar dados' : 'Preencher dados da nota'}</Text>
@@ -100,12 +109,30 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
       <EditarDadosDaNotaSheet
         visivel={editando}
         comprovante={c}
-        onSalvo={() => {
+        onSalvo={(atualizado) => {
           setEditando(false);
           aoMudar();
+          // acabou de dizer quanto foi: já mostra a despesa que combina
+          if (semDespesa && atualizado.valor != null) setSugerindo(true);
         }}
         onFechar={() => setEditando(false)}
       />
+
+      {semDespesa && (
+        <SugestoesDoComprovanteSheet
+          visivel={sugerindo}
+          comprovante={c}
+          onLigado={() => {
+            setSugerindo(false);
+            aoMudar();
+          }}
+          onFechar={() => setSugerindo(false)}
+          onPreencherDados={() => {
+            setSugerindo(false);
+            setEditando(true);
+          }}
+        />
+      )}
     </View>
   );
 }

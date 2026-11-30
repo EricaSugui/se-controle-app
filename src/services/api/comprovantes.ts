@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Comprovante, ComprovanteEnviado, ComprovanteSugestao } from '../../types';
+import type { Comprovante, ComprovanteEnviado, ComprovanteSugestao, SugestoesDoComprovante } from '../../types';
 
 // Comprovantes (P3, C1). O arquivo vai em base64 e é guardado no S3 pelo
 // back; para ver, o back devolve um link temporário (5 minutos).
@@ -40,4 +40,9 @@ export function ligarComprovante(id: number, compraId: number | null): Promise<C
 /** "Excluir" desativa; o arquivo original continua guardado. */
 export function excluirComprovante(id: number): Promise<void> {
   return api.delete<void>(`/comprovantes/${id}`);
+}
+
+/** Despesas da casa que combinam com a nota, e o que a nota diz para abrir uma nova (C2). */
+export function getSugestoesDoComprovante(id: number): Promise<SugestoesDoComprovante> {
+  return api.get<SugestoesDoComprovante>(`/comprovantes/${id}/sugestoes`);
 }

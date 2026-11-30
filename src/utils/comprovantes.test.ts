@@ -8,8 +8,10 @@ import {
   erroDoDocumento,
   formatarDocumento,
   linhasDaSugestao,
+  preValoresDeNota,
   tamanhoCabe,
   temDadosDaNota,
+  textoDaCandidata,
   textoTamanho,
   tituloDoComprovante,
 } from './comprovantes';
@@ -98,5 +100,41 @@ describe('dados da nota (formulário)', () => {
   it('sabe se a nota já tem algum dado', () => {
     expect(temDadosDaNota(base)).toBe(false);
     expect(temDadosDaNota({ ...base, valor: 10 })).toBe(true);
+  });
+});
+
+describe('preValoresDeNota (C2)', () => {
+  it('nota em reais: abre com o valor, a data e o estabelecimento, à vista', () => {
+    expect(preValoresDeNota({ data: '2026-11-25', descricao: 'Padaria Sol', valor_parcela: 45.9 }, 7, '2026-11-30')).toEqual({
+      valorParcela: 45.9, data: '2026-11-25', descricao: 'Padaria Sol', casaId: 7, totalParcelas: '1',
+    });
+  });
+
+  it('sem data vale hoje; sem estabelecimento, descrição vazia', () => {
+    expect(preValoresDeNota({ data: null, descricao: null, valor_parcela: 10 }, 7, '2026-11-30')).toMatchObject({ data: '2026-11-30', descricao: '' });
+  });
+
+  it('nota em dólar: moeda e valor original, conversão estimada e o valor em reais fica para a cotação', () => {
+    expect(preValoresDeNota({ data: '2026-11-25', descricao: 'Anthropic', moeda_original: 'USD', valor_original: 20 }, 7, '2026-11-30')).toEqual({
+      valorParcela: null, data: '2026-11-25', descricao: 'Anthropic', casaId: 7, totalParcelas: '1',
+      moedaOriginal: 'USD', valorOriginal: 20, conversao: 'estimada', conversaoFonte: null,
+    });
+  });
+});
+
+describe('textoDaCandidata (C2)', () => {
+  const candidata = { id: 1, data: '2026-11-24', descricao: 'Padaria Sol', categoria_nome: 'Alimentação', valor: 45.9, moeda_original: null, valor_original: null, total_parcelas: 1, ja_tem_comprovante: false, dias_de_diferenca: 1, mesmo_estabelecimento: true } as const;
+
+  it('descrição, data, valor e a diferença de dias', () => {
+    expect(nbsp(textoDaCandidata(candidata))).toBe('Padaria Sol · 24/11/2026 · R$ 45,90 · 1 dia de diferença');
+    expect(textoDaCandidata({ ...candidata, dias_de_diferenca: 0 })).toContain('mesma data');
+    expect(textoDaCandidata({ ...candidata, dias_de_diferenca: 3 })).toContain('3 dias de diferença');
+    expect(textoDaCandidata({ ...candidata, dias_de_diferenca: null })).not.toContain('diferença');
+  });
+
+  it('avisa quando já tem comprovante; em dólar mostra os dois valores; sem descrição usa a categoria', () => {
+    expect(textoDaCandidata({ ...candidata, ja_tem_comprovante: true })).toContain('já tem comprovante');
+    expect(nbsp(textoDaCandidata({ ...candidata, moeda_original: 'USD', valor_original: 20, valor: 112.4 }))).toContain('US$ 20,00 (R$ 112,40)');
+    expect(textoDaCandidata({ ...candidata, descricao: null })).toMatch(/^Alimentação/);
   });
 });

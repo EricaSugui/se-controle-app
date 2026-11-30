@@ -1,10 +1,10 @@
 // Regras de tela dos comprovantes (P3, C1). Plano: se-controle-workspace,
 // docs/planos/comprovantes.md, seção 8.
 
-import type { Comprovante, ComprovanteSugestao, MoedaEstrangeira } from '../types';
+import type { Comprovante, ComprovanteSugestao, DespesaCandidataDaNota, MoedaEstrangeira, PreenchimentoDaNota } from '../types';
 import { formatDate } from './formatters';
 import { MESES_COMPETENCIA } from './competencia';
-import { formatarEmMoeda } from './moeda';
+import { formatarEmMoeda, type CamposMoeda } from './moeda';
 
 /** Foto ou PDF; o back confere o tipo pelos bytes e recusa o resto. */
 export const ACEITAR_COMPROVANTE = 'image/*,application/pdf,.heic,.heif';
@@ -134,3 +134,51 @@ export function dadosParaApi(d: DadosDaNota): Required<ComprovanteSugestao> {
 
 export const temDadosDaNota = (c: Parameters<typeof dadosDaNota>[0]) =>
   Object.values(dadosParaApi(dadosDaNota(c))).some((v) => v !== null);
+
+// ─── C2: sugerir a despesa que combina ────────────────────────────────────
+
+/** Valores com que a despesa nova abre, vindos da nota (sem conta nem valor obrigatório). */
+export type PreValoresDeNota = {
+  /** Nota em reais: o valor. Em outra moeda fica vazio e a cotação sugerida preenche (estimado). */
+  valorParcela: number | null;
+  data: string;
+  descricao: string;
+  casaId: number;
+  totalParcelas: '1';
+} & Partial<CamposMoeda>;
+
+/**
+ * O que a nota diz vira o início da despesa nova. Sem data na nota, vale hoje.
+ * Em outra moeda é só à vista, com a conversão estimada até a fatura ou o
+ * extrato confirmarem.
+ */
+export function preValoresDeNota(p: PreenchimentoDaNota, casaId: number, hoje: string): PreValoresDeNota {
+  const base = { data: p.data ?? hoje, descricao: p.descricao ?? '', casaId, totalParcelas: '1' as const };
+  if (p.moeda_original && p.valor_original != null) {
+    return {
+      ...base,
+      valorParcela: null,
+      moedaOriginal: p.moeda_original,
+      valorOriginal: p.valor_original,
+      conversao: 'estimada',
+      conversaoFonte: null,
+    };
+  }
+  return { ...base, valorParcela: p.valor_parcela ?? null };
+}
+
+/** "Padaria Sol · 25/11/2026 · R$ 45,90 · 1 dia de diferença · já tem comprovante". */
+export function textoDaCandidata(c: DespesaCandidataDaNota): string {
+  const dias = c.dias_de_diferenca;
+  return [
+    c.descricao?.trim() || c.categoria_nome || 'Despesa sem descrição',
+    formatDate(c.data),
+    c.moeda_original && c.valor_original != null
+      ? `${formatarEmMoeda(Number(c.valor_original), c.moeda_original)} (${formatarEmMoeda(Number(c.valor))})`
+      : formatarEmMoeda(Number(c.valor)),
+    dias == null ? null : dias === 0 ? 'mesma data' : `${dias} ${dias === 1 ? 'dia' : 'dias'} de diferença`,
+    c.ja_tem_comprovante ? 'já tem comprovante' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
