@@ -26,6 +26,12 @@ describe('formatação', () => {
     expect(converter(20, 5.543)).toBe(110.86);
     expect(converter(7.99, 5.62)).toBe(44.9);
   });
+
+  it('iene: sem centavos, símbolo ¥ e cotação por 100', () => {
+    expect(nbsp(formatarEmMoeda(1500, 'JPY'))).toBe('¥ 1.500');
+    expect(converter(1500, 0.03474)).toBe(52.11);
+    expect(nbsp(textoValorDuplo(52.11, 'JPY', 1500))).toBe('¥ 1.500 · R$ 52,11 (¥ 100 = R$ 3,47)');
+  });
 });
 
 describe('textoFonteCotacao', () => {

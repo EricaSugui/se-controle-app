@@ -207,7 +207,7 @@ describe('linha em outra moeda (P2b)', () => {
   });
 
   it('moeda fora da lista ou parcelada: sem moeda original', () => {
-    expect(moedaDaLinha(mov({ moeda_original: 'JPY', valor_original: 1000 }), 'credito')).toEqual({});
+    expect(moedaDaLinha(mov({ moeda_original: 'CAD', valor_original: 10 }), 'credito')).toEqual({});
     expect(moedaDaLinha(mov({ moeda_original: 'USD', valor_original: 20, parcela_total: 3 }), 'credito')).toEqual({});
     expect(moedaDaLinha(mov(), 'credito')).toEqual({});
   });

@@ -193,7 +193,7 @@ export type CompraInput = {
 };
 
 // ─── Outra moeda (P2b) ───────────────────────────────────────────────────
-export type MoedaEstrangeira = 'USD' | 'EUR' | 'GBP';
+export type MoedaEstrangeira = 'USD' | 'EUR' | 'GBP' | 'JPY';
 export type EstadoConversao = 'estimada' | 'confirmada';
 export type FonteConversao = 'ultima_confirmada' | 'ptax' | 'fatura' | 'extrato' | 'manual';
 export type CotacaoSugerida = {

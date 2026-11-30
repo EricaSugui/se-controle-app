@@ -10,7 +10,12 @@ export const MOEDAS_ESTRANGEIRAS: { codigo: MoedaEstrangeira; simbolo: string }[
   { codigo: 'USD', simbolo: 'US$' },
   { codigo: 'EUR', simbolo: '€' },
   { codigo: 'GBP', simbolo: '£' },
+  // sem centavos; o Intl em pt-BR escreve "JP¥", trocado por "¥"
+  { codigo: 'JPY', simbolo: '¥' },
 ];
+
+/** O Intl em pt-BR escreve "JP¥ 1.500"; aqui fica "¥ 1.500". */
+export const ajustarSimbolo = (texto: string) => texto.replace('JP¥', '¥');
 
 export function simboloDaMoeda(codigo: string): string {
   return codigo === MOEDA_DA_CASA ? 'R$' : MOEDAS_ESTRANGEIRAS.find((m) => m.codigo === codigo)?.simbolo ?? codigo;
@@ -19,7 +24,7 @@ export function simboloDaMoeda(codigo: string): string {
 /** "US$ 20,00", "R$ 112,40": sempre no formato brasileiro de números. */
 export function formatarEmMoeda(valor: number, moeda: string = MOEDA_DA_CASA): string {
   try {
-    return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: moeda });
+    return ajustarSimbolo(Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: moeda }));
   } catch {
     return `${moeda} ${Number(valor).toFixed(2)}`;
   }
@@ -32,13 +37,23 @@ export function converter(valorOriginal: number, cotacao: number): number {
 
 /** Cotação implícita (valor oficial ÷ original), para mostrar. */
 export function cotacaoImplicita(valorOficial: number, valorOriginal: number): number | null {
-  return valorOriginal > 0 ? Math.round((valorOficial / valorOriginal) * 10000) / 10000 : null;
+  // 6 casas: o iene vale uns R$ 0,035
+  return valorOriginal > 0 ? Math.round((valorOficial / valorOriginal) * 1e6) / 1e6 : null;
+}
+
+/**
+ * "US$ 1 = R$ 5,62"; moeda que vale menos de R$ 1 (o iene) fica por 100:
+ * "¥ 100 = R$ 3,47", como nas casas de câmbio.
+ */
+export function textoCotacao(moeda: string, cotacao: number): string {
+  const unidade = cotacao < 1 ? 100 : 1;
+  return `${simboloDaMoeda(moeda)} ${unidade} = ${formatarEmMoeda(cotacao * unidade)}`;
 }
 
 /** "US$ 20,00 · R$ 112,40 (US$ 1 = R$ 5,62)" */
 export function textoValorDuplo(valorOficial: number, moedaOriginal: string, valorOriginal: number): string {
   const cotacao = cotacaoImplicita(valorOficial, valorOriginal);
-  const taxa = cotacao ? ` (${simboloDaMoeda(moedaOriginal)} 1 = ${formatarEmMoeda(cotacao).replace(/(,\d{2})\d*$/, '$1')})` : '';
+  const taxa = cotacao ? ` (${textoCotacao(moedaOriginal, cotacao)})` : '';
   return `${formatarEmMoeda(valorOriginal, moedaOriginal)} · ${formatarEmMoeda(valorOficial)}${taxa}`;
 }
 
