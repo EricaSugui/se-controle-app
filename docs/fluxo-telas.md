@@ -159,6 +159,19 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   despesa, com a conferência de que nenhum arquivo foi alterado. O período
   vale pela data da despesa; sem comprovantes no período, avisa. No app Android ainda não anexa
   (só no navegador); em ambiente sem armazenamento (TCC) a seção some.
+- **Imposto de renda** — revisão das despesas **dedutíveis** do ano (hoje o
+  Brasil: saúde e educação). A categoria só **sugere**; aqui você decide,
+  despesa por despesa: **dedutível** (com a natureza e o **beneficiário**, a
+  pessoa a quem a despesa serviu, com ou sem login, diferente de quem pagou)
+  ou **não dedutível**. Abas Para revisar / Dedutíveis / Não dedutíveis, com
+  filtro de beneficiário e o que falta em cada uma (beneficiário,
+  comprovante, CPF/CNPJ do prestador). A mesma marcação está em **editar
+  despesa**, no bloco "Imposto de renda". No fim da tela, **Baixar pacote
+  (ZIP)**: os comprovantes das dedutíveis do ano em pastas por beneficiário
+  e natureza, mais resumo, prestadores, índice e LEIA-ME (não calcula
+  limites nem gera o arquivo da Receita). O **país da casa** (Gerenciar
+  casas, e Perfil para o espaço pessoal) decide as naturezas; país sem
+  regras esconde a marcação.
 - **Despesas fixas** — status do mês (em dia/atrasado), lista de
   **contratos** (com linhagem de versões), novo contrato, com **Pertence a**
   ("Pessoal" ou uma casa; "Pessoal" grava no espaço pessoal),

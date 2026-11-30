@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { MarcacaoFiscal, type MarcacaoAtual } from '@/src/components/domain/MarcacaoFiscal';
+import { PacoteFiscal } from '@/src/components/domain/PacoteFiscal';
 import { Sheet } from '@/src/components/ui/Sheet';
 import { useNaturezasFiscais } from '@/src/hooks/useNaturezasFiscais';
 import { useAuth } from '@/src/context/AuthContext';
@@ -165,6 +166,16 @@ export default function ImpostoDeRendaScreen() {
             </Text>
           ) : (
             revisao.itens.map((item) => <ItemDeRevisao key={item.id} item={item} naturezas={catalogo?.naturezas ?? []} aoDecidir={() => setDecidindo(item)} />)
+          )}
+
+          {casaId != null && revisao != null && (
+            <PacoteFiscal
+              casaId={casaId}
+              ano={ano}
+              beneficiarioId={beneficiario ?? undefined}
+              beneficiarioNome={membros.find((m) => m.pessoa_id === beneficiario)?.nome}
+              resumo={revisao.resumo}
+            />
           )}
         </>
       )}

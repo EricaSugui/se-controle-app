@@ -43,3 +43,16 @@ export function pendenciasDoItem(i: Pick<ItemRevisaoFiscal, 'fiscal_status' | 'b
   else if (i.comprovantes_com_emitente === 0) faltas.push('sem CPF/CNPJ do prestador');
   return faltas;
 }
+
+/** O ano-calendário inteiro, como período do pacote (de 1º de janeiro a 31 de dezembro). */
+export const periodoDoAno = (ano: number) => ({ de: `${ano}-01-01`, ate: `${ano}-12-31` });
+
+/**
+ * Aviso antes de baixar o pacote: o que ainda não foi decidido não entra, e o
+ * que está dedutível pode ter pendências. null quando não há o que avisar.
+ */
+export function avisoDoPacote(resumo: { pendentes: number; dedutiveis: number }): string | null {
+  if (resumo.dedutiveis === 0) return 'Ainda não há despesas marcadas como dedutíveis neste ano.';
+  if (resumo.pendentes > 0) return `Ainda há ${resumo.pendentes} ${resumo.pendentes === 1 ? 'despesa' : 'despesas'} para revisar; ${resumo.pendentes === 1 ? 'ela não entra' : 'elas não entram'} no pacote.`;
+  return null;
+}

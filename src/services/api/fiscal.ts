@@ -26,3 +26,9 @@ export function decidirDespesaFiscal(
 export function definirPaisDaCasa(casaId: number, pais: PaisFiscal): Promise<{ id: number; pais: PaisFiscal }> {
   return api.patch<{ id: number; pais: PaisFiscal }>(`/casas/${casaId}/pais`, { pais });
 }
+
+/** Pacote fiscal para o contador: ZIP com os comprovantes dos dedutíveis, resumo, prestadores e índice (C4c). */
+export function baixarPacoteFiscal(casaId: number, de: string, ate: string, beneficiarioId?: number): Promise<{ data: ArrayBuffer; filename: string | null }> {
+  const extra = beneficiarioId !== undefined ? `&beneficiario_id=${beneficiarioId}` : '';
+  return api.getBinary(`/fiscal/pacote?casa_id=${casaId}&de=${de}&ate=${ate}${extra}`);
+}

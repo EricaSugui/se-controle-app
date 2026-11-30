@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { anosParaRevisao, naturezaSugerida, nomeDaNatureza, pendenciasDoItem, rotuloDoStatus } from './fiscal';
+import { anosParaRevisao, avisoDoPacote, naturezaSugerida, nomeDaNatureza, pendenciasDoItem, periodoDoAno, rotuloDoStatus } from './fiscal';
 import type { NaturezaFiscal } from '../types';
 
 const saude: NaturezaFiscal = { id: 1, codigo: 'saude', nome: 'Saúde', categoria_ids: [10] };
@@ -44,5 +44,18 @@ describe('fiscal', () => {
     expect(pendenciasDoItem({ fiscal_status: 'dedutivel', beneficiario_id: null, comprovantes: 0, comprovantes_com_emitente: 0 })).toEqual(['sem beneficiário', 'sem comprovante']);
     expect(pendenciasDoItem({ ...completa, fiscal_status: 'nao_dedutivel', beneficiario_id: null, comprovantes: 0 })).toEqual([]);
     expect(pendenciasDoItem({ ...completa, fiscal_status: null, comprovantes: 0 })).toEqual([]);
+  });
+});
+
+describe('pacote fiscal (C4c)', () => {
+  it('o ano inteiro vira o período', () => {
+    expect(periodoDoAno(2027)).toEqual({ de: '2027-01-01', ate: '2027-12-31' });
+  });
+
+  it('avisa quando não há dedutíveis ou quando ainda há o que revisar', () => {
+    expect(avisoDoPacote({ pendentes: 0, dedutiveis: 0 })).toMatch(/Ainda não há despesas marcadas/);
+    expect(avisoDoPacote({ pendentes: 1, dedutiveis: 4 })).toBe('Ainda há 1 despesa para revisar; ela não entra no pacote.');
+    expect(avisoDoPacote({ pendentes: 3, dedutiveis: 4 })).toBe('Ainda há 3 despesas para revisar; elas não entram no pacote.');
+    expect(avisoDoPacote({ pendentes: 0, dedutiveis: 4 })).toBeNull();
   });
 });
