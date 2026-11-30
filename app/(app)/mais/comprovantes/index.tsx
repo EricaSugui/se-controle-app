@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { BotoesAnexarComprovante } from '@/src/components/domain/BotoesAnexarComprovante';
 import { ComprovanteItem } from '@/src/components/domain/ComprovanteItem';
 import { EscolherDespesaSheet } from '@/src/components/domain/EscolherDespesaSheet';
+import { ExportarComprovantes } from '@/src/components/domain/ExportarComprovantes';
 import { EmptyState } from '@/src/components/ui/EmptyState';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
 import { getDashboard } from '@/src/services/api/dashboard';
@@ -121,6 +122,8 @@ export default function ComprovantesScreen() {
           />
         ))
       )}
+
+      {casaId != null && <ExportarComprovantes casaId={casaId} />}
 
       {casaId != null && (
         <EscolherDespesaSheet visivel={ligando != null} casaId={casaId} onEscolher={ligar} onFechar={() => setLigando(null)} />

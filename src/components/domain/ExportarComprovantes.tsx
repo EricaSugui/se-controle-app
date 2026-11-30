@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { DatePickerField } from '@/src/components/ui/DatePickerField';
+import { baixarPacoteDeComprovantes } from '@/src/services/api/comprovantes';
+import { salvarArquivoRelatorio } from '@/src/utils/arquivoRelatorio';
+import { notificar } from '@/src/utils/confirmar';
+import { erroDoPeriodo, periodosRapidos } from '@/src/utils/comprovantes';
+import { cores, raio } from '@/src/theme/tokens';
+
+function hojeISO(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Pacote para o contador (C3): ZIP com os arquivos originais dos comprovantes
+ * da casa no período e um índice em planilha que liga cada arquivo à despesa.
+ */
+export function ExportarComprovantes({ casaId }: { casaId: number }) {
+  const atalhos = periodosRapidos(hojeISO());
+  const [de, setDe] = useState(atalhos[2].de); // este ano
+  const [ate, setAte] = useState(atalhos[2].ate);
+  const [baixando, setBaixando] = useState(false);
+  const erro = erroDoPeriodo(de, ate);
+
+  async function baixar() {
+    if (erro) return;
+    setBaixando(true);
+    try {
+      const arquivo = await baixarPacoteDeComprovantes(casaId, de, ate);
+      await salvarArquivoRelatorio(arquivo, 'zip', 'application/zip', 'comprovantes');
+    } catch (e: unknown) {
+      // período sem comprovantes (404) ou grande demais (413) chegam aqui com a mensagem do servidor
+      notificar('Não foi possível gerar o pacote', (e as Error).message);
+    } finally {
+      setBaixando(false);
+    }
+  }
+
+  return (
+    <View style={styles.secao}>
+      <Text style={styles.titulo}>Exportar para o contador</Text>
+      <Text style={styles.ajuda}>
+        Um ZIP com os arquivos originais dos comprovantes da casa e uma planilha (indice.csv) que liga cada arquivo à despesa:
+        data, estabelecimento, CPF/CNPJ, valores e categoria. O período vale pela data da despesa.
+      </Text>
+
+      <View style={styles.atalhos}>
+        {atalhos.map((a) => {
+          const ativo = a.de === de && a.ate === ate;
+          return (
+            <Pressable key={a.rotulo} style={[styles.chip, ativo && styles.chipAtivo]} onPress={() => { setDe(a.de); setAte(a.ate); }}>
+              <Text style={[styles.chipTexto, ativo && styles.chipTextoAtivo]}>{a.rotulo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={styles.datas}>
+        <View style={styles.data}>
+          <Text style={styles.label}>De</Text>
+          <DatePickerField valor={de} onSelecionar={setDe} />
+        </View>
+        <View style={styles.data}>
+          <Text style={styles.label}>Até</Text>
+          <DatePickerField valor={ate} onSelecionar={setAte} />
+        </View>
+      </View>
+      {erro && <Text style={styles.erro}>{erro}</Text>}
+
+      <Pressable style={[styles.botao, (baixando || !!erro) && styles.desabilitado]} onPress={baixar} disabled={baixando || !!erro}>
+        {baixando ? <ActivityIndicator color={cores.textoInverso} /> : <Text style={styles.botaoTexto}>Baixar pacote (ZIP)</Text>}
+      </Pressable>
+      <Text style={styles.aviso}>O pacote tem CPF e dados pessoais. Envie só a quem precisa (o contador).</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  secao:          { gap: 10, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: cores.bordaSuave },
+  titulo:         { fontSize: 14, fontWeight: '600', color: cores.textoMedio, textTransform: 'uppercase', letterSpacing: 0.5 },
+  ajuda:          { fontSize: 13, color: cores.textoMedio },
+  atalhos:        { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip:           { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 12 },
+  chipAtivo:      { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  chipTexto:      { fontSize: 13, color: cores.textoMedio },
+  chipTextoAtivo: { color: cores.primaria, fontWeight: '600' },
+  datas:          { flexDirection: 'row', gap: 12 },
+  data:           { flex: 1, gap: 4 },
+  label:          { fontSize: 13, color: cores.textoMedio },
+  erro:           { fontSize: 13, color: cores.negativo },
+  botao:          { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center' },
+  desabilitado:   { opacity: 0.5 },
+  botaoTexto:     { color: cores.textoInverso, fontWeight: '600', fontSize: 15 },
+  aviso:          { fontSize: 12, color: cores.textoSuave },
+});

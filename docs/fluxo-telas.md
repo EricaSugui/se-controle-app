@@ -152,7 +152,12 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   dos meses, com setas). Excluir só desativa: o arquivo fica guardado. O
   mesmo bloco aparece **dentro da despesa** (editar): lista os comprovantes
   dela, anexa, liga um da caixa de entrada ou tira da despesa. Arquivo
-  repetido na casa avisa, mas é guardado. No app Android ainda não anexa
+  repetido na casa avisa, mas é guardado. Na mesma tela, **Exportar para o
+  contador**: período (atalhos Este mês, Mês passado, Este ano, Ano passado,
+  ou datas livres) e "Baixar pacote (ZIP)": os arquivos originais mais uma
+  planilha (indice.csv, para abrir no Excel) que liga cada arquivo à
+  despesa, com a conferência de que nenhum arquivo foi alterado. O período
+  vale pela data da despesa; sem comprovantes no período, avisa. No app Android ainda não anexa
   (só no navegador); em ambiente sem armazenamento (TCC) a seção some.
 - **Despesas fixas** — status do mês (em dia/atrasado), lista de
   **contratos** (com linhagem de versões), novo contrato, com **Pertence a**

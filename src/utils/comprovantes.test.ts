@@ -2,12 +2,15 @@ import { describe, expect, it } from '@jest/globals';
 import {
   bytesDoBase64,
   dadosDaNota,
+  caminhoDaExportacao,
   dadosParaApi,
   deslocarCompetencia,
   detalheDoComprovante,
   erroDoDocumento,
+  erroDoPeriodo,
   formatarDocumento,
   linhasDaSugestao,
+  periodosRapidos,
   preValoresDeNota,
   tamanhoCabe,
   temDadosDaNota,
@@ -136,5 +139,29 @@ describe('textoDaCandidata (C2)', () => {
     expect(textoDaCandidata({ ...candidata, ja_tem_comprovante: true })).toContain('já tem comprovante');
     expect(nbsp(textoDaCandidata({ ...candidata, moeda_original: 'USD', valor_original: 20, valor: 112.4 }))).toContain('US$ 20,00 (R$ 112,40)');
     expect(textoDaCandidata({ ...candidata, descricao: null })).toMatch(/^Alimentação/);
+  });
+});
+
+describe('pacote para o contador (C3)', () => {
+  it('atalhos de período, virando o ano e com fevereiro bissexto', () => {
+    expect(periodosRapidos('2026-11-30')).toEqual([
+      { rotulo: 'Este mês', de: '2026-11-01', ate: '2026-11-30' },
+      { rotulo: 'Mês passado', de: '2026-10-01', ate: '2026-10-31' },
+      { rotulo: 'Este ano', de: '2026-01-01', ate: '2026-12-31' },
+      { rotulo: 'Ano passado', de: '2025-01-01', ate: '2025-12-31' },
+    ]);
+    expect(periodosRapidos('2027-01-15')[1]).toEqual({ rotulo: 'Mês passado', de: '2026-12-01', ate: '2026-12-31' });
+    expect(periodosRapidos('2028-03-10')[1].ate).toBe('2028-02-29');
+  });
+
+  it('período: as duas datas e na ordem', () => {
+    expect(erroDoPeriodo('2026-01-01', '2026-12-31')).toBeNull();
+    expect(erroDoPeriodo('2026-01-01', '2026-01-01')).toBeNull();
+    expect(erroDoPeriodo('', '2026-12-31')).toMatch(/Escolha/);
+    expect(erroDoPeriodo('2026-12-31', '2026-01-01')).toMatch(/depois/);
+  });
+
+  it('caminho da exportação', () => {
+    expect(caminhoDaExportacao(7, '2026-01-01', '2026-12-31')).toBe('/comprovantes/exportacao?casa_id=7&de=2026-01-01&ate=2026-12-31');
   });
 });

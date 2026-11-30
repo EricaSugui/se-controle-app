@@ -182,3 +182,32 @@ export function textoDaCandidata(c: DespesaCandidataDaNota): string {
     .filter(Boolean)
     .join(' · ');
 }
+
+// ─── C3: pacote para o contador ───────────────────────────────────────────
+
+export type PeriodoRapido = { rotulo: string; de: string; ate: string };
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const diaISO = (ano: number, mes: number, dia: number) => `${ano}-${pad(mes)}-${pad(dia)}`;
+const ultimoDia = (ano: number, mes: number) => new Date(ano, mes, 0).getDate(); // mes 1-12
+
+/** Atalhos de período a partir de hoje (AAAA-MM-DD): este mês, mês passado, este ano e ano passado. */
+export function periodosRapidos(hoje: string): PeriodoRapido[] {
+  const [ano, mes] = hoje.split('-').map(Number);
+  const anterior = mes === 1 ? { ano: ano - 1, mes: 12 } : { ano, mes: mes - 1 };
+  return [
+    { rotulo: 'Este mês', de: diaISO(ano, mes, 1), ate: diaISO(ano, mes, ultimoDia(ano, mes)) },
+    { rotulo: 'Mês passado', de: diaISO(anterior.ano, anterior.mes, 1), ate: diaISO(anterior.ano, anterior.mes, ultimoDia(anterior.ano, anterior.mes)) },
+    { rotulo: 'Este ano', de: diaISO(ano, 1, 1), ate: diaISO(ano, 12, 31) },
+    { rotulo: 'Ano passado', de: diaISO(ano - 1, 1, 1), ate: diaISO(ano - 1, 12, 31) },
+  ];
+}
+
+/** null se o período serve; senão o que falta. */
+export function erroDoPeriodo(de: string, ate: string): string | null {
+  if (!de || !ate) return 'Escolha a data inicial e a final.';
+  return de > ate ? 'A data inicial não pode ser depois da final.' : null;
+}
+
+export const caminhoDaExportacao = (casaId: number, de: string, ate: string) =>
+  `/comprovantes/exportacao?casa_id=${casaId}&de=${de}&ate=${ate}`;

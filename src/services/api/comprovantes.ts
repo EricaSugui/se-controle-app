@@ -1,4 +1,5 @@
 import { api } from './client';
+import { caminhoDaExportacao } from '../../utils/comprovantes';
 import type { Comprovante, ComprovanteEnviado, ComprovanteSugestao, SugestoesDoComprovante } from '../../types';
 
 // Comprovantes (P3, C1). O arquivo vai em base64 e é guardado no S3 pelo
@@ -45,4 +46,9 @@ export function excluirComprovante(id: number): Promise<void> {
 /** Despesas da casa que combinam com a nota, e o que a nota diz para abrir uma nova (C2). */
 export function getSugestoesDoComprovante(id: number): Promise<SugestoesDoComprovante> {
   return api.get<SugestoesDoComprovante>(`/comprovantes/${id}/sugestoes`);
+}
+
+/** Pacote para o contador: ZIP com os arquivos originais e um índice em CSV (C3). */
+export function baixarPacoteDeComprovantes(casaId: number, de: string, ate: string): Promise<{ data: ArrayBuffer; filename: string | null }> {
+  return api.getBinary(caminhoDaExportacao(casaId, de, ate));
 }
