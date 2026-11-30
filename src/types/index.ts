@@ -760,3 +760,37 @@ export type DecisaoMovimentoInput =
   | { compra_id: number; parcela?: number | null }
   | { receita_id: number }
   | { motivo: MotivoSemLancamento; nota?: string | null };
+
+// ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
+// A nota (foto ou PDF) guardada junto da despesa. Os campos de valor, data,
+// estabelecimento e emitente são sugestão (o que a nota diz), separados da
+// despesa. "Excluir" desativa: o arquivo original fica guardado.
+
+export type ComprovanteSugestao = {
+  valor?: number | null;
+  moeda?: 'BRL' | MoedaEstrangeira | null;
+  data_documento?: string | null; // AAAA-MM-DD
+  estabelecimento?: string | null;
+  documento_emitente?: string | null; // CPF (11) ou CNPJ (14), só dígitos
+  observacao?: string | null;
+};
+
+export type Comprovante = ComprovanteSugestao & {
+  id: number;
+  casa_id: number;
+  enviado_por_id: number | null;
+  compra_id: number | null; // null = caixa de entrada
+  nome_original: string | null;
+  tipo_conteudo: string;
+  tamanho_bytes: number;
+  sha256: string;
+  ativo: boolean;
+  created_at: string;
+  pode_editar: boolean;
+};
+
+export type ComprovanteEnviado = {
+  comprovante: Comprovante;
+  avisos: string[]; // ex.: arquivo já enviado antes para a casa
+  repetido_de: number[];
+};

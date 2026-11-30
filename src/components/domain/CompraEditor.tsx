@@ -9,6 +9,7 @@ import { getMembros } from '@/src/services/api/casas';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { CompraForm, type CompraFormValues } from '@/src/components/domain/CompraForm';
 import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
+import { ComprovantesDaDespesa } from '@/src/components/domain/ComprovantesDaDespesa';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaAtual } from '@/src/utils/competencia';
@@ -262,6 +263,9 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
             ))}
           </>
         )}
+
+        {/* Comprovantes não dependem do formulário: anexar e ver valem na hora */}
+        {values.casaId != null && <ComprovantesDaDespesa compraId={id} casaId={values.casaId} />}
 
         <Text style={styles.aviso}>Ao salvar, todas as parcelas desta despesa são apagadas e recriadas.</Text>
 

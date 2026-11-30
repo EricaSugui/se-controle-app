@@ -1,0 +1,86 @@
+// Regras de tela dos comprovantes (P3, C1). Plano: se-controle-workspace,
+// docs/planos/comprovantes.md, seção 8.
+
+import type { Comprovante } from '../types';
+import { formatDate } from './formatters';
+import { MESES_COMPETENCIA } from './competencia';
+import { formatarEmMoeda } from './moeda';
+
+/** Foto ou PDF; o back confere o tipo pelos bytes e recusa o resto. */
+export const ACEITAR_COMPROVANTE = 'image/*,application/pdf,.heic,.heif';
+
+/** Limite do back: 10 MB de arquivo já decodificado. */
+export const TAMANHO_MAXIMO_COMPROVANTE = 10 * 1024 * 1024;
+
+export const tamanhoCabe = (bytes: number) => bytes <= TAMANHO_MAXIMO_COMPROVANTE;
+
+/** "850 KB", "2,4 MB". */
+export function textoTamanho(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
+}
+
+export const ehPdf = (c: Pick<Comprovante, 'tipo_conteudo'>) => c.tipo_conteudo === 'application/pdf';
+
+/** O que dá nome ao comprovante na lista: o estabelecimento, senão o nome do arquivo. */
+export function tituloDoComprovante(c: Pick<Comprovante, 'estabelecimento' | 'nome_original' | 'tipo_conteudo'>): string {
+  return c.estabelecimento?.trim() || c.nome_original?.trim() || (c.tipo_conteudo === 'application/pdf' ? 'Comprovante em PDF' : 'Foto do comprovante');
+}
+
+/** "25/11/2026 · R$ 45,90 · 850 KB", só com o que existe. */
+export function detalheDoComprovante(c: Pick<Comprovante, 'data_documento' | 'valor' | 'moeda' | 'tamanho_bytes'>): string {
+  return [
+    c.data_documento ? formatDate(c.data_documento) : null,
+    c.valor != null ? formatarEmMoeda(Number(c.valor), c.moeda ?? 'BRL') : null,
+    textoTamanho(c.tamanho_bytes),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** CPF ou CNPJ com pontuação, para mostrar. */
+export function formatarDocumento(digitos: string | null | undefined): string {
+  if (!digitos) return '';
+  if (digitos.length === 11) return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+  if (digitos.length === 14) return digitos.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+  return digitos;
+}
+
+/** O que a nota diz, em linhas de detalhe (só as preenchidas). */
+export function linhasDaSugestao(c: Comprovante): { rotulo: string; valor: string }[] {
+  return [
+    c.estabelecimento ? { rotulo: 'Estabelecimento', valor: c.estabelecimento } : null,
+    c.documento_emitente ? { rotulo: 'CPF/CNPJ do emitente', valor: formatarDocumento(c.documento_emitente) } : null,
+    c.data_documento ? { rotulo: 'Data da nota', valor: formatDate(c.data_documento) } : null,
+    c.valor != null ? { rotulo: 'Valor da nota', valor: formatarEmMoeda(Number(c.valor), c.moeda ?? 'BRL') } : null,
+    c.observacao ? { rotulo: 'Observação', valor: c.observacao } : null,
+  ].filter((l): l is { rotulo: string; valor: string } => l !== null);
+}
+
+/** Aviso quando o arquivo já existia na casa; null se é novo. */
+export function textoAvisos(avisos: string[]): string | null {
+  return avisos.length > 0 ? avisos.join(' ') : null;
+}
+
+/** Prefixo "data:...;base64," do FileReader fora. */
+export function base64DoDataUrl(dataUrl: string): string {
+  const virgula = dataUrl.indexOf(',');
+  return dataUrl.startsWith('data:') && virgula >= 0 ? dataUrl.slice(virgula + 1) : dataUrl;
+}
+
+/** Tamanho aproximado em bytes de um base64 (sem decodificar). */
+export function bytesDoBase64(base64: string): number {
+  const limpo = base64.replace(/\s/g, '');
+  const padding = limpo.endsWith('==') ? 2 : limpo.endsWith('=') ? 1 : 0;
+  return Math.floor((limpo.length * 3) / 4) - padding;
+}
+
+/** Competência (MMM-AA) deslocada em meses: deslocarCompetencia('JAN-27', -1) → 'DEZ-26'. */
+export function deslocarCompetencia(competencia: string, meses: number): string {
+  const [mmm, aa] = competencia.split('-');
+  const indice = MESES_COMPETENCIA.indexOf(mmm);
+  if (indice < 0 || !/^\d{2}$/.test(aa ?? '')) return competencia;
+  const total = Number(aa) * 12 + indice + meses;
+  const ano = Math.floor(total / 12);
+  return `${MESES_COMPETENCIA[((total % 12) + 12) % 12]}-${String(((ano % 100) + 100) % 100).padStart(2, '0')}`;
+}

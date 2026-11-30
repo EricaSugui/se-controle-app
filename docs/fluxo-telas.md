@@ -139,6 +139,15 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   e **não é gasto nem receita** (motivo e observação). Depois de decidir,
   vai para o próximo (opcional) e pode desfazer. Na fatura, o topo mostra a
   **conferência** do total do banco com o da fatura do Tenência.
+- **Comprovantes** — a **caixa de entrada**: notas (foto ou PDF) guardadas
+  que ainda não têm despesa. Escolhe a casa, **anexa um arquivo** ou **tira
+  uma foto** (no celular abre a câmera; foto grande é reduzida antes de
+  enviar), vê o original (link temporário) e **liga a uma despesa** (lista
+  dos meses, com setas). Excluir só desativa: o arquivo fica guardado. O
+  mesmo bloco aparece **dentro da despesa** (editar): lista os comprovantes
+  dela, anexa, liga um da caixa de entrada ou tira da despesa. Arquivo
+  repetido na casa avisa, mas é guardado. No app Android ainda não anexa
+  (só no navegador); em ambiente sem armazenamento (TCC) a seção some.
 - **Despesas fixas** — status do mês (em dia/atrasado), lista de
   **contratos** (com linhagem de versões), novo contrato, com **Pertence a**
   ("Pessoal" ou uma casa; "Pessoal" grava no espaço pessoal),
