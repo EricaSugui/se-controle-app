@@ -37,7 +37,8 @@ export function updateReceitaFixa(id: number, input: ReceitaFixaInput): Promise<
 // destino) na mesma transação. dia_esperado_recebimento omitido herda o atual.
 export function reajustarReceitaFixa(
   id: number,
-  input: { valor_esperado: number; vigente_desde: string; dia_esperado_recebimento?: number }
+  // valor_original_esperado: só para contrato em outra moeda (P2b-2); omitido copia o atual
+  input: { valor_esperado: number; vigente_desde: string; dia_esperado_recebimento?: number; valor_original_esperado?: number }
 ): Promise<{ anterior: ReceitaFixa; nova: ReceitaFixa }> {
   return api.post<{ anterior: ReceitaFixa; nova: ReceitaFixa }>(
     `/receitas-fixas/${id}/reajustar`,

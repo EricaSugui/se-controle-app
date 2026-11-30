@@ -10,10 +10,11 @@ type ArquivoRelatorio = {
 
 export async function salvarArquivoRelatorio(
   arquivo: ArquivoRelatorio,
-  extensao: 'pdf' | 'csv',
+  extensao: 'pdf' | 'csv' | 'zip',
   mimeType: string,
+  nomePadrao?: string,
 ): Promise<void> {
-  const nome = nomeArquivoRelatorio(arquivo.filename, extensao);
+  const nome = nomeArquivoRelatorio(arquivo.filename, extensao, nomePadrao);
 
   if (Platform.OS === 'web') {
     const blob = new Blob([arquivo.data], { type: mimeType });

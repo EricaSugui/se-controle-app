@@ -49,6 +49,8 @@ app/
         ├── index              ← menu
         ├── metas/             ← index, novo, [id]
         ├── cartoes-contas/    ← index, novo, [id], faturas, fatura, visibilidade
+        ├── importar-extrato/  ← index (importar + lotes), [id] (revisão, com
+        │                         PainelMovimento; só web escolhe arquivo)
         ├── despesas-fixas/    ← index (status), contratos, novo, [id], pagamento (→ NovaDespesa), justificar, reajuste
         ├── receitas-fixas/    ← index (status), contratos, novo, [id], recebimento (→ NovaReceita), justificar, reajuste
         ├── relatorios/        ← index (fechamento mensal), despesas (matriz categoria×pessoa)
@@ -85,10 +87,14 @@ src/
 │   │                            EmptyState, ContextualHelp, EnvironmentBanner,
 │   │                            NotificationBell, selectors (Categoria/CartaoConta/
 │   │                            FormaPagamento — chip + bottom sheet, usam
-│   │                            icone/cor do banco)
+│   │                            icone/cor do banco), escolherArquivo (input
+│   │                            file na web; sem módulo nativo)
 │   └── domain/                ← conhece o domínio: forms de compra/receita/
-│                                contratos/meta/cartão, OnboardingChecklist e
-│                                charts (projeção, gastos)
+│                                contratos/meta/cartão, OnboardingChecklist,
+│                                charts (projeção, gastos) e PainelMovimento
+│                                (revisão de uma linha do extrato). NovaDespesa
+│                                e NovaReceita aceitam preValores e devolvem o
+│                                registro criado
 │
 ├── context/
 │   ├── AuthContext            ← sessão Supabase, pessoa logada (/auth/me)
@@ -98,7 +104,9 @@ src/
 │
 ├── services/
 │   ├── api/                   ← 1 módulo por recurso do backend (client.ts é o
-│   │                            fetch autenticado); espelha o contrato OpenAPI
+│   │                            fetch autenticado; erro traz status e codigo
+│   │                            do backend, ex.: pdf_com_senha); espelha o
+│   │                            contrato OpenAPI
 │   └── supabase/              ← client do Supabase (auth): client.ts (nativo)
 │                                e client.web.ts (web)
 │
@@ -106,7 +114,10 @@ src/
 ├── types/                     ← tipos do domínio (espelham o contrato)
 └── utils/                     ← competência (MMM-AA), formatadores, confirmar,
                                  casas.ts (espaço pessoal: nomeCasa, ordenarCasas,
-                                 casasCompartilhadas, soEspacoPessoal, casaInicial)
+                                 casasCompartilhadas, soEspacoPessoal, casaInicial),
+                                 importacaoExtrato.ts (regras da revisão: próximo
+                                 pendente, pré-preenchimento, forma de pagamento,
+                                 textos das sugestões)
 ```
 
 `NotificationBell` consulta convites internos pendentes e é exibido no

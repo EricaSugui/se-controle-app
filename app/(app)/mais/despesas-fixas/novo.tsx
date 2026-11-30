@@ -8,6 +8,7 @@ import { getDashboard } from '@/src/services/api/dashboard';
 import {
   DespesaFixaForm,
   despesaFixaParaInput,
+  moedaDaFixaCompleta,
   type DespesaFixaFormValues,
 } from '@/src/components/domain/DespesaFixaForm';
 import { useAuth } from '@/src/context/AuthContext';
@@ -36,6 +37,8 @@ function valoresIniciais(): DespesaFixaFormValues {
     vigenteDesde: hojeISO(),
     vigenteAte: '',
     cartaoContaPadraoId: null,
+    moedaOriginal: null,
+    valorOriginalReferencia: null,
   };
 }
 
@@ -79,6 +82,7 @@ export default function NovaDespesaFixaScreen() {
     values.categoriaId != null &&
     values.descricao.trim() !== '' &&
     values.valorReferencia != null &&
+    moedaDaFixaCompleta(values) &&
     Number.isInteger(diaEsperadoNum) &&
     diaEsperadoNum >= 1 &&
     diaEsperadoNum <= 31 &&

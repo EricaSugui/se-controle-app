@@ -25,6 +25,9 @@ export default function MaisLayout() {
       <Stack.Screen name="casas/acerto-detalhe" options={{ title: 'Relatório de acerto' }} />
       <Stack.Screen name="casas/combinado" options={{ title: 'Combinado do mês' }} />
 
+      <Stack.Screen name="comprovantes/index" options={{ title: 'Comprovantes' }} />
+      <Stack.Screen name="imposto-de-renda/index" options={{ title: 'Imposto de renda' }} />
+
       <Stack.Screen name="importar-extrato/index" options={{ title: 'Importar extrato' }} />
       <Stack.Screen name="importar-extrato/[id]" options={{ title: 'Revisar extrato' }} />
 

@@ -4,6 +4,7 @@
 // e proposta-ux-vinculo-receitas-recorrentes.md (workspace).
 import type { DespesaFixaStatusItem, ReceitaFixaStatusItem } from '@/src/types';
 import { formatCurrency } from './formatters';
+import { MOEDAS_ESTRANGEIRAS, type CamposMoeda } from './moeda';
 
 export type TipoVinculo = 'despesa' | 'receita';
 
@@ -18,6 +19,9 @@ export type OcorrenciaRecorrente = {
   pessoaId: number | null;
   categoriaOuOrigemId: number;
   valorEsperado: number | null;
+  // P2b: contrato em outra moeda; o lançamento herda (ver moedaDoContrato)
+  moedaOriginal: string | null;
+  valorOriginalEsperado: number | null;
   valorFixo: boolean;
   competencia: string; // competência da ocorrência (MMM-AA)
   dataEsperada: string; // AAAA-MM-DD
@@ -51,6 +55,8 @@ export function deDespesa(item: DespesaFixaStatusItem): OcorrenciaRecorrente {
     pessoaId: item.pessoa_id,
     categoriaOuOrigemId: item.categoria_id,
     valorEsperado: item.valor_referencia,
+    moedaOriginal: item.moeda_original ?? null,
+    valorOriginalEsperado: item.valor_original_referencia != null ? Number(item.valor_original_referencia) : null,
     valorFixo: item.tipo_valor === 'fixo',
     competencia: item.competencia,
     dataEsperada: item.data_esperada,
@@ -69,6 +75,8 @@ export function deReceita(item: ReceitaFixaStatusItem): OcorrenciaRecorrente {
     pessoaId: item.pessoa_id,
     categoriaOuOrigemId: item.origem_id,
     valorEsperado: item.valor_esperado,
+    moedaOriginal: item.moeda_original ?? null,
+    valorOriginalEsperado: item.valor_original_esperado != null ? Number(item.valor_original_esperado) : null,
     valorFixo: item.tipo_confiabilidade === 'fixa',
     competencia: item.competencia,
     dataEsperada: item.data_esperada,
@@ -240,4 +248,21 @@ export function juntarAtrasadas(
     (o) => o.situacao === 'atrasada' && o.competencia !== competencia && !chaves.has(`${o.id}|${o.competencia}`)
   );
   return [...doMes, ...atrasadas];
+}
+
+/**
+ * Pagamento ou recebimento de um contrato em outra moeda (P2b): o lançamento
+ * herda a moeda e o valor original, e o valor em reais fica para a sugestão
+ * de cotação preencher (estimado). Só quando o formulário ainda não tem moeda
+ * nem valor em reais: o que veio do extrato ou foi digitado vale mais.
+ * Devolve null quando não há o que herdar.
+ */
+export function moedaDoContrato(
+  o: Pick<OcorrenciaRecorrente, 'moedaOriginal' | 'valorOriginalEsperado'>,
+  atual: Pick<CamposMoeda, 'moedaOriginal'>,
+  valorEmReais: number | null
+): CamposMoeda | null {
+  const moeda = MOEDAS_ESTRANGEIRAS.find((m) => m.codigo === o.moedaOriginal)?.codigo;
+  if (!moeda || o.valorOriginalEsperado == null || atual.moedaOriginal || valorEmReais != null) return null;
+  return { moedaOriginal: moeda, valorOriginal: o.valorOriginalEsperado, conversao: 'estimada', conversaoFonte: null };
 }

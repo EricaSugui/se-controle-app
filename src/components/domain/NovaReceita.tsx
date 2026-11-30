@@ -13,7 +13,8 @@ import { casaInicial } from '@/src/utils/casas';
 import { notificar } from '@/src/utils/confirmar';
 import { competenciaAtual, competenciaDaData } from '@/src/utils/competencia';
 import type { PreValoresReceita } from '@/src/utils/importacaoExtrato';
-import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
+import { moedaParaApi, SEM_MOEDA } from '@/src/utils/moeda';
+import { ajusteDeEscopo, moedaDoContrato, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import type { CartaoConta, CasaDashboard, MembroCasa, OrigemReceita, Receita } from '@/src/types';
 
 // Formulário único de receita. Usado por:
@@ -37,6 +38,7 @@ function valoresIniciais(pre?: PreValoresReceita | null): ReceitaFormValues {
     data: '',
     competencia: competenciaAtual(),
     contaDestino: null,
+    ...SEM_MOEDA,
   };
   if (!pre) return base;
   return { ...base, ...pre, competencia: competenciaDaData(pre.data) };
@@ -87,13 +89,15 @@ export function NovaReceita({ preVinculo = null, preValores = null, aoSalvar }: 
     setVinculo(o);
     setValues((v) => {
       if (!o) return v.contaDestino === 'herdar' ? { ...v, contaDestino: null } : v;
+      // contrato em outra moeda: herda a moeda; o valor em reais vem da cotação
+      const moeda = moedaDoContrato(o, v, v.valorLiquido);
       return {
         ...v,
         ...ajusteDeEscopo(o, v),
         origemId: o.categoriaOuOrigemId,
         // herda a descrição da receita fixa, sem sobrescrever o que já foi digitado
         observacao: v.observacao.trim() ? v.observacao : o.descricao,
-        valorLiquido: v.valorLiquido ?? o.valorEsperado,
+        ...(moeda ? { ...moeda, valorBruto: null, descontos: null } : { valorLiquido: v.valorLiquido ?? o.valorEsperado }),
         contaDestino: v.contaDestino === null ? 'herdar' : v.contaDestino,
       };
     });
@@ -151,9 +155,10 @@ export function NovaReceita({ preVinculo = null, preValores = null, aoSalvar }: 
         pessoa_id: values.pessoaId,
         origem_id: values.origemId,
         observacao: values.observacao.trim() || null,
-        valor_bruto: values.valorBruto,
-        descontos: values.descontos,
+        valor_bruto: values.moedaOriginal ? null : values.valorBruto,
+        descontos: values.moedaOriginal ? null : values.descontos,
         valor_liquido: values.valorLiquido,
+        ...moedaParaApi(values),
         data: values.data.trim() || null,
         competencia: values.competencia || null,
         ...(vinculo

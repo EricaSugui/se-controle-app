@@ -13,8 +13,10 @@ import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
 import { competenciaAtual, competenciaDaData } from '@/src/utils/competencia';
 import type { PreValoresDespesa } from '@/src/utils/importacaoExtrato';
+import type { PreValoresDeNota } from '@/src/utils/comprovantes';
+import { moedaParaApi, SEM_MOEDA } from '@/src/utils/moeda';
 import { notificar } from '@/src/utils/confirmar';
-import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
+import { ajusteDeEscopo, moedaDoContrato, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa } from '@/src/types';
 
 // Formulário único de despesa. Usado por:
@@ -33,7 +35,7 @@ function hojeISO(): string {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
-function valoresIniciais(pre?: PreValoresDespesa | null): CompraFormValues {
+function valoresIniciais(pre?: PreValoresDespesa | PreValoresDeNota | null): CompraFormValues {
   const base: CompraFormValues = {
     casaId: null,
     pessoaId: null,
@@ -46,6 +48,7 @@ function valoresIniciais(pre?: PreValoresDespesa | null): CompraFormValues {
     totalParcelas: '1',
     valorParcela: null,
     acertoEixo: null,
+    ...SEM_MOEDA,
   };
   if (!pre) return base;
   return { ...base, ...pre, descricao: pre.descricao, competencia: competenciaDaData(pre.data) };
@@ -54,8 +57,8 @@ function valoresIniciais(pre?: PreValoresDespesa | null): CompraFormValues {
 type Props = {
   // Conta recorrente já escolhida ao abrir (porta de entrada das fixas).
   preVinculo?: { id: number; competencia: string } | null;
-  // Valores vindos de fora (linha do extrato). Lidos uma vez, ao montar.
-  preValores?: PreValoresDespesa | null;
+  // Valores vindos de fora (linha do extrato ou comprovante). Lidos uma vez, ao montar.
+  preValores?: PreValoresDespesa | PreValoresDeNota | null;
   aoSalvar: (compra: Compra) => void;
 };
 
@@ -91,13 +94,17 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar }: 
   const aoVincular = useCallback((o: OcorrenciaRecorrente | null) => {
     setVinculo(o);
     if (!o) return;
-    setValues((v) => ({
-      ...v,
-      ...ajusteDeEscopo(o, v),
-      categoriaId: o.categoriaOuOrigemId,
-      descricao: v.descricao.trim() ? v.descricao : o.descricao,
-      valorParcela: v.valorParcela ?? o.valorEsperado,
-    }));
+    setValues((v) => {
+      // contrato em outra moeda: herda a moeda (só à vista); o valor em reais vem da cotação
+      const moeda = moedaDoContrato(o, v, v.valorParcela);
+      return {
+        ...v,
+        ...ajusteDeEscopo(o, v),
+        categoriaId: o.categoriaOuOrigemId,
+        descricao: v.descricao.trim() ? v.descricao : o.descricao,
+        ...(moeda ? { ...moeda, totalParcelas: '1' } : { valorParcela: v.valorParcela ?? o.valorEsperado }),
+      };
+    });
   }, []);
 
   useFocusEffect(
@@ -168,6 +175,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar }: 
         total_parcelas: Number(values.totalParcelas) || 1,
         valor_parcela: values.valorParcela,
         acerto_eixo: values.acertoEixo,
+        ...moedaParaApi(values),
         ...(vinculo ? { despesa_fixa_id: vinculo.id, competencia_referencia: vinculo.competencia } : {}),
       });
       aoSalvar(compra);

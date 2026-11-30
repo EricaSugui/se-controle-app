@@ -4,6 +4,7 @@ import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import type {
   CartaoConta,
   CasaDashboard,
+  MoedaEstrangeira,
   OrigemReceita,
   PeriodicidadeDespesaFixa,
   ReceitaFixa,
@@ -11,6 +12,9 @@ import type {
   TipoConfiabilidadeReceitaFixa,
 } from '@/src/types';
 import { ROTULO_PESSOAL, nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
+import { formatDate } from '@/src/utils/formatters';
+import { converter, MOEDAS_ESTRANGEIRAS, simboloDaMoeda, textoFonteCotacao } from '@/src/utils/moeda';
+import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 
 export type ReceitaFixaFormValues = {
   escopo: 'casa' | 'pessoal';
@@ -24,7 +28,16 @@ export type ReceitaFixaFormValues = {
   vigenteDesde: string;
   vigenteAte: string; // '' = sem data de fim
   contaDestinoId: number | null;
+  // P2b-2: contrato em outra moeda (ex.: freela pago em dólar). O valor em
+  // reais segue opcional; a projeção usa o original × a última cotação
+  // confirmada de receita, quando houver.
+  moedaOriginal: MoedaEstrangeira | null;
+  valorOriginalEsperado: number | null;
 };
+
+/** Contrato em outra moeda sem o valor original não pode ser salvo. */
+export const moedaDaReceitaFixaCompleta = (v: Pick<ReceitaFixaFormValues, 'moedaOriginal' | 'valorOriginalEsperado'>) =>
+  v.moedaOriginal == null || v.valorOriginalEsperado != null;
 
 type Props = {
   values: ReceitaFixaFormValues;
@@ -55,6 +68,9 @@ export function receitaFixaParaInput(
     vigente_desde: v.vigenteDesde,
     vigente_ate: v.vigenteAte || null,
     conta_destino_id: v.contaDestinoId,
+    // null limpa: o formulário sempre carrega o que está salvo
+    moeda_original: v.moedaOriginal,
+    valor_original_esperado: v.moedaOriginal ? v.valorOriginalEsperado : null,
     ...(anteriorId != null ? { receita_fixa_anterior_id: anteriorId } : {}),
   };
 }
@@ -72,6 +88,8 @@ export function receitaFixaParaFormValues(r: ReceitaFixa): ReceitaFixaFormValues
     vigenteDesde: r.vigente_desde.slice(0, 10),
     vigenteAte: r.vigente_ate ? r.vigente_ate.slice(0, 10) : '',
     contaDestinoId: r.conta_destino_id ?? null,
+    moedaOriginal: r.moeda_original ?? null,
+    valorOriginalEsperado: r.valor_original_esperado != null ? Number(r.valor_original_esperado) : null,
   };
 }
 
@@ -88,6 +106,13 @@ const PERIODICIDADES: { valor: PeriodicidadeDespesaFixa; label: string }[] = [
 export function ReceitaFixaForm({ values, onChange, casas, origens, contas, escopoBloqueado = false }: Props) {
   function set<K extends keyof ReceitaFixaFormValues>(key: K, value: ReceitaFixaFormValues[K]) {
     onChange({ ...values, [key]: value });
+  }
+
+  const { cotacao } = useCotacaoSugerida(values.casaId, values.moedaOriginal, 'entrada');
+
+  function escolherMoeda(codigo: MoedaEstrangeira | null) {
+    if (codigo === values.moedaOriginal) return;
+    onChange({ ...values, moedaOriginal: codigo, valorOriginalEsperado: codigo ? values.valorOriginalEsperado : null });
   }
 
   const casaAtual = casas.find((c) => c.id === values.casaId);
@@ -162,10 +187,48 @@ export function ReceitaFixaForm({ values, onChange, casas, origens, contas, esco
         ))}
       </View>
 
-      <Text style={styles.label}>Valor esperado (opcional)</Text>
+      <Text style={styles.label}>Moeda</Text>
+      <View style={styles.opcoesContainer}>
+        {[{ codigo: null as MoedaEstrangeira | null, simbolo: 'R$' }, ...MOEDAS_ESTRANGEIRAS].map((m) => {
+          const ativa = values.moedaOriginal === m.codigo;
+          return (
+            <Pressable key={m.simbolo} style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={() => escolherMoeda(m.codigo)}>
+              <Text style={[styles.opcaoTexto, ativa && styles.opcaoTextoAtivo]}>{m.simbolo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {values.moedaOriginal && (
+        <>
+          <Text style={styles.label}>Valor esperado em {simboloDaMoeda(values.moedaOriginal)}</Text>
+          <CurrencyInput
+            moeda={values.moedaOriginal}
+            value={values.valorOriginalEsperado}
+            onChange={(v) =>
+              onChange({
+                ...values,
+                valorOriginalEsperado: v,
+                // com cotação, o valor em reais acompanha; dá para corrigir abaixo
+                valorEsperado: v != null && cotacao?.cotacao ? converter(v, cotacao.cotacao) : values.valorEsperado,
+              })
+            }
+          />
+        </>
+      )}
+
+      <Text style={styles.label}>{values.moedaOriginal ? 'Valor esperado em reais (opcional)' : 'Valor esperado (opcional)'}</Text>
       <CurrencyInput value={values.valorEsperado} onChange={(v) => set('valorEsperado', v)} />
-      {values.valorEsperado == null && (
-        <Text style={styles.hint}>Sem valor: tratada como receita de valor variável, sem estimativa.</Text>
+      {values.moedaOriginal ? (
+        <Text style={styles.hint}>
+          {cotacao?.cotacao ? `${textoFonteCotacao(cotacao, formatDate)} ` : ''}
+          Na projeção de saldo, vale o valor em {simboloDaMoeda(values.moedaOriginal)} pela última cotação confirmada
+          das suas receitas nessa moeda; sem ela, vale o valor em reais.
+        </Text>
+      ) : (
+        values.valorEsperado == null && (
+          <Text style={styles.hint}>Sem valor: tratada como receita de valor variável, sem estimativa.</Text>
+        )
       )}
 
       <Text style={styles.label}>Periodicidade</Text>

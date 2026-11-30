@@ -6,6 +6,7 @@ import { getDashboard } from '@/src/services/api/dashboard';
 import { useAuth } from '@/src/context/AuthContext';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { competenciaAtual } from '@/src/utils/competencia';
+import { SeletorPaisDaCasa } from '@/src/components/domain/SeletorPaisDaCasa';
 import type { CasaDashboard } from '@/src/types';
 import { nomeCasa, ordenarCasas } from '@/src/utils/casas';
 
@@ -151,6 +152,8 @@ export default function PerfilScreen() {
           </Pressable>
         ))}
       </View>
+
+      <SeletorPaisDaCasa pessoal podeEditar />
 
       <Pressable
         style={[styles.botao, !podeSalvar && styles.botaoDesabilitado]}

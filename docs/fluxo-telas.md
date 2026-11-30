@@ -19,6 +19,9 @@
 - **App Android** (APK) distribuído para grupos de testadores pelo Firebase
   App Distribution. Ao reabrir o app, a pessoa continua logada.
 - Não há app nativo iOS; no iPhone o caminho é a PWA.
+- **Importar extrato** só funciona na web (computador ou PWA): a escolha de
+  arquivo usa o navegador. No app Android, a tela avisa para importar pela
+  web.
 - Em **homologação**, uma faixa no topo avisa "Ambiente de homologação".
 
 ## Moldura
@@ -116,7 +119,59 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 - **Metas** — lista, criação e edição.
 - **Cartões e contas** — lista, novo, detalhe; **faturas** do cartão
   (lista e detalhe); **visibilidade/compartilhamento** com casas
-  (incl. compartilhar saldo, opt-in).
+  (incl. compartilhar saldo, opt-in). **Quem mais gerencia esta conta**:
+  o titular escolhe pessoas (com login, de uma casa em comum) que importam
+  extratos e editam a conta; quem cadastra uma conta para outra pessoa passa
+  a gerenciá-la. Quem gerencia vê "você gerencia" na lista e não troca o
+  titular, não compartilha nem ativa/desativa.
+- **Importar extrato** — escolher a conta corrente ou o cartão e o arquivo
+  do banco (extrato: Itaú TXT ou OFX, Nubank CSV ou OFX, BTG Excel; fatura:
+  Itaú `.xlsx`, BTG `.xlsx`/`.ods` sem senha, Mercado Pago PDF, pedindo a
+  senha quando o PDF tem). Mostra o resumo (novas, já vistas, saldos
+  ignorados, avisos) e a lista de importações com quantos faltam revisar.
+  **Revisão**: filtros Para revisar / Resolvidos / Todos, sugestão na
+  lista, e um painel por movimento (ao lado no desktop largo, tela cheia no
+  celular) com a evidência do banco, a pergunta ("Vamos entender para onde
+  foi") e as decisões: **criar despesa/receita** (formulário já preenchido
+  com valor, data real, favorecido, conta, forma de pagamento e o que a
+  sugestão trouxer; numa parcela "5 de 12", cria a compra inteira),
+  **já lancei** (candidatos, inclusive a parcela de uma compra já lançada)
+  e **não é gasto nem receita** (motivo e observação). Depois de decidir,
+  vai para o próximo (opcional) e pode desfazer. Na fatura, o topo mostra a
+  **conferência** do total do banco com o da fatura do Tenência.
+- **Comprovantes** — a **caixa de entrada**: notas (foto ou PDF) guardadas
+  que ainda não têm despesa. Escolhe a casa, **anexa um arquivo** ou **tira
+  uma foto** (no celular abre a câmera; foto grande é reduzida antes de
+  enviar), vê o original (link temporário), **preenche os dados da nota**
+  (estabelecimento, CPF/CNPJ do emitente, data, valor e moeda, observação:
+  o que a nota diz, separado da despesa), **acha a despesa que combina**
+  ("Achar despesa": mesmo valor, até 5 dias da data da nota, nome parecido
+  primeiro; abre sozinho ao salvar os dados com valor) para **ligar** em vez
+  de lançar de novo, ou **cria a despesa já preenchida** com a nota (em
+  dólar, com o valor em reais pela cotação), e também **liga a uma despesa** (lista
+  dos meses, com setas). Excluir só desativa: o arquivo fica guardado. O
+  mesmo bloco aparece **dentro da despesa** (editar): lista os comprovantes
+  dela, anexa, liga um da caixa de entrada ou tira da despesa. Arquivo
+  repetido na casa avisa, mas é guardado. Na mesma tela, **Exportar para o
+  contador**: período (atalhos Este mês, Mês passado, Este ano, Ano passado,
+  ou datas livres) e "Baixar pacote (ZIP)": os arquivos originais mais uma
+  planilha (indice.csv, para abrir no Excel) que liga cada arquivo à
+  despesa, com a conferência de que nenhum arquivo foi alterado. O período
+  vale pela data da despesa; sem comprovantes no período, avisa. No app Android ainda não anexa
+  (só no navegador); em ambiente sem armazenamento (TCC) a seção some.
+- **Imposto de renda** — revisão das despesas **dedutíveis** do ano (hoje o
+  Brasil: saúde e educação). A categoria só **sugere**; aqui você decide,
+  despesa por despesa: **dedutível** (com a natureza e o **beneficiário**, a
+  pessoa a quem a despesa serviu, com ou sem login, diferente de quem pagou)
+  ou **não dedutível**. Abas Para revisar / Dedutíveis / Não dedutíveis, com
+  filtro de beneficiário e o que falta em cada uma (beneficiário,
+  comprovante, CPF/CNPJ do prestador). A mesma marcação está em **editar
+  despesa**, no bloco "Imposto de renda". No fim da tela, **Baixar pacote
+  (ZIP)**: os comprovantes das dedutíveis do ano em pastas por beneficiário
+  e natureza, mais resumo, prestadores, índice e LEIA-ME (não calcula
+  limites nem gera o arquivo da Receita). O **país da casa** (Gerenciar
+  casas, e Perfil para o espaço pessoal) decide as naturezas; país sem
+  regras esconde a marcação.
 - **Despesas fixas** — status do mês (em dia/atrasado), lista de
   **contratos** (com linhagem de versões), novo contrato, com **Pertence a**
   ("Pessoal" ou uma casa; "Pessoal" grava no espaço pessoal),
@@ -140,8 +195,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   pessoas; nesse caso cada gasto conta integralmente para quem pagou.
 - **Convidar** — gera convite para entrar numa casa.
 - **Ajuda e como usar** — primeiros passos, como registrar um gasto, caixa
-  e competência, combinado, acerto, relatórios e convites; permite rever o
-  wizard de primeiro uso.
+  e competência, combinado, acerto, importar extrato e fatura, relatórios e
+  convites; permite rever o wizard de primeiro uso.
 - **Perfil** — dados da pessoa, fuso horário e **casa principal**.
 - **Administração** — só para admin do sistema: gestão dos catálogos
   (categorias, formas de pagamento, origens de receita).
@@ -171,10 +226,18 @@ sem meio padrão etc.) — guiam, não bloqueiam.
    para o login.
 7. **Esqueci a senha**: login → recuperar senha → link no e-mail →
    redefinir senha.
+8. **Pôr o mês em dia com o banco**: Mais → Importar extrato → conta ou
+   cartão + arquivo → revisar movimento a movimento (as sugestões e a
+   memória do que foi decidido antes aceleram) → as despesas e receitas
+   criadas aparecem em Despesas, Receitas e no Dashboard como qualquer
+   lançamento. Importar de novo o mesmo período não duplica; dá para parar e
+   continuar depois.
 
 ## O que a tela NÃO faz (por design)
 
 - Não edita totais nem "fecha" mês na mão — resumos são todos derivados.
+- Não lança nada sozinha a partir do extrato — cada movimento importado
+  espera a decisão da pessoa; importar parte de um mês não "fecha" o mês.
 - Não apaga nada — contratos encerram, cadastros desativam.
 - Não mistura casas em nenhuma visão.
 - Reembolso não vira receita — vive só no acerto.

@@ -9,10 +9,14 @@ import { getMembros } from '@/src/services/api/casas';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { CompraForm, type CompraFormValues } from '@/src/components/domain/CompraForm';
 import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
+import { ComprovantesDaDespesa } from '@/src/components/domain/ComprovantesDaDespesa';
+import { DedutivelDaDespesa } from '@/src/components/domain/DedutivelDaDespesa';
+import type { MarcacaoAtual } from '@/src/components/domain/MarcacaoFiscal';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
+import { moedaParaApi } from '@/src/utils/moeda';
 import { cores, raio } from '@/src/theme/tokens';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa, Parcela } from '@/src/types';
 
@@ -52,6 +56,8 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
   const [cartoes, setCartoes] = useState<CartaoConta[]>([]);
   const [formas, setFormas] = useState<FormaPagamento[]>([]);
   const [salvando, setSalvando] = useState(false);
+  // Dedutível do IR (C4): decisão própria, que não passa pelo Salvar da despesa
+  const [fiscal, setFiscal] = useState<MarcacaoAtual>({ fiscal_status: null, natureza_fiscal_id: null, beneficiario_id: null });
 
   // Busca por id (o componente é reaproveitado entre compras — no painel
   // lateral trocar de linha só muda o id, sem remontar).
@@ -73,8 +79,18 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
           totalParcelas: String(compra.total_parcelas ?? 1),
           valorParcela: compra.valor_parcela,
           acertoEixo: compra.acerto_eixo ?? null,
+          // outra moeda (P2b)
+          moedaOriginal: compra.moeda_original ?? null,
+          valorOriginal: compra.valor_original ?? null,
+          conversao: compra.conversao ?? null,
+          conversaoFonte: compra.conversao_fonte ?? null,
         });
         setParcelas(parcelasResp);
+        setFiscal({
+          fiscal_status: compra.fiscal_status ?? null,
+          natureza_fiscal_id: compra.natureza_fiscal_id ?? null,
+          beneficiario_id: compra.beneficiario_id ?? null,
+        });
         const salvo = {
           despesa_fixa_id: compra.despesa_fixa_id ?? null,
           competencia_referencia: compra.competencia_referencia ?? null,
@@ -177,6 +193,8 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
         despesa_fixa_id: vinculo.despesa_fixa_id,
         competencia_referencia: vinculo.competencia_referencia,
         acerto_eixo: values.acertoEixo,
+        // sempre explícito aqui: este app conhece os campos (null limpa)
+        ...moedaParaApi(values),
       });
       onSalvo();
     } catch (e: unknown) {
@@ -253,6 +271,12 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
               </View>
             ))}
           </>
+        )}
+
+        {/* Comprovantes não dependem do formulário: anexar e ver valem na hora */}
+        {values.casaId != null && <ComprovantesDaDespesa compraId={id} casaId={values.casaId} />}
+        {values.casaId != null && (
+          <DedutivelDaDespesa compraId={id} casaId={values.casaId} categoriaId={values.categoriaId} inicial={fiscal} membros={membros} />
         )}
 
         <Text style={styles.aviso}>Ao salvar, todas as parcelas desta despesa são apagadas e recriadas.</Text>
