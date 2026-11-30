@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { deCompra, deParcela, rotuloMoeda, rotuloParcelas } from './linhaDespesa';
+import { deCompra, deParcela, rotuloMoeda, rotuloMoedaDaApi, rotuloParcelas } from './linhaDespesa';
 import type { Compra, ParcelaCaixa } from '@/src/types';
 
 const compra = {
@@ -49,5 +49,12 @@ describe('rotuloMoeda', () => {
     const r = rotuloMoeda({ moedaOriginal: 'USD', valorOriginal: 20, conversao: 'estimada' });
     expect(r).toMatch(/US\$\s?20,00 · estimado/);
     expect(rotuloMoeda({ moedaOriginal: 'EUR', valorOriginal: 9.5, conversao: 'confirmada' })).toMatch(/€\s?9,50$/);
+  });
+});
+
+describe('rotuloMoedaDaApi', () => {
+  it('lê os campos da API (receita)', () => {
+    expect(rotuloMoedaDaApi({ moeda_original: 'JPY', valor_original: 300000, conversao: 'estimada' })).toMatch(/300\.000 · estimado/);
+    expect(rotuloMoedaDaApi({})).toBeUndefined();
   });
 });

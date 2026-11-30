@@ -63,7 +63,7 @@ export type PreValoresReceita = {
   casaId?: number | null;
   pessoaId?: number | null;
   origemId?: number | null;
-};
+} & Partial<CamposMoeda>;
 
 const definido = <T extends object>(o: T) =>
   Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null)) as Partial<T>;
@@ -164,6 +164,7 @@ export function preValoresReceita(m: MovimentoRevisao, contaId: number, sugestao
     data: dataReal(m),
     observacao: p.observacao?.trim() || tituloDoMovimento(m),
     contaDestino: contaId,
+    ...moedaDaLinha(m, null),
     ...definido({ casaId: p.casa_id, pessoaId: p.pessoa_id, origemId: p.origem_id }),
   };
 }

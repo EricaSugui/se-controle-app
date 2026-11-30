@@ -17,11 +17,13 @@ import {
   ReceitaFixaForm,
   receitaFixaParaFormValues,
   receitaFixaParaInput,
+  moedaDaReceitaFixaCompleta,
   type ReceitaFixaFormValues,
 } from '@/src/components/domain/ReceitaFixaForm';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { formatarEmMoeda } from '@/src/utils/moeda';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type {
   CartaoConta,
@@ -99,6 +101,7 @@ export default function ReceitaFixaDetalheScreen() {
     values != null &&
     values.origemId != null &&
     values.descricao.trim() !== '' &&
+    moedaDaReceitaFixaCompleta(values) &&
     Number.isInteger(diaEsperadoNum) &&
     diaEsperadoNum >= 1 &&
     diaEsperadoNum <= 31 &&
@@ -226,7 +229,10 @@ export default function ReceitaFixaDetalheScreen() {
             <Text style={styles.resumoLinha}>
               {receitaFixa.valor_esperado != null
                 ? `${receitaFixa.tipo_confiabilidade === 'variavel' ? '~' : ''}${formatCurrency(receitaFixa.valor_esperado)}`
-                : 'Valor variável'}{' '}
+                : 'Valor variável'}
+              {receitaFixa.moeda_original && receitaFixa.valor_original_esperado != null
+                ? ` (${formatarEmMoeda(Number(receitaFixa.valor_original_esperado), receitaFixa.moeda_original)})`
+                : ''}{' '}
               · {receitaFixa.periodicidade === 'mensal' ? 'Mensal' : 'Anual'} · dia{' '}
               {receitaFixa.dia_esperado_recebimento}
             </Text>

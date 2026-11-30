@@ -15,7 +15,7 @@ import { competenciaAtual, competenciaDaData } from '@/src/utils/competencia';
 import type { PreValoresDespesa } from '@/src/utils/importacaoExtrato';
 import { moedaParaApi, SEM_MOEDA } from '@/src/utils/moeda';
 import { notificar } from '@/src/utils/confirmar';
-import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
+import { ajusteDeEscopo, moedaDoContrato, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa } from '@/src/types';
 
 // Formulário único de despesa. Usado por:
@@ -93,13 +93,17 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar }: 
   const aoVincular = useCallback((o: OcorrenciaRecorrente | null) => {
     setVinculo(o);
     if (!o) return;
-    setValues((v) => ({
-      ...v,
-      ...ajusteDeEscopo(o, v),
-      categoriaId: o.categoriaOuOrigemId,
-      descricao: v.descricao.trim() ? v.descricao : o.descricao,
-      valorParcela: v.valorParcela ?? o.valorEsperado,
-    }));
+    setValues((v) => {
+      // contrato em outra moeda: herda a moeda (só à vista); o valor em reais vem da cotação
+      const moeda = moedaDoContrato(o, v, v.valorParcela);
+      return {
+        ...v,
+        ...ajusteDeEscopo(o, v),
+        categoriaId: o.categoriaOuOrigemId,
+        descricao: v.descricao.trim() ? v.descricao : o.descricao,
+        ...(moeda ? { ...moeda, totalParcelas: '1' } : { valorParcela: v.valorParcela ?? o.valorEsperado }),
+      };
+    });
   }, []);
 
   useFocusEffect(

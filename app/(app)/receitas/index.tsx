@@ -13,6 +13,8 @@ import type { Receita } from '@/src/types';
 import { competenciaAtual, intervaloDaCompetencia } from '@/src/utils/competencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { rotuloMoedaDaApi } from '@/src/utils/linhaDespesa';
+import { textoValorDuplo } from '@/src/utils/moeda';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -183,7 +185,7 @@ export default function ReceitasScreen() {
             renderItem={({ item }) => (
               <LinhaLancamento
                 titulo={item.observacao || item.origem_nome || 'Sem descrição'}
-                subtitulo={[item.observacao ? item.origem_nome : null, item.pessoa_nome].filter(Boolean).join(' · ')}
+                subtitulo={[item.observacao ? item.origem_nome : null, item.pessoa_nome, rotuloMoedaDaApi(item)].filter(Boolean).join(' · ')}
                 valor={item.valor_liquido}
                 cor={cores.positivo}
                 recorrente={item.receita_fixa_id != null}
@@ -266,6 +268,12 @@ export default function ReceitasScreen() {
               : []),
             ...(detalhe.descontos != null
               ? [{ rotulo: 'Descontos', valor: formatCurrency(detalhe.descontos) }]
+              : []),
+            ...(detalhe.moeda_original && detalhe.valor_original != null
+              ? [{
+                  rotulo: detalhe.conversao === 'estimada' ? 'Em outra moeda (estimado)' : 'Em outra moeda',
+                  valor: textoValorDuplo(detalhe.valor_liquido, detalhe.moeda_original, Number(detalhe.valor_original)),
+                }]
               : []),
             { rotulo: 'Competência', valor: detalhe.competencia || '—' },
           ]}
@@ -407,6 +415,7 @@ function LinhaTabela({
 
       <View style={COL.valor}>
         <Text style={styles.tdValor}>{formatCurrency(item.valor_liquido)}</Text>
+        {rotuloMoedaDaApi(item) && <Text style={styles.tdMoeda}>{rotuloMoedaDaApi(item)}</Text>}
       </View>
 
       <View style={[COL.acoes, styles.acoes]}>
@@ -473,6 +482,7 @@ const styles = StyleSheet.create({
   td:                { fontSize: 13, color: cores.textoMedio },
   tdForte:           { color: cores.textoForte, fontWeight: '500' },
   tdValor:           { fontSize: 14, fontWeight: '600', color: cores.positivo },
+  tdMoeda:           { fontSize: 11, color: cores.textoSuave, marginTop: 2 },
 
   acoes:             { flexDirection: 'row', gap: 16 },
   acaoTexto:         { fontSize: 14 },

@@ -6,6 +6,8 @@ import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { converter, formatarEmMoeda, simboloDaMoeda } from '@/src/utils/moeda';
+import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 import type { ReceitaFixa } from '@/src/types';
 
 function hojeISO(): string {
@@ -22,6 +24,8 @@ export default function ReajusteReceitaFixaScreen() {
 
   const [contrato, setContrato] = useState<ReceitaFixa | null>(null);
   const [valor, setValor] = useState<number | null>(null);
+  // P2b-2: contrato em outra moeda reajusta também o valor original
+  const [valorOriginal, setValorOriginal] = useState<number | null>(null);
   const [vigenteDesde, setVigenteDesde] = useState(hojeISO());
   const [diaEsperado, setDiaEsperado] = useState('');
   const [loading, setLoading] = useState(true);
@@ -44,12 +48,16 @@ export default function ReajusteReceitaFixaScreen() {
 
   useFocusEffect(carregar);
 
+  const moeda = contrato?.moeda_original ?? null;
+  const { cotacao } = useCotacaoSugerida(contrato?.casa_id ?? null, moeda, 'entrada');
+
   const inicioAtual = contrato?.vigente_desde?.slice(0, 10) ?? '';
   const diaEsperadoNum = Number(diaEsperado);
   const inicioInvalido = vigenteDesde !== '' && inicioAtual !== '' && vigenteDesde <= inicioAtual;
   const podeSalvar =
     contrato != null &&
     valor != null &&
+    (moeda == null || valorOriginal != null) &&
     vigenteDesde !== '' &&
     !inicioInvalido &&
     Number.isInteger(diaEsperadoNum) &&
@@ -64,6 +72,7 @@ export default function ReajusteReceitaFixaScreen() {
     try {
       await reajustarReceitaFixa(id, {
         valor_esperado: valor,
+        ...(moeda && valorOriginal != null ? { valor_original_esperado: valorOriginal } : {}),
         vigente_desde: vigenteDesde,
         dia_esperado_recebimento: diaEsperadoNum,
       });
@@ -102,6 +111,9 @@ export default function ReajusteReceitaFixaScreen() {
           <Text style={styles.resumoTitulo}>{contrato.descricao}</Text>
           <Text style={styles.resumoLinha}>
             Valor atual: {contrato.valor_esperado != null ? formatCurrency(contrato.valor_esperado) : 'variável'}
+            {moeda && contrato.valor_original_esperado != null
+              ? ` (${formatarEmMoeda(Number(contrato.valor_original_esperado), moeda)})`
+              : ''}
             {' · '}dia {contrato.dia_esperado_recebimento}
           </Text>
           <Text style={styles.resumoLinha}>Vigente desde {formatDate(inicioAtual)}</Text>
@@ -112,7 +124,22 @@ export default function ReajusteReceitaFixaScreen() {
           origem, descrição, tipo e conta destino — tudo numa operação só.
         </Text>
 
-        <Text style={styles.label}>Novo valor esperado</Text>
+        {moeda && (
+          <>
+            <Text style={styles.label}>Novo valor esperado em {simboloDaMoeda(moeda)}</Text>
+            <CurrencyInput
+              moeda={moeda}
+              value={valorOriginal}
+              onChange={(v) => {
+                setValorOriginal(v);
+                // com cotação, o valor em reais acompanha; dá para corrigir abaixo
+                if (v != null && cotacao?.cotacao) setValor(converter(v, cotacao.cotacao));
+              }}
+            />
+          </>
+        )}
+
+        <Text style={styles.label}>{moeda ? 'Novo valor esperado em reais' : 'Novo valor esperado'}</Text>
         <CurrencyInput value={valor} onChange={setValor} />
 
         <Text style={styles.label}>Novo valor vigente desde</Text>

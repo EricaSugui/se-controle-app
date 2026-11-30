@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getCotacaoSugerida } from '@/src/services/api/cotacoes';
+import { getCotacaoSugerida, type SentidoCotacao } from '@/src/services/api/cotacoes';
 import type { CotacaoSugerida, MoedaEstrangeira } from '@/src/types';
 
 /**
@@ -7,7 +7,7 @@ import type { CotacaoSugerida, MoedaEstrangeira } from '@/src/types';
  * estrangeira ou casa escolhida, ou enquanto carrega. Falha da API vira
  * "sem sugestão" (a pessoa digita o valor em reais).
  */
-export function useCotacaoSugerida(casaId: number | null, moeda: MoedaEstrangeira | null) {
+export function useCotacaoSugerida(casaId: number | null, moeda: MoedaEstrangeira | null, sentido: SentidoCotacao = 'saida') {
   const [cotacao, setCotacao] = useState<CotacaoSugerida | null>(null);
   const [carregando, setCarregando] = useState(false);
 
@@ -16,14 +16,14 @@ export function useCotacaoSugerida(casaId: number | null, moeda: MoedaEstrangeir
     if (casaId == null || moeda == null) return;
     let ativo = true;
     setCarregando(true);
-    getCotacaoSugerida(casaId, moeda)
+    getCotacaoSugerida(casaId, moeda, sentido)
       .then((c) => ativo && setCotacao(c))
       .catch(() => ativo && setCotacao({ cotacao: null, fonte: null, data_referencia: null }))
       .finally(() => ativo && setCarregando(false));
     return () => {
       ativo = false;
     };
-  }, [casaId, moeda]);
+  }, [casaId, moeda, sentido]);
 
   return { cotacao, carregando };
 }

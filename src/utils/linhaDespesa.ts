@@ -93,3 +93,12 @@ export function rotuloMoeda(l: Pick<LinhaDespesa, 'moedaOriginal' | 'valorOrigin
   const original = formatarEmMoeda(l.valorOriginal, l.moedaOriginal);
   return l.conversao === 'estimada' ? `${original} · estimado` : original;
 }
+
+/** rotuloMoeda direto de um registro da API (receita, P2b-2). */
+export function rotuloMoedaDaApi(x: { moeda_original?: string | null; valor_original?: number | null; conversao?: EstadoConversao | null }): string | undefined {
+  return rotuloMoeda({
+    moedaOriginal: x.moeda_original ?? null,
+    valorOriginal: x.valor_original != null ? Number(x.valor_original) : null,
+    conversao: x.conversao ?? null,
+  });
+}

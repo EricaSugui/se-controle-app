@@ -13,6 +13,13 @@ export type ReceitaInput = {
   // conta debito/aplicacao; em receita vinculada a fixa, chave OMITIDA herda
   // o default do contrato — null explícito significa "sem conta"
   conta_destino_id?: number | null;
+  // P2b-2: receita em outra moeda. O oficial continua sendo valor_liquido,
+  // em reais; valor_original é o líquido na moeda. No PUT, omitido mantém e
+  // null limpa.
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original?: number | null;
+  conversao?: EstadoConversao | null;
+  conversao_fonte?: FonteConversao | null;
 };
 
 export type Receita = ReceitaInput & {
@@ -294,6 +301,9 @@ export type DespesaFixaStatusItem = {
   categoria_nome: string;
   tipo_valor: TipoValorDespesaFixa;
   valor_referencia: number;
+  // P2b: contrato em outra moeda (o pagamento herda)
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original_referencia?: number | null;
   periodicidade: PeriodicidadeDespesaFixa;
   competencia: string;
   data_esperada: string;
@@ -335,6 +345,9 @@ export type ReceitaFixaInput = {
   vigente_ate: string | null;
   conta_destino_id: number | null; // conta destino default (debito/aplicacao)
   receita_fixa_anterior_id?: number | null; // imutável; ignorado no PUT
+  // P2b-2: contrato em outra moeda; valor_esperado (em reais) segue opcional
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original_esperado?: number | null;
 };
 
 export type ReceitaFixa = ReceitaFixaInput & {
@@ -353,6 +366,9 @@ export type ReceitaFixaStatusItem = {
   origem_nome: string;
   tipo_confiabilidade: TipoConfiabilidadeReceitaFixa;
   valor_esperado: number | null;
+  // P2b-2: contrato em outra moeda (o recebimento herda)
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original_esperado?: number | null;
   periodicidade: PeriodicidadeDespesaFixa;
   competencia: string;
   data_esperada: string;
