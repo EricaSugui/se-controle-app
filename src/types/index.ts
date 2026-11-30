@@ -71,6 +71,8 @@ export type Casa = {
   pessoal?: boolean; // espaço pessoal (Casa Pessoal); na tela, "Pessoal"
   dono_pessoa_id?: number | null;
   acerto_eixo: EixoAcerto;
+  // País fiscal da casa (separado da moeda): decide as naturezas de dedutível
+  pais?: PaisFiscal;
   created_at: string;
 };
 
@@ -258,6 +260,10 @@ export type Compra = CompraInput & {
   categoria_nome: string | null;
   cartao_conta_nome: string | null;
   pode_editar: boolean;
+  // Dedutível do IR (C4): só leitura aqui; muda por PUT /compras/:id/fiscal
+  fiscal_status?: StatusFiscal | null;
+  natureza_fiscal_id?: number | null;
+  beneficiario_id?: number | null;
   parcelas?: Parcela[]; // presente apenas nas respostas de POST/PUT
   created_at: string;
 };
@@ -823,4 +829,56 @@ export type SugestoesDoComprovante = {
   candidatas: DespesaCandidataDaNota[];
   preenchimento: PreenchimentoDaNota | null;
   motivo_sem_sugestao: 'sem_valor' | null;
+};
+
+// ─── Despesas dedutíveis (P3, C4) ─────────────────────────────────────────
+// Agnóstico por país: a natureza fiscal é um catálogo por país, a casa tem
+// país, e a categoria só SUGERE a natureza. A decisão final fica na despesa.
+
+export type PaisFiscal = 'BR' | 'US' | 'JP';
+export type StatusFiscal = 'dedutivel' | 'nao_dedutivel';
+
+export type NaturezaFiscal = {
+  id: number;
+  codigo: string;
+  nome: string;
+  categoria_ids: number[]; // categorias que sugerem esta natureza
+};
+
+export type NaturezasDaCasa = { pais: PaisFiscal; naturezas: NaturezaFiscal[] }; // vazio = país sem catálogo
+
+export type DecisaoFiscal = {
+  id: number;
+  fiscal_status: StatusFiscal | null; // null = sem revisão
+  natureza_fiscal_id: number | null;
+  beneficiario_id: number | null;
+};
+
+export type SituacaoRevisao = 'pendentes' | 'dedutiveis' | 'nao_dedutiveis' | 'todas';
+
+export type ItemRevisaoFiscal = {
+  id: number;
+  data: string;
+  descricao: string | null;
+  categoria_nome: string | null;
+  pessoa_id: number; // quem gastou (pagou)
+  pessoa_nome: string;
+  valor: number | null; // total em reais
+  moeda_original: MoedaEstrangeira | null;
+  valor_original: number | null;
+  conversao: EstadoConversao | null;
+  fiscal_status: StatusFiscal | null;
+  natureza_fiscal_id: number | null;
+  natureza_sugerida_id: number | null;
+  beneficiario_id: number | null;
+  beneficiario_nome: string | null;
+  comprovantes: number;
+  comprovantes_com_emitente: number;
+};
+
+export type RevisaoFiscal = {
+  pais: PaisFiscal;
+  ano: number;
+  resumo: { pendentes: number; dedutiveis: number; nao_dedutiveis: number };
+  itens: ItemRevisaoFiscal[];
 };
