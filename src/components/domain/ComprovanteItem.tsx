@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
 import { confirmar, notificar } from '@/src/utils/confirmar';
-import { detalheDoComprovante, ehPdf, linhasDaSugestao, tituloDoComprovante } from '@/src/utils/comprovantes';
+import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
+import { detalheDoComprovante, ehPdf, linhasDaSugestao, temDadosDaNota, tituloDoComprovante } from '@/src/utils/comprovantes';
 import { cores, raio } from '@/src/theme/tokens';
 import type { Comprovante } from '@/src/types';
 
@@ -10,15 +11,17 @@ type Props = {
   comprovante: Comprovante;
   /** Texto e ação de ligar/desligar; some se não vier. */
   acaoDeLigacao?: { texto: string; aoPressionar: () => void };
-  aoExcluir: () => void;
+  /** Depois de editar os dados da nota ou excluir: recarregar a lista. */
+  aoMudar: () => void;
 };
 
 /**
  * Uma linha de comprovante: o que a nota diz, "Ver" (link temporário do
  * arquivo original) e "Excluir" (desativa; o arquivo original fica guardado).
  */
-export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoExcluir }: Props) {
+export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Props) {
   const [abrindo, setAbrindo] = useState(false);
+  const [editando, setEditando] = useState(false);
   const linhas = linhasDaSugestao(c);
 
   async function ver() {
@@ -48,7 +51,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoExcluir }: Pr
       async () => {
         try {
           await excluirComprovante(c.id);
-          aoExcluir();
+          aoMudar();
         } catch (e: unknown) {
           notificar('Erro', (e as Error).message);
         }
@@ -83,11 +86,26 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoExcluir }: Pr
           </Pressable>
         )}
         {c.pode_editar && (
+          <Pressable onPress={() => setEditando(true)} accessibilityRole="link">
+            <Text style={styles.link}>{temDadosDaNota(c) ? 'Editar dados' : 'Preencher dados da nota'}</Text>
+          </Pressable>
+        )}
+        {c.pode_editar && (
           <Pressable onPress={excluir} accessibilityRole="link">
             <Text style={styles.linkPerigo}>Excluir</Text>
           </Pressable>
         )}
       </View>
+
+      <EditarDadosDaNotaSheet
+        visivel={editando}
+        comprovante={c}
+        onSalvo={() => {
+          setEditando(false);
+          aoMudar();
+        }}
+        onFechar={() => setEditando(false)}
+      />
     </View>
   );
 }
@@ -101,7 +119,7 @@ const styles = StyleSheet.create({
   detalhe:        { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
   sugestao:       { fontSize: 12, color: cores.textoMedio },
   sugestaoRotulo: { fontWeight: '600' },
-  acoes:          { flexDirection: 'row', gap: 18, marginTop: 4, alignItems: 'center' },
+  acoes:          { flexDirection: 'row', gap: 18, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' },
   link:           { fontSize: 14, color: cores.primaria, fontWeight: '600' },
   linkPerigo:     { fontSize: 14, color: cores.negativo, fontWeight: '600' },
 });

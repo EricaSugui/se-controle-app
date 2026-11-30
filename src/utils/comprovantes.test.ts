@@ -1,11 +1,15 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   bytesDoBase64,
+  dadosDaNota,
+  dadosParaApi,
   deslocarCompetencia,
   detalheDoComprovante,
+  erroDoDocumento,
   formatarDocumento,
   linhasDaSugestao,
   tamanhoCabe,
+  temDadosDaNota,
   textoTamanho,
   tituloDoComprovante,
 } from './comprovantes';
@@ -66,5 +70,33 @@ describe('deslocarCompetencia', () => {
     expect(deslocarCompetencia('DEZ-26', 1)).toBe('JAN-27');
     expect(deslocarCompetencia('MAR-26', -14)).toBe('JAN-25');
     expect(deslocarCompetencia('lixo', 1)).toBe('lixo');
+  });
+});
+
+describe('dados da nota (formulário)', () => {
+  it('parte do que está guardado, com o documento pontuado', () => {
+    expect(dadosDaNota(base)).toEqual({ estabelecimento: '', documento: '', dataDocumento: '', valor: null, moeda: 'BRL', observacao: '' });
+    const d = dadosDaNota({ ...base, estabelecimento: 'Padaria', documento_emitente: '12345678000190', data_documento: '2026-11-25', valor: 45.9, moeda: 'USD', observacao: 'pão' });
+    expect(d).toMatchObject({ documento: '12.345.678/0001-90', dataDocumento: '2026-11-25', valor: 45.9, moeda: 'USD' });
+  });
+
+  it('documento: vazio, CPF ou CNPJ passam; o resto, não', () => {
+    expect(erroDoDocumento('')).toBeNull();
+    expect(erroDoDocumento('123.456.789-01')).toBeNull();
+    expect(erroDoDocumento('12.345.678/0001-90')).toBeNull();
+    expect(erroDoDocumento('1234')).toMatch(/CPF/);
+  });
+
+  it('corpo do PUT: tudo explícito, vazio limpa, moeda só com valor', () => {
+    const vazio = { estabelecimento: '', documento: '', dataDocumento: '', valor: null, moeda: 'USD' as const, observacao: '  ' };
+    expect(dadosParaApi(vazio)).toEqual({ estabelecimento: null, documento_emitente: null, data_documento: null, valor: null, moeda: null, observacao: null });
+    expect(dadosParaApi({ ...vazio, estabelecimento: ' Padaria ', documento: '12.345.678/0001-90', valor: 20, dataDocumento: '2026-11-25' })).toEqual({
+      estabelecimento: 'Padaria', documento_emitente: '12345678000190', data_documento: '2026-11-25', valor: 20, moeda: 'USD', observacao: null,
+    });
+  });
+
+  it('sabe se a nota já tem algum dado', () => {
+    expect(temDadosDaNota(base)).toBe(false);
+    expect(temDadosDaNota({ ...base, valor: 10 })).toBe(true);
   });
 });

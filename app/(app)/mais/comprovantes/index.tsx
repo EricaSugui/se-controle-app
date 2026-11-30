@@ -117,7 +117,7 @@ export default function ComprovantesScreen() {
             key={c.id}
             comprovante={c}
             acaoDeLigacao={{ texto: 'Ligar a uma despesa', aoPressionar: () => setLigando(c.id) }}
-            aoExcluir={recarregar}
+            aoMudar={recarregar}
           />
         ))
       )}

@@ -91,7 +91,7 @@ export function ComprovantesDaDespesa({ compraId, casaId }: Props) {
             key={c.id}
             comprovante={c}
             acaoDeLigacao={{ texto: 'Tirar da despesa', aoPressionar: () => tirarDaDespesa(c.id) }}
-            aoExcluir={carregar}
+            aoMudar={carregar}
           />
         ))
       )}

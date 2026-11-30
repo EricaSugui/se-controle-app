@@ -1,7 +1,7 @@
 // Regras de tela dos comprovantes (P3, C1). Plano: se-controle-workspace,
 // docs/planos/comprovantes.md, seção 8.
 
-import type { Comprovante } from '../types';
+import type { Comprovante, ComprovanteSugestao, MoedaEstrangeira } from '../types';
 import { formatDate } from './formatters';
 import { MESES_COMPETENCIA } from './competencia';
 import { formatarEmMoeda } from './moeda';
@@ -84,3 +84,53 @@ export function deslocarCompetencia(competencia: string, meses: number): string 
   const ano = Math.floor(total / 12);
   return `${MESES_COMPETENCIA[((total % 12) + 12) % 12]}-${String(((ano % 100) + 100) % 100).padStart(2, '0')}`;
 }
+
+// ─── Formulário "dados da nota" ───────────────────────────────────────────
+// O que a nota diz (sugestão), separado da despesa. Texto e números do
+// formulário viram o corpo do PUT /comprovantes/:id.
+
+export type MoedaDaNota = 'BRL' | MoedaEstrangeira;
+
+export type DadosDaNota = {
+  estabelecimento: string;
+  documento: string; // CPF ou CNPJ, com ou sem pontuação
+  dataDocumento: string; // AAAA-MM-DD ou ''
+  valor: number | null;
+  moeda: MoedaDaNota;
+  observacao: string;
+};
+
+export function dadosDaNota(c: Pick<Comprovante, 'estabelecimento' | 'documento_emitente' | 'data_documento' | 'valor' | 'moeda' | 'observacao'>): DadosDaNota {
+  return {
+    estabelecimento: c.estabelecimento ?? '',
+    documento: formatarDocumento(c.documento_emitente),
+    dataDocumento: c.data_documento ? c.data_documento.slice(0, 10) : '',
+    valor: c.valor != null ? Number(c.valor) : null,
+    moeda: c.moeda ?? 'BRL',
+    observacao: c.observacao ?? '',
+  };
+}
+
+const soDigitos = (t: string) => t.replace(/\D/g, '');
+
+/** null se está certo (ou vazio); senão a mensagem. */
+export function erroDoDocumento(documento: string): string | null {
+  const n = soDigitos(documento).length;
+  return n === 0 || n === 11 || n === 14 ? null : 'Informe um CPF (11 dígitos) ou um CNPJ (14 dígitos).';
+}
+
+/** Corpo do PUT: tudo explícito, vazio vira null (limpa). Moeda só vale com valor. */
+export function dadosParaApi(d: DadosDaNota): Required<ComprovanteSugestao> {
+  const digitos = soDigitos(d.documento);
+  return {
+    estabelecimento: d.estabelecimento.trim() || null,
+    documento_emitente: digitos || null,
+    data_documento: d.dataDocumento || null,
+    valor: d.valor,
+    moeda: d.valor != null ? d.moeda : null,
+    observacao: d.observacao.trim() || null,
+  };
+}
+
+export const temDadosDaNota = (c: Parameters<typeof dadosDaNota>[0]) =>
+  Object.values(dadosParaApi(dadosDaNota(c))).some((v) => v !== null);

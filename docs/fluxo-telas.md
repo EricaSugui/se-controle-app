@@ -142,7 +142,9 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 - **Comprovantes** — a **caixa de entrada**: notas (foto ou PDF) guardadas
   que ainda não têm despesa. Escolhe a casa, **anexa um arquivo** ou **tira
   uma foto** (no celular abre a câmera; foto grande é reduzida antes de
-  enviar), vê o original (link temporário) e **liga a uma despesa** (lista
+  enviar), vê o original (link temporário), **preenche os dados da nota**
+  (estabelecimento, CPF/CNPJ do emitente, data, valor e moeda, observação:
+  o que a nota diz, separado da despesa) e **liga a uma despesa** (lista
   dos meses, com setas). Excluir só desativa: o arquivo fica guardado. O
   mesmo bloco aparece **dentro da despesa** (editar): lista os comprovantes
   dela, anexa, liga um da caixa de entrada ou tira da despesa. Arquivo
