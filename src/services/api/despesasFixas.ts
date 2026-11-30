@@ -37,7 +37,8 @@ export function updateDespesaFixa(id: number, input: DespesaFixaInput): Promise<
 // cartão/conta padrão) na mesma transação. dia_esperado omitido herda o atual.
 export function reajustarDespesaFixa(
   id: number,
-  input: { valor_referencia: number; vigente_desde: string; dia_esperado?: number }
+  // valor_original_referencia: só para contrato em outra moeda (P2b); omitido copia o atual
+  input: { valor_referencia: number; vigente_desde: string; dia_esperado?: number; valor_original_referencia?: number }
 ): Promise<{ anterior: DespesaFixa; nova: DespesaFixa }> {
   return api.post<{ anterior: DespesaFixa; nova: DespesaFixa }>(
     `/despesas-fixas/${id}/reajustar`,

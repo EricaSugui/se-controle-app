@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { deCompra, deParcela, rotuloParcelas } from './linhaDespesa';
+import { deCompra, deParcela, rotuloMoeda, rotuloParcelas } from './linhaDespesa';
 import type { Compra, ParcelaCaixa } from '@/src/types';
 
 const compra = {
@@ -38,5 +38,16 @@ describe('linhaDespesa', () => {
   it('compra à vista não tem rótulo de parcelas', () => {
     expect(rotuloParcelas(deCompra({ ...compra, total_parcelas: 1 }))).toBeUndefined();
     expect(rotuloParcelas(deParcela({ ...parcela, total_parcelas: 1, numero_parcela: 1 }))).toBeUndefined();
+  });
+});
+
+describe('rotuloMoeda', () => {
+  it('nada na moeda da casa', () => {
+    expect(rotuloMoeda({ moedaOriginal: null, valorOriginal: null, conversao: null })).toBeUndefined();
+  });
+  it('mostra o valor original e se ainda é estimativa', () => {
+    const r = rotuloMoeda({ moedaOriginal: 'USD', valorOriginal: 20, conversao: 'estimada' });
+    expect(r).toMatch(/US\$\s?20,00 · estimado/);
+    expect(rotuloMoeda({ moedaOriginal: 'EUR', valorOriginal: 9.5, conversao: 'confirmada' })).toMatch(/€\s?9,50$/);
   });
 });

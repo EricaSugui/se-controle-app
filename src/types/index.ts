@@ -183,6 +183,23 @@ export type CompraInput = {
   despesa_fixa_id?: number | null;
   competencia_referencia?: string | null; // MES-AA; exige despesa_fixa_id
   acerto_eixo?: EixoAcerto | null; // null/omitido segue o padrão da casa
+  // P2b, contrato 3.15.0: compra em outra moeda (só à vista). O valor oficial
+  // continua sendo valor_parcela, na moeda da casa. No PUT, omitido mantém e
+  // null limpa.
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original?: number | null;
+  conversao?: EstadoConversao | null;
+  conversao_fonte?: FonteConversao | null;
+};
+
+// ─── Outra moeda (P2b) ───────────────────────────────────────────────────
+export type MoedaEstrangeira = 'USD' | 'EUR' | 'GBP';
+export type EstadoConversao = 'estimada' | 'confirmada';
+export type FonteConversao = 'ultima_confirmada' | 'ptax' | 'fatura' | 'extrato' | 'manual';
+export type CotacaoSugerida = {
+  cotacao: number | null; // quanto vale 1 unidade da moeda, na moeda da casa
+  fonte: 'ultima_confirmada' | 'ptax' | null;
+  data_referencia: string | null;
 };
 
 export type Parcela = {
@@ -221,6 +238,10 @@ export type ParcelaCaixa = {
   categoria_nome: string | null;
   cartao_conta_nome: string | null;
   pode_editar: boolean;
+  // P2b: compra em outra moeda (só à vista)
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original?: number | null;
+  conversao?: EstadoConversao | null;
 };
 
 export type Compra = CompraInput & {
@@ -252,6 +273,9 @@ export type DespesaFixaInput = {
   vigente_ate: string | null;
   cartao_conta_padrao_id: number | null; // meio de pagamento default (qualquer tipo)
   despesa_fixa_anterior_id?: number | null; // imutável; ignorado no PUT
+  // P2b: contrato em outra moeda; valor_referencia (em reais) vira estimativa
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original_referencia?: number | null;
 };
 
 export type DespesaFixa = DespesaFixaInput & {
@@ -671,6 +695,10 @@ export type CandidatoMovimento = {
   dias_de_diferenca: number;
   parcela?: number; // fatura: a parcela da compra parcelada
   total_parcelas?: number;
+  // compra em outra moeda, casada pela moeda e pelo valor original (P2b)
+  moeda_original?: MoedaEstrangeira;
+  valor_original?: number;
+  conversao?: EstadoConversao;
 };
 
 export type MovimentoRevisao = {
@@ -685,6 +713,9 @@ export type MovimentoRevisao = {
   tipo_banco: string | null;
   parcela_numero?: number | null; // fatura: "Parcela 5 de 12"
   parcela_total?: number | null;
+  // valor em outra moeda que o banco informa (fatura do Itaú: "USD 7,99 (...)")
+  moeda_original?: string | null;
+  valor_original?: number | null;
   status: 'pendente' | 'resolvido';
   decisao: DecisaoMovimento | null;
   sugestoes: SugestaoMovimento[];

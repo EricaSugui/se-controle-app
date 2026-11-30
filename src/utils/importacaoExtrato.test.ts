@@ -4,6 +4,7 @@ import {
   formaPagamentoDoMovimento,
   sugestaoParaFormulario,
   decisaoDeCompra,
+  moedaDaLinha,
   textoParcela,
   perguntaDoMovimento,
   preValoresDespesa,
@@ -192,6 +193,23 @@ describe('fatura parcelada', () => {
       'Parece a parcela 6 de uma compra que você já lançou'
     );
     expect(textoSugestao({ origem: 'estorno', decisao: 'sem_lancamento', motivo: 'estorno', nota: null })).toBe('Estorno ou reembolso');
+  });
+});
+
+describe('linha em outra moeda (P2b)', () => {
+  const emDolar = mov({ moeda_original: 'USD', valor_original: 20, valor: -112.8, contraparte: null, descricao: 'Railwayrailway.comus' });
+
+  it('a despesa nasce com o dólar e a conversão confirmada pela fatura', () => {
+    expect(preValoresDespesa(emDolar, 3, null, [], 'credito')).toMatchObject({
+      valorParcela: 112.8, moedaOriginal: 'USD', valorOriginal: 20, conversao: 'confirmada', conversaoFonte: 'fatura',
+    });
+    expect(moedaDaLinha(emDolar, 'debito').conversaoFonte).toBe('extrato');
+  });
+
+  it('moeda fora da lista ou parcelada: sem moeda original', () => {
+    expect(moedaDaLinha(mov({ moeda_original: 'JPY', valor_original: 1000 }), 'credito')).toEqual({});
+    expect(moedaDaLinha(mov({ moeda_original: 'USD', valor_original: 20, parcela_total: 3 }), 'credito')).toEqual({});
+    expect(moedaDaLinha(mov(), 'credito')).toEqual({});
   });
 });
 

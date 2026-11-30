@@ -4,15 +4,26 @@ import { cores, raio } from '@/src/theme/tokens';
 type Props = Omit<TextInputProps, 'value' | 'onChange' | 'onChangeText' | 'keyboardType'> & {
   value: number | null;
   onChange: (value: number | null) => void;
+  /** Código ISO 4217; padrão BRL. Ex.: USD mostra "US$ 20,00". */
+  moeda?: string;
 };
 
-const formatador = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const formatadores = new Map<string, Intl.NumberFormat>();
+function formatadorDa(moeda: string): Intl.NumberFormat {
+  let f = formatadores.get(moeda);
+  if (!f) {
+    f = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: moeda });
+    formatadores.set(moeda, f);
+  }
+  return f;
+}
 
 // Máscara "centavos primeiro": cada dígito digitado empurra os anteriores
 // para a esquerda (ex: apps bancários). Evita que o TextInput aceite vírgula
 // como separador decimal, que o Number() do JS não interpreta corretamente
 // — o estado sempre fica como number, pronto para ir direto pro JSON da API.
-export function CurrencyInput({ value, onChange, style, placeholder, ...rest }: Props) {
+export function CurrencyInput({ value, onChange, style, placeholder, moeda = 'BRL', ...rest }: Props) {
+  const formatador = formatadorDa(moeda);
   function handleChangeText(texto: string) {
     const digitos = texto.replace(/\D/g, '');
     onChange(digitos === '' ? null : Number(digitos) / 100);

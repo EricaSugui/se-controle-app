@@ -13,6 +13,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
 import { competenciaAtual, competenciaDaData } from '@/src/utils/competencia';
 import type { PreValoresDespesa } from '@/src/utils/importacaoExtrato';
+import { moedaParaApi, SEM_MOEDA } from '@/src/utils/moeda';
 import { notificar } from '@/src/utils/confirmar';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa } from '@/src/types';
@@ -46,6 +47,7 @@ function valoresIniciais(pre?: PreValoresDespesa | null): CompraFormValues {
     totalParcelas: '1',
     valorParcela: null,
     acertoEixo: null,
+    ...SEM_MOEDA,
   };
   if (!pre) return base;
   return { ...base, ...pre, descricao: pre.descricao, competencia: competenciaDaData(pre.data) };
@@ -168,6 +170,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar }: 
         total_parcelas: Number(values.totalParcelas) || 1,
         valor_parcela: values.valorParcela,
         acerto_eixo: values.acertoEixo,
+        ...moedaParaApi(values),
         ...(vinculo ? { despesa_fixa_id: vinculo.id, competencia_referencia: vinculo.competencia } : {}),
       });
       aoSalvar(compra);

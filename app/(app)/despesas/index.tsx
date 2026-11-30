@@ -8,7 +8,8 @@ import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { useHover } from '@/src/hooks/useHover';
 import { deleteCompra, getCompras, getComprasCaixa } from '@/src/services/api/compras';
 import { SeletorEixo, type Eixo } from '@/src/components/ui/SeletorEixo';
-import { deCompra, deParcela, rotuloParcelas, type LinhaDespesa } from '@/src/utils/linhaDespesa';
+import { deCompra, deParcela, rotuloMoeda, rotuloParcelas, type LinhaDespesa } from '@/src/utils/linhaDespesa';
+import { textoValorDuplo } from '@/src/utils/moeda';
 import { cores, raio } from '@/src/theme/tokens';
 import { competenciaAtual, intervaloDaCompetencia } from '@/src/utils/competencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
@@ -188,7 +189,7 @@ export default function GastosScreen() {
             renderItem={({ item }) => (
               <LinhaLancamento
                 titulo={item.descricao || item.categoria_nome || 'Sem descrição'}
-                subtitulo={[item.categoria_nome, item.pessoa_nome].filter(Boolean).join(' · ')}
+                subtitulo={[item.categoria_nome, item.pessoa_nome, rotuloMoeda(item)].filter(Boolean).join(' · ')}
                 valor={item.valor}
                 cor={cores.negativo}
                 recorrente={item.despesa_fixa_id != null}
@@ -275,6 +276,12 @@ export default function GastosScreen() {
                   valor: detalhe.numeroParcela != null
                     ? `${detalhe.numeroParcela}/${detalhe.totalParcelas} · total ${formatCurrency(detalhe.valorParcela * detalhe.totalParcelas)}`
                     : `${detalhe.totalParcelas}x de ${formatCurrency(detalhe.valorParcela)}`,
+                }]
+              : []),
+            ...(detalhe.moedaOriginal && detalhe.valorOriginal != null
+              ? [{
+                  rotulo: detalhe.conversao === 'estimada' ? 'Em outra moeda (estimado)' : 'Em outra moeda',
+                  valor: textoValorDuplo(detalhe.valor, detalhe.moedaOriginal, detalhe.valorOriginal),
                 }]
               : []),
             { rotulo: 'Competência', valor: detalhe.competencia },
@@ -464,6 +471,7 @@ function LinhaTabela({
               : `${item.totalParcelas}x de ${formatCurrency(item.valorParcela)}`}
           </Text>
         )}
+        {rotuloMoeda(item) && <Text style={styles.tdParcelas}>{rotuloMoeda(item)}</Text>}
       </View>
 
       <View style={[COL.acoes, styles.acoes]}>

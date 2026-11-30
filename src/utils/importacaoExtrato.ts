@@ -7,6 +7,7 @@ import type {
   MovimentoRevisao,
   SugestaoMovimento,
 } from '../types';
+import { MOEDAS_ESTRANGEIRAS, type CamposMoeda } from './moeda';
 
 export const ROTULO_MOTIVO: Record<MotivoSemLancamento, string> = {
   fatura: 'Pagamento de fatura do cartão',
@@ -52,7 +53,7 @@ export type PreValoresDespesa = {
   pessoaId?: number | null;
   categoriaId?: number | null;
   formaPagamentoId?: number | null;
-};
+} & Partial<CamposMoeda>;
 
 export type PreValoresReceita = {
   valorLiquido: number;
@@ -101,6 +102,7 @@ export function preValoresDespesa(
     descricao: p.descricao?.trim() || tituloDoMovimento(m),
     cartaoContaId: contaId,
     ...(m.parcela_total && m.parcela_total > 1 ? { totalParcelas: String(m.parcela_total) } : {}),
+    ...moedaDaLinha(m, contaTipo),
     ...definido({
       casaId: p.casa_id,
       pessoaId: p.pessoa_id,
@@ -108,6 +110,25 @@ export function preValoresDespesa(
       // o que você escolheu da última vez vale mais que a regra
       formaPagamentoId: p.forma_pagamento_id ?? formaPagamentoDoMovimento(m, formas, contaTipo),
     }),
+  };
+}
+
+/**
+ * Linha com valor em outra moeda (fatura do Itaú: "USD 20,00 (cotação ...)"):
+ * a despesa nasce com o dólar e a conversão já confirmada pelo banco (P2b).
+ * Só à vista: parcela em outra moeda ainda não existe.
+ */
+export function moedaDaLinha(
+  m: Pick<MovimentoRevisao, 'moeda_original' | 'valor_original' | 'parcela_total'>,
+  contaTipo: string | null
+): Partial<CamposMoeda> {
+  const moeda = MOEDAS_ESTRANGEIRAS.find((x) => x.codigo === m.moeda_original)?.codigo;
+  if (!moeda || !m.valor_original || (m.parcela_total ?? 1) > 1) return {};
+  return {
+    moedaOriginal: moeda,
+    valorOriginal: m.valor_original,
+    conversao: 'confirmada',
+    conversaoFonte: contaTipo === 'credito' ? 'fatura' : 'extrato',
   };
 }
 

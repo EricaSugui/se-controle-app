@@ -13,6 +13,7 @@ import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRe
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
+import { moedaParaApi } from '@/src/utils/moeda';
 import { cores, raio } from '@/src/theme/tokens';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa, Parcela } from '@/src/types';
 
@@ -73,6 +74,11 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
           totalParcelas: String(compra.total_parcelas ?? 1),
           valorParcela: compra.valor_parcela,
           acertoEixo: compra.acerto_eixo ?? null,
+          // outra moeda (P2b)
+          moedaOriginal: compra.moeda_original ?? null,
+          valorOriginal: compra.valor_original ?? null,
+          conversao: compra.conversao ?? null,
+          conversaoFonte: compra.conversao_fonte ?? null,
         });
         setParcelas(parcelasResp);
         const salvo = {
@@ -177,6 +183,8 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
         despesa_fixa_id: vinculo.despesa_fixa_id,
         competencia_referencia: vinculo.competencia_referencia,
         acerto_eixo: values.acertoEixo,
+        // sempre explícito aqui: este app conhece os campos (null limpa)
+        ...moedaParaApi(values),
       });
       onSalvo();
     } catch (e: unknown) {

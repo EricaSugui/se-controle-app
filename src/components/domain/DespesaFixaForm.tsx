@@ -9,10 +9,14 @@ import type {
   Categoria,
   DespesaFixa,
   DespesaFixaInput,
+  MoedaEstrangeira,
   PeriodicidadeDespesaFixa,
   TipoValorDespesaFixa,
 } from '@/src/types';
 import { ROTULO_PESSOAL, nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
+import { formatDate } from '@/src/utils/formatters';
+import { converter, MOEDAS_ESTRANGEIRAS, simboloDaMoeda, textoFonteCotacao } from '@/src/utils/moeda';
+import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 
 export type DespesaFixaFormValues = {
   escopo: 'casa' | 'pessoal';
@@ -26,6 +30,11 @@ export type DespesaFixaFormValues = {
   vigenteDesde: string;
   vigenteAte: string; // '' = sem data de fim
   cartaoContaPadraoId: number | null;
+  // P2b: contrato em outra moeda (ex.: assinatura em dólar). O valor de
+  // referência em reais continua obrigatório; a projeção usa o original ×
+  // a última cotação confirmada, quando houver.
+  moedaOriginal: MoedaEstrangeira | null;
+  valorOriginalReferencia: number | null;
 };
 
 type Props = {
@@ -57,6 +66,9 @@ export function despesaFixaParaInput(
     vigente_desde: v.vigenteDesde,
     vigente_ate: v.vigenteAte || null,
     cartao_conta_padrao_id: v.cartaoContaPadraoId,
+    // null limpa: o formulário sempre carrega o que está salvo
+    moeda_original: v.moedaOriginal,
+    valor_original_referencia: v.moedaOriginal ? v.valorOriginalReferencia : null,
     ...(anteriorId != null ? { despesa_fixa_anterior_id: anteriorId } : {}),
   };
 }
@@ -74,8 +86,14 @@ export function despesaFixaParaFormValues(d: DespesaFixa): DespesaFixaFormValues
     vigenteDesde: d.vigente_desde.slice(0, 10),
     vigenteAte: d.vigente_ate ? d.vigente_ate.slice(0, 10) : '',
     cartaoContaPadraoId: d.cartao_conta_padrao_id ?? null,
+    moedaOriginal: d.moeda_original ?? null,
+    valorOriginalReferencia: d.valor_original_referencia != null ? Number(d.valor_original_referencia) : null,
   };
 }
+
+/** Contrato em outra moeda sem o valor original não pode ser salvo. */
+export const moedaDaFixaCompleta = (v: Pick<DespesaFixaFormValues, 'moedaOriginal' | 'valorOriginalReferencia'>) =>
+  v.moedaOriginal == null || v.valorOriginalReferencia != null;
 
 const TIPOS_VALOR: { valor: TipoValorDespesaFixa; label: string }[] = [
   { valor: 'fixo', label: 'Fixo' },
@@ -90,6 +108,13 @@ const PERIODICIDADES: { valor: PeriodicidadeDespesaFixa; label: string }[] = [
 export function DespesaFixaForm({ values, onChange, casas, categorias, cartoesContas, escopoBloqueado = false }: Props) {
   function set<K extends keyof DespesaFixaFormValues>(key: K, value: DespesaFixaFormValues[K]) {
     onChange({ ...values, [key]: value });
+  }
+
+  const { cotacao } = useCotacaoSugerida(values.casaId, values.moedaOriginal);
+
+  function escolherMoeda(codigo: MoedaEstrangeira | null) {
+    if (codigo === values.moedaOriginal) return;
+    onChange({ ...values, moedaOriginal: codigo, valorOriginalReferencia: codigo ? values.valorOriginalReferencia : null });
   }
 
   const casaAtual = casas.find((c) => c.id === values.casaId);
@@ -156,8 +181,45 @@ export function DespesaFixaForm({ values, onChange, casas, categorias, cartoesCo
         ))}
       </View>
 
-      <Text style={styles.label}>Valor de referência</Text>
+      <Text style={styles.label}>Moeda</Text>
+      <View style={styles.opcoesContainer}>
+        {[{ codigo: null as MoedaEstrangeira | null, simbolo: 'R$' }, ...MOEDAS_ESTRANGEIRAS].map((m) => {
+          const ativa = values.moedaOriginal === m.codigo;
+          return (
+            <Pressable key={m.simbolo} style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={() => escolherMoeda(m.codigo)}>
+              <Text style={[styles.opcaoTexto, ativa && styles.opcaoTextoAtivo]}>{m.simbolo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {values.moedaOriginal && (
+        <>
+          <Text style={styles.label}>Valor de referência em {simboloDaMoeda(values.moedaOriginal)}</Text>
+          <CurrencyInput
+            moeda={values.moedaOriginal}
+            value={values.valorOriginalReferencia}
+            onChange={(v) =>
+              onChange({
+                ...values,
+                valorOriginalReferencia: v,
+                // com cotação, o valor em reais acompanha; dá para corrigir abaixo
+                valorReferencia: v != null && cotacao?.cotacao ? converter(v, cotacao.cotacao) : values.valorReferencia,
+              })
+            }
+          />
+        </>
+      )}
+
+      <Text style={styles.label}>{values.moedaOriginal ? 'Valor de referência em reais' : 'Valor de referência'}</Text>
       <CurrencyInput value={values.valorReferencia} onChange={(v) => set('valorReferencia', v)} />
+      {values.moedaOriginal && (
+        <Text style={styles.hint}>
+          {cotacao?.cotacao ? `${textoFonteCotacao(cotacao, formatDate)} ` : ''}
+          Na projeção de saldo, vale o valor em {simboloDaMoeda(values.moedaOriginal)} pela última cotação confirmada
+          das suas compras nessa moeda; sem ela, vale o valor em reais.
+        </Text>
+      )}
 
       <Text style={styles.label}>Periodicidade</Text>
       <View style={styles.opcoesContainer}>
