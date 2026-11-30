@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { Sheet } from '@/src/components/ui/Sheet';
+import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { getSugestoesDoComprovante, ligarComprovante } from '@/src/services/api/comprovantes';
 import { notificar } from '@/src/utils/confirmar';
 import { preValoresDeNota, textoDaCandidata } from '@/src/utils/comprovantes';
@@ -32,6 +33,7 @@ export function SugestoesDoComprovanteSheet({ visivel, comprovante, onLigado, on
   const [sugestoes, setSugestoes] = useState<SugestoesDoComprovante | null>(null);
   const [criando, setCriando] = useState(false);
   const [ligando, setLigando] = useState(false);
+  const { compacto } = useBreakpoint();
 
   useEffect(() => {
     if (!visivel) return;
@@ -105,13 +107,20 @@ export function SugestoesDoComprovanteSheet({ visivel, comprovante, onLigado, on
       </Sheet>
 
       {/* A despesa nova é o formulário de sempre, já com o que a nota diz; ao
-          salvar, o comprovante é ligado a ela. */}
-      <Modal visible={visivel && criando && sugestoes?.preenchimento != null} animationType="slide" onRequestClose={() => setCriando(false)}>
-        <View style={styles.tela}>
-          <View style={styles.cabecalho}>
-            <Text style={styles.cabecalhoTitulo}>Nova despesa</Text>
-            <Pressable onPress={() => setCriando(false)} accessibilityLabel="Fechar">
-              <Text style={styles.fechar}>✕</Text>
+          salvar, o comprovante é ligado a ela. No desktop abre em painel
+          lateral (como a edição nas listas); no celular, em tela cheia. */}
+      <Modal
+        visible={visivel && criando && sugestoes?.preenchimento != null}
+        transparent={!compacto}
+        animationType={compacto ? 'slide' : 'fade'}
+        onRequestClose={() => setCriando(false)}
+      >
+        {!compacto && <Pressable style={styles.fundo} onPress={() => setCriando(false)} accessibilityLabel="Fechar" />}
+        <View style={compacto ? styles.tela : styles.painel}>
+          <View style={compacto ? styles.cabecalho : styles.painelCabecalho}>
+            <Text style={compacto ? styles.cabecalhoTitulo : styles.painelTitulo}>Nova despesa</Text>
+            <Pressable onPress={() => setCriando(false)} accessibilityLabel="Fechar" style={styles.fechar}>
+              <Text style={styles.fecharTexto}>✕</Text>
             </Pressable>
           </View>
           {sugestoes?.preenchimento && (
@@ -138,8 +147,13 @@ const styles = StyleSheet.create({
   link:           { fontSize: 14, color: cores.primaria, fontWeight: '600' },
   botao:          { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center' },
   botaoTexto:     { color: cores.textoInverso, fontWeight: '600', fontSize: 15 },
+  fundo:          { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: cores.overlay },
+  painel:         { position: 'absolute', top: 0, right: 0, bottom: 0, width: 420, backgroundColor: cores.fundo, borderLeftWidth: 1, borderLeftColor: cores.bordaSuave },
+  painelCabecalho:{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingTop: 16, paddingBottom: 4 },
+  painelTitulo:   { fontSize: 15, fontWeight: '600' },
   tela:           { flex: 1, backgroundColor: cores.fundo },
   cabecalho:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: cores.bordaSuave },
   cabecalhoTitulo:{ fontSize: 18, fontWeight: '600' },
-  fechar:         { fontSize: 20, color: cores.textoMedio, padding: 4 },
+  fechar:         { padding: 6 },
+  fecharTexto:    { fontSize: 18, color: cores.textoSuave },
 });
