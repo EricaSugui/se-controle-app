@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { router, useFocusEffect } from 'expo-router';
 import { getDespesasFixas } from '@/src/services/api/despesasFixas';
 import { formatCurrency } from '@/src/utils/formatters';
+import { formatarEmMoeda } from '@/src/utils/moeda';
 import type { DespesaFixa } from '@/src/types';
 
 type Filtro = 'vigentes' | 'encerradas' | 'todas';
@@ -103,6 +104,9 @@ export default function ContratosScreen() {
                 <Text style={styles.itemValor}>
                   {item.tipo_valor === 'variavel_estimado' ? '~' : ''}
                   {formatCurrency(item.valor_referencia)}
+                  {item.moeda_original && item.valor_original_referencia != null
+                    ? `\n${formatarEmMoeda(Number(item.valor_original_referencia), item.moeda_original)}`
+                    : ''}
                 </Text>
               </Pressable>
             );

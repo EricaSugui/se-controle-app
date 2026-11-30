@@ -11,6 +11,7 @@ import {
   motivoSugestao,
   noEscopo,
   rotuloSituacao,
+  moedaDoContrato,
   type OcorrenciaRecorrente,
 } from './vinculoRecorrencia';
 
@@ -22,6 +23,8 @@ function ocorrencia(parcial: Partial<OcorrenciaRecorrente>): OcorrenciaRecorrent
     pessoaId: null,
     categoriaOuOrigemId: 5,
     valorEsperado: 100,
+    moedaOriginal: null,
+    valorOriginalEsperado: null,
     valorFixo: true,
     competencia: 'NOV-26',
     dataEsperada: '2026-11-10',
@@ -180,5 +183,24 @@ describe('juntarAtrasadas (item C)', () => {
     ];
     const lista = juntarAtrasadas(doMes, abertas, 'NOV-26');
     expect(lista.map((o) => `${o.id}|${o.competencia}`)).toEqual(['1|NOV-26', '2|NOV-26', '1|OUT-26']);
+  });
+});
+
+describe('moedaDoContrato (P2b)', () => {
+  const usd = ocorrencia({ moedaOriginal: 'USD', valorOriginalEsperado: 20 });
+  it('contrato em dólar: herda moeda e valor original, estimado', () => {
+    expect(moedaDoContrato(usd, { moedaOriginal: null }, null)).toEqual({
+      moedaOriginal: 'USD',
+      valorOriginal: 20,
+      conversao: 'estimada',
+      conversaoFonte: null,
+    });
+  });
+  it('não herda quando já há valor em reais (do extrato) ou outra moeda escolhida', () => {
+    expect(moedaDoContrato(usd, { moedaOriginal: null }, 112.4)).toBeNull();
+    expect(moedaDoContrato(usd, { moedaOriginal: 'EUR' }, null)).toBeNull();
+  });
+  it('contrato em reais: nada a herdar', () => {
+    expect(moedaDoContrato(ocorrencia({}), { moedaOriginal: null }, null)).toBeNull();
   });
 });

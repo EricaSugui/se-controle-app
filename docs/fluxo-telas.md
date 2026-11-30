@@ -139,6 +139,39 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   e **não é gasto nem receita** (motivo e observação). Depois de decidir,
   vai para o próximo (opcional) e pode desfazer. Na fatura, o topo mostra a
   **conferência** do total do banco com o da fatura do Tenência.
+- **Comprovantes** — a **caixa de entrada**: notas (foto ou PDF) guardadas
+  que ainda não têm despesa. Escolhe a casa, **anexa um arquivo** ou **tira
+  uma foto** (no celular abre a câmera; foto grande é reduzida antes de
+  enviar), vê o original (link temporário), **preenche os dados da nota**
+  (estabelecimento, CPF/CNPJ do emitente, data, valor e moeda, observação:
+  o que a nota diz, separado da despesa), **acha a despesa que combina**
+  ("Achar despesa": mesmo valor, até 5 dias da data da nota, nome parecido
+  primeiro; abre sozinho ao salvar os dados com valor) para **ligar** em vez
+  de lançar de novo, ou **cria a despesa já preenchida** com a nota (em
+  dólar, com o valor em reais pela cotação), e também **liga a uma despesa** (lista
+  dos meses, com setas). Excluir só desativa: o arquivo fica guardado. O
+  mesmo bloco aparece **dentro da despesa** (editar): lista os comprovantes
+  dela, anexa, liga um da caixa de entrada ou tira da despesa. Arquivo
+  repetido na casa avisa, mas é guardado. Na mesma tela, **Exportar para o
+  contador**: período (atalhos Este mês, Mês passado, Este ano, Ano passado,
+  ou datas livres) e "Baixar pacote (ZIP)": os arquivos originais mais uma
+  planilha (indice.csv, para abrir no Excel) que liga cada arquivo à
+  despesa, com a conferência de que nenhum arquivo foi alterado. O período
+  vale pela data da despesa; sem comprovantes no período, avisa. No app Android ainda não anexa
+  (só no navegador); em ambiente sem armazenamento (TCC) a seção some.
+- **Imposto de renda** — revisão das despesas **dedutíveis** do ano (hoje o
+  Brasil: saúde e educação). A categoria só **sugere**; aqui você decide,
+  despesa por despesa: **dedutível** (com a natureza e o **beneficiário**, a
+  pessoa a quem a despesa serviu, com ou sem login, diferente de quem pagou)
+  ou **não dedutível**. Abas Para revisar / Dedutíveis / Não dedutíveis, com
+  filtro de beneficiário e o que falta em cada uma (beneficiário,
+  comprovante, CPF/CNPJ do prestador). A mesma marcação está em **editar
+  despesa**, no bloco "Imposto de renda". No fim da tela, **Baixar pacote
+  (ZIP)**: os comprovantes das dedutíveis do ano em pastas por beneficiário
+  e natureza, mais resumo, prestadores, índice e LEIA-ME (não calcula
+  limites nem gera o arquivo da Receita). O **país da casa** (Gerenciar
+  casas, e Perfil para o espaço pessoal) decide as naturezas; país sem
+  regras esconde a marcação.
 - **Despesas fixas** — status do mês (em dia/atrasado), lista de
   **contratos** (com linhagem de versões), novo contrato, com **Pertence a**
   ("Pessoal" ou uma casa; "Pessoal" grava no espaço pessoal),

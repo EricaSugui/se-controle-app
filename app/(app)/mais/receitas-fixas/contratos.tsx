@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { getReceitasFixas } from '@/src/services/api/receitasFixas';
+import { formatarEmMoeda } from '@/src/utils/moeda';
 import { formatCurrency } from '@/src/utils/formatters';
 import type { ReceitaFixa } from '@/src/types';
 
@@ -104,6 +105,9 @@ export default function ContratosReceitasScreen() {
                   {item.valor_esperado != null
                     ? `${item.tipo_confiabilidade === 'variavel' ? '~' : ''}${formatCurrency(item.valor_esperado)}`
                     : 'variável'}
+                  {item.moeda_original && item.valor_original_esperado != null
+                    ? `\n${formatarEmMoeda(Number(item.valor_original_esperado), item.moeda_original)}`
+                    : ''}
                 </Text>
               </Pressable>
             );

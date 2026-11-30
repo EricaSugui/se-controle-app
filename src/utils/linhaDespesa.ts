@@ -1,4 +1,5 @@
-import type { Compra, ParcelaCaixa } from '@/src/types';
+import type { Compra, EstadoConversao, ParcelaCaixa } from '@/src/types';
+import { formatarEmMoeda } from './moeda';
 
 // Linha da lista de Despesas nos dois eixos:
 // - competência: uma linha por COMPRA, com o valor total;
@@ -22,7 +23,17 @@ export type LinhaDespesa = {
   despesa_fixa_id: number | null;
   competencia_referencia: string | null;
   pode_editar: boolean;
+  // P2b: compra em outra moeda; valor continua em reais
+  moedaOriginal: string | null;
+  valorOriginal: number | null;
+  conversao: EstadoConversao | null;
 };
+
+const moedaDe = (x: Pick<Compra, 'moeda_original' | 'valor_original' | 'conversao'>) => ({
+  moedaOriginal: x.moeda_original ?? null,
+  valorOriginal: x.valor_original != null ? Number(x.valor_original) : null,
+  conversao: x.conversao ?? null,
+});
 
 export function deCompra(c: Compra): LinhaDespesa {
   return {
@@ -42,6 +53,7 @@ export function deCompra(c: Compra): LinhaDespesa {
     despesa_fixa_id: c.despesa_fixa_id ?? null,
     competencia_referencia: c.competencia_referencia ?? null,
     pode_editar: c.pode_editar,
+    ...moedaDe(c),
   };
 }
 
@@ -63,6 +75,7 @@ export function deParcela(p: ParcelaCaixa): LinhaDespesa {
     despesa_fixa_id: p.despesa_fixa_id,
     competencia_referencia: p.competencia_referencia,
     pode_editar: p.pode_editar,
+    ...moedaDe(p),
   };
 }
 
@@ -71,4 +84,21 @@ export function deParcela(p: ParcelaCaixa): LinhaDespesa {
 export function rotuloParcelas(l: LinhaDespesa): string | undefined {
   if (l.totalParcelas <= 1) return undefined;
   return l.numeroParcela != null ? `${l.numeroParcela}/${l.totalParcelas}` : `${l.totalParcelas}x`;
+}
+
+// "US$ 20,00 · estimado": o valor original ao lado do valor em reais, e se
+// o valor em reais ainda é estimativa. undefined na moeda da casa.
+export function rotuloMoeda(l: Pick<LinhaDespesa, 'moedaOriginal' | 'valorOriginal' | 'conversao'>): string | undefined {
+  if (!l.moedaOriginal || l.valorOriginal == null) return undefined;
+  const original = formatarEmMoeda(l.valorOriginal, l.moedaOriginal);
+  return l.conversao === 'estimada' ? `${original} · estimado` : original;
+}
+
+/** rotuloMoeda direto de um registro da API (receita, P2b-2). */
+export function rotuloMoedaDaApi(x: { moeda_original?: string | null; valor_original?: number | null; conversao?: EstadoConversao | null }): string | undefined {
+  return rotuloMoeda({
+    moedaOriginal: x.moeda_original ?? null,
+    valorOriginal: x.valor_original != null ? Number(x.valor_original) : null,
+    conversao: x.conversao ?? null,
+  });
 }

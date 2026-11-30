@@ -14,6 +14,7 @@ import { useLocalSearchParams, useNavigation, useFocusEffect } from 'expo-router
 import { getMembros, convidarMembro, removerMembro } from '@/src/services/api/casas';
 import { useAuth } from '@/src/context/AuthContext';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { SeletorPaisDaCasa } from '@/src/components/domain/SeletorPaisDaCasa';
 import type { MembroCasa } from '@/src/types';
 
 const PAPEIS: { valor: 'membro' | 'admin'; label: string }[] = [
@@ -105,6 +106,8 @@ export default function CasaDetalhesScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <SeletorPaisDaCasa casaId={casaId} podeEditar={souAdmin} />
+
         <Text style={styles.secaoTitulo}>Membros</Text>
 
         {loading ? (

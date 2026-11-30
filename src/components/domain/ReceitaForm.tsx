@@ -5,13 +5,26 @@ import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { competenciaDaData } from '@/src/utils/competencia';
 import { nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
-import type { CartaoConta, CasaDashboard, MembroCasa, OrigemReceita } from '@/src/types';
+import { formatDate } from '@/src/utils/formatters';
+import {
+  aplicarSugestaoEm,
+  confirmarManual,
+  MOEDAS_ESTRANGEIRAS,
+  SEM_MOEDA,
+  simboloDaMoeda,
+  textoFonteCotacao,
+  type CamposMoeda,
+} from '@/src/utils/moeda';
+import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
+import type { CartaoConta, CasaDashboard, MembroCasa, MoedaEstrangeira, OrigemReceita } from '@/src/types';
 
 // 'herdar' = não enviar conta_destino_id no payload (o backend herda o default
 // do contrato vinculado); null = enviar null explícito ("sem conta").
 export type ContaDestinoSelecao = number | null | 'herdar';
 
-export type ReceitaFormValues = {
+// Campos de moeda (P2b-2): em outra moeda, valorOriginal é o líquido na
+// moeda e valorLiquido, o que entrou em reais (o oficial).
+export type ReceitaFormValues = CamposMoeda & {
   casaId: number | null;
   pessoaId: number | null;
   origemId: number | null;
@@ -48,6 +61,26 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
 
   function set<K extends keyof ReceitaFormValues>(key: K, value: ReceitaFormValues[K]) {
     onChange({ ...values, [key]: value });
+  }
+
+  // Outra moeda (P2b-2): a cotação de entrada chega depois de escolher a
+  // moeda; só preenche o valor em reais se ele ainda está vazio.
+  const { cotacao } = useCotacaoSugerida(values.casaId, values.moedaOriginal, 'entrada');
+  useEffect(() => {
+    if (!values.moedaOriginal || !cotacao || values.valorLiquido != null) return;
+    const novo = aplicarSugestaoEm(values, 'valorLiquido', cotacao);
+    if (novo.valorLiquido !== values.valorLiquido) onChange(novo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cotacao]);
+
+  function escolherMoeda(codigo: MoedaEstrangeira | null) {
+    if (codigo === values.moedaOriginal) return;
+    if (codigo === null) {
+      onChange({ ...values, ...SEM_MOEDA });
+      return;
+    }
+    // em outra moeda, bruto e descontos em reais não fazem sentido
+    onChange({ ...values, moedaOriginal: codigo, conversao: 'estimada', conversaoFonte: null, valorBruto: null, descontos: null });
   }
 
   function alterarBrutoOuDescontos(bruto: number | null, descontos: number | null) {
@@ -146,20 +179,66 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
         placeholder="Opcional"
       />
 
-      <Text style={styles.label}>Valor bruto</Text>
-      <CurrencyInput
-        value={values.valorBruto}
-        onChange={(v) => alterarBrutoOuDescontos(v, values.descontos)}
-      />
+      <Text style={styles.label}>Moeda</Text>
+      <View style={styles.opcoesContainer}>
+        {[{ codigo: null as MoedaEstrangeira | null, simbolo: 'R$' }, ...MOEDAS_ESTRANGEIRAS].map((m) => {
+          const ativa = values.moedaOriginal === m.codigo;
+          return (
+            <Pressable key={m.simbolo} style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={() => escolherMoeda(m.codigo)}>
+              <Text style={[styles.opcaoTexto, ativa && styles.opcaoTextoAtivo]}>{m.simbolo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
 
-      <Text style={styles.label}>Descontos</Text>
-      <CurrencyInput
-        value={values.descontos}
-        onChange={(v) => alterarBrutoOuDescontos(values.valorBruto, v)}
-      />
+      {values.moedaOriginal ? (
+        <>
+          <Text style={styles.label}>Valor recebido em {simboloDaMoeda(values.moedaOriginal)}</Text>
+          <CurrencyInput
+            moeda={values.moedaOriginal}
+            value={values.valorOriginal}
+            onChange={(v) => onChange(aplicarSugestaoEm({ ...values, valorOriginal: v }, 'valorLiquido', cotacao))}
+          />
 
-      <Text style={styles.label}>Valor líquido</Text>
-      <CurrencyInput value={values.valorLiquido} onChange={(v) => set('valorLiquido', v)} />
+          <Text style={styles.label}>Quanto entrou em reais?</Text>
+          <CurrencyInput
+            value={values.valorLiquido}
+            onChange={(v) => onChange(confirmarManual({ ...values, valorLiquido: v }))}
+          />
+          {values.conversao === 'confirmada' ? (
+            <View style={styles.linhaHint}>
+              <Text style={styles.hint}>Confirmado (valor do extrato ou digitado por você).</Text>
+              {cotacao?.cotacao != null && (
+                <Pressable onPress={() => onChange(aplicarSugestaoEm({ ...values, conversao: 'estimada' }, 'valorLiquido', cotacao))}>
+                  <Text style={styles.link}>Usar a sugestão</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : (
+            <Text style={styles.hint}>
+              {textoFonteCotacao(cotacao, formatDate)} Fica como estimado até você digitar o valor que entrou ou a importação
+              do extrato confirmar.
+            </Text>
+          )}
+        </>
+      ) : (
+        <>
+          <Text style={styles.label}>Valor bruto</Text>
+          <CurrencyInput
+            value={values.valorBruto}
+            onChange={(v) => alterarBrutoOuDescontos(v, values.descontos)}
+          />
+
+          <Text style={styles.label}>Descontos</Text>
+          <CurrencyInput
+            value={values.descontos}
+            onChange={(v) => alterarBrutoOuDescontos(values.valorBruto, v)}
+          />
+
+          <Text style={styles.label}>Valor líquido</Text>
+          <CurrencyInput value={values.valorLiquido} onChange={(v) => set('valorLiquido', v)} />
+        </>
+      )}
 
       <Text style={styles.label}>Conta de destino</Text>
       <View style={styles.opcoesContainer}>
@@ -223,6 +302,9 @@ const styles = StyleSheet.create({
   form:            { gap: 6 },
   label:           { fontSize: 14, color: '#555', marginTop: 10 },
   input:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 16 },
+  hint:            { fontSize: 13, color: '#777', marginTop: 4, flexShrink: 1 },
+  linhaHint:       { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  link:            { fontSize: 13, color: '#1565c0', fontWeight: '600', marginTop: 4 },
 
   opcoesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcao:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },

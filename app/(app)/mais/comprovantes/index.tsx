@@ -1,0 +1,146 @@
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { BotoesAnexarComprovante } from '@/src/components/domain/BotoesAnexarComprovante';
+import { ComprovanteItem } from '@/src/components/domain/ComprovanteItem';
+import { EscolherDespesaSheet } from '@/src/components/domain/EscolherDespesaSheet';
+import { ExportarComprovantes } from '@/src/components/domain/ExportarComprovantes';
+import { EmptyState } from '@/src/components/ui/EmptyState';
+import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
+import { getDashboard } from '@/src/services/api/dashboard';
+import { getComprovantes, ligarComprovante } from '@/src/services/api/comprovantes';
+import { casaInicial, nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
+import { useAuth } from '@/src/context/AuthContext';
+import { competenciaAtual } from '@/src/utils/competencia';
+import { notificar } from '@/src/utils/confirmar';
+import { cores, raio } from '@/src/theme/tokens';
+import type { CasaDashboard, Comprovante } from '@/src/types';
+
+// Caixa de entrada de comprovantes (P3, C1): as notas guardadas que ainda não
+// foram ligadas a uma despesa. Plano: se-controle-workspace,
+// docs/planos/comprovantes.md, seção 8.
+
+export default function ComprovantesScreen() {
+  const { user } = useAuth();
+  const [casas, setCasas] = useState<CasaDashboard[]>([]);
+  const [casaId, setCasaId] = useState<number | null>(null);
+  const [lista, setLista] = useState<Comprovante[] | null>(null);
+  const [indisponivel, setIndisponivel] = useState(false);
+  const [ligando, setLigando] = useState<number | null>(null);
+
+  const carregar = useCallback(
+    (casa: number) => {
+      getComprovantes({ casaId: casa, caixa: true })
+        .then((l) => {
+          setLista(l);
+          setIndisponivel(false);
+        })
+        .catch((e: Error & { status?: number }) => {
+          if (e.status === 503) setIndisponivel(true);
+          else notificar('Erro', e.message);
+          setLista([]);
+        });
+    },
+    []
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      getDashboard(competenciaAtual())
+        .then((d) => {
+          setCasas(d.casas);
+          setCasaId((atual) => atual ?? casaInicial(d.casas, user?.casa_principal_id));
+        })
+        .catch((e: Error) => notificar('Erro', e.message));
+    }, [user?.casa_principal_id])
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (casaId == null) return;
+      setLista(null);
+      carregar(casaId);
+    }, [casaId, carregar])
+  );
+
+  const recarregar = useCallback(() => {
+    if (casaId != null) carregar(casaId);
+  }, [casaId, carregar]);
+
+  const { enviando, anexar } = useEnvioComprovante(casaId, null, recarregar);
+
+  async function ligar(compraId: number) {
+    const id = ligando;
+    setLigando(null);
+    if (id == null) return;
+    try {
+      await ligarComprovante(id, compraId);
+      recarregar();
+    } catch (e: unknown) {
+      notificar('Erro', (e as Error).message);
+    }
+  }
+
+  if (indisponivel) {
+    return (
+      <View style={styles.centro}>
+        <EmptyState titulo="Comprovantes indisponíveis" descricao="Este ambiente não guarda comprovantes." />
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.intro}>
+        Guarde a nota (foto ou PDF) e ligue a uma despesa. Quem está na casa vê os comprovantes dela.
+      </Text>
+
+      {!soEspacoPessoal(casas) && (
+        <View style={styles.chips}>
+          {ordenarCasas(casas).map((c) => (
+            <Pressable key={c.id} style={[styles.chip, casaId === c.id && styles.chipAtivo]} onPress={() => setCasaId(c.id)}>
+              <Text style={[styles.chipTexto, casaId === c.id && styles.chipTextoAtivo]}>{nomeCasa(c)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      <BotoesAnexarComprovante enviando={enviando} onAnexar={anexar} />
+
+      <Text style={styles.titulo}>Caixa de entrada</Text>
+      {lista == null ? (
+        <ActivityIndicator />
+      ) : lista.length === 0 ? (
+        <Text style={styles.vazio}>Nada esperando. Os comprovantes sem despesa aparecem aqui.</Text>
+      ) : (
+        lista.map((c) => (
+          <ComprovanteItem
+            key={c.id}
+            comprovante={c}
+            acaoDeLigacao={{ texto: 'Ligar a uma despesa', aoPressionar: () => setLigando(c.id) }}
+            aoMudar={recarregar}
+          />
+        ))
+      )}
+
+      {casaId != null && <ExportarComprovantes casaId={casaId} />}
+
+      {casaId != null && (
+        <EscolherDespesaSheet visivel={ligando != null} casaId={casaId} onEscolher={ligar} onFechar={() => setLigando(null)} />
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container:      { padding: 24, gap: 14 },
+  centro:         { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  intro:          { fontSize: 14, color: cores.textoMedio },
+  titulo:         { fontSize: 14, fontWeight: '600', color: cores.textoMedio, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 8 },
+  vazio:          { fontSize: 14, color: cores.textoSuave },
+  chips:          { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip:           { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 14 },
+  chipAtivo:      { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  chipTexto:      { fontSize: 14, color: cores.textoMedio },
+  chipTextoAtivo: { color: cores.primaria, fontWeight: '600' },
+});

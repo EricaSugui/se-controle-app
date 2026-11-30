@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { formatarEmMoeda } from '@/src/utils/moeda';
 import {
   dataReal,
   ehSaida,
@@ -199,6 +200,12 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
                 <Text style={styles.candidatoTitulo}>{c.descricao || c.categoria_nome || (c.tipo === 'compra' ? 'Despesa' : 'Receita')}</Text>
                 {c.parcela && c.total_parcelas && (
                   <Text style={styles.detalhe}>Parcela {c.parcela} de {c.total_parcelas} da compra de {formatDate(c.data)}</Text>
+                )}
+                {c.moeda_original && c.valor_original != null && (
+                  <Text style={styles.detalhe}>
+                    {formatarEmMoeda(c.valor_original, c.moeda_original)}
+                    {c.conversao === 'estimada' ? ' · valor em reais estimado: ao vincular, passa a ser o do banco' : ' · confirmado'}
+                  </Text>
                 )}
                 <Text style={styles.detalhe}>
                   {formatCurrency(c.valor)} · {formatDate(c.data)}

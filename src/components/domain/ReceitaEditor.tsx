@@ -11,6 +11,7 @@ import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import { notificar } from '@/src/utils/confirmar';
 import { competenciaAtual } from '@/src/utils/competencia';
+import { moedaParaApi } from '@/src/utils/moeda';
 import type { CartaoConta, CasaDashboard, MembroCasa, OrigemReceita, Receita } from '@/src/types';
 
 // Edição de uma receita. Usado pela tela cheia (app/(app)/receitas/[id].tsx,
@@ -38,6 +39,10 @@ export function receitaEditavel(r: Receita): ReceitaEditavel {
       data: r.data ? r.data.slice(0, 10) : '',
       competencia: r.competencia || competenciaAtual(),
       contaDestino: r.conta_destino_id ?? null,
+      moedaOriginal: r.moeda_original ?? null,
+      valorOriginal: r.valor_original != null ? Number(r.valor_original) : null,
+      conversao: r.conversao ?? null,
+      conversaoFonte: r.conversao_fonte ?? null,
     },
     receitaFixaId: r.receita_fixa_id ?? null,
     competenciaReferencia: r.competencia_referencia ?? null,
@@ -154,9 +159,10 @@ function FormularioEdicao({ receita, onSalvo }: { receita: ReceitaEditavel; onSa
         pessoa_id: values.pessoaId,
         origem_id: values.origemId,
         observacao: values.observacao.trim() || null,
-        valor_bruto: values.valorBruto,
-        descontos: values.descontos,
+        valor_bruto: values.moedaOriginal ? null : values.valorBruto,
+        descontos: values.moedaOriginal ? null : values.descontos,
         valor_liquido: values.valorLiquido,
+        ...moedaParaApi(values),
         data: values.data.trim() || null,
         competencia: values.competencia || null,
         // Vínculo com receita fixa: o PUT remove o vínculo se os campos forem

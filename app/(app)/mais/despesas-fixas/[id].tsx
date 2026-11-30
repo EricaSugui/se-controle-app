@@ -17,11 +17,13 @@ import {
   DespesaFixaForm,
   despesaFixaParaFormValues,
   despesaFixaParaInput,
+  moedaDaFixaCompleta,
   type DespesaFixaFormValues,
 } from '@/src/components/domain/DespesaFixaForm';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { formatarEmMoeda } from '@/src/utils/moeda';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, DespesaFixa, DespesaFixaExcecao, MembroCasa } from '@/src/types';
 
@@ -92,6 +94,7 @@ export default function DespesaFixaDetalheScreen() {
     values.categoriaId != null &&
     values.descricao.trim() !== '' &&
     values.valorReferencia != null &&
+    moedaDaFixaCompleta(values) &&
     Number.isInteger(diaEsperadoNum) &&
     diaEsperadoNum >= 1 &&
     diaEsperadoNum <= 31 &&
@@ -218,7 +221,10 @@ export default function DespesaFixaDetalheScreen() {
             </Text>
             <Text style={styles.resumoLinha}>
               {despesa.tipo_valor === 'variavel_estimado' ? '~' : ''}
-              {formatCurrency(despesa.valor_referencia)} ·{' '}
+              {formatCurrency(despesa.valor_referencia)}
+              {despesa.moeda_original && despesa.valor_original_referencia != null
+                ? ` (${formatarEmMoeda(Number(despesa.valor_original_referencia), despesa.moeda_original)})`
+                : ''} ·{' '}
               {despesa.periodicidade === 'mensal' ? 'Mensal' : 'Anual'} · dia {despesa.dia_esperado}
             </Text>
             <Text style={styles.resumoLinha}>

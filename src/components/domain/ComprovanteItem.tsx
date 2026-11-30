@@ -1,0 +1,152 @@
+import { useState } from 'react';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
+import { confirmar, notificar } from '@/src/utils/confirmar';
+import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
+import { SugestoesDoComprovanteSheet } from '@/src/components/domain/SugestoesDoComprovanteSheet';
+import { detalheDoComprovante, ehPdf, linhasDaSugestao, temDadosDaNota, tituloDoComprovante } from '@/src/utils/comprovantes';
+import { cores, raio } from '@/src/theme/tokens';
+import type { Comprovante } from '@/src/types';
+
+type Props = {
+  comprovante: Comprovante;
+  /** Texto e ação de ligar/desligar; some se não vier. */
+  acaoDeLigacao?: { texto: string; aoPressionar: () => void };
+  /** Depois de editar os dados da nota ou excluir: recarregar a lista. */
+  aoMudar: () => void;
+};
+
+/**
+ * Uma linha de comprovante: o que a nota diz, "Ver" (link temporário do
+ * arquivo original) e "Excluir" (desativa; o arquivo original fica guardado).
+ */
+export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Props) {
+  const [abrindo, setAbrindo] = useState(false);
+  const [editando, setEditando] = useState(false);
+  const [sugerindo, setSugerindo] = useState(false);
+  // sem despesa ainda: é a hora de achar a que combina (ou criar uma)
+  const semDespesa = c.compra_id == null;
+  const linhas = linhasDaSugestao(c);
+
+  async function ver() {
+    // No navegador, a janela abre já no toque (senão o bloqueador de pop-up
+    // barra a abertura depois da espera pelo link)
+    const janela = Platform.OS === 'web' ? (globalThis as any).window?.open('', '_blank') : null;
+    setAbrindo(true);
+    try {
+      const { url } = await getLinkDoComprovante(c.id);
+      if (janela) janela.location.href = url;
+      else await Linking.openURL(url);
+    } catch (e: unknown) {
+      janela?.close();
+      notificar('Erro', (e as Error).message);
+    } finally {
+      setAbrindo(false);
+    }
+  }
+
+  function excluir() {
+    confirmar(
+      {
+        titulo: 'Excluir comprovante?',
+        mensagem: 'Ele sai da lista, mas o arquivo original continua guardado.',
+        textoConfirmar: 'Excluir',
+      },
+      async () => {
+        try {
+          await excluirComprovante(c.id);
+          aoMudar();
+        } catch (e: unknown) {
+          notificar('Erro', (e as Error).message);
+        }
+      }
+    );
+  }
+
+  return (
+    <View style={styles.item}>
+      <View style={styles.linhaTopo}>
+        <Text style={styles.icone}>{ehPdf(c) ? '📄' : '🖼️'}</Text>
+        <View style={styles.textos}>
+          <Text style={styles.titulo} numberOfLines={1}>{tituloDoComprovante(c)}</Text>
+          <Text style={styles.detalhe}>{detalheDoComprovante(c)}</Text>
+        </View>
+      </View>
+
+      {linhas.map((l) => (
+        <Text key={l.rotulo} style={styles.sugestao}>
+          <Text style={styles.sugestaoRotulo}>{l.rotulo}: </Text>
+          {l.valor}
+        </Text>
+      ))}
+
+      <View style={styles.acoes}>
+        <Pressable onPress={ver} disabled={abrindo} accessibilityRole="link">
+          {abrindo ? <ActivityIndicator size="small" /> : <Text style={styles.link}>Ver</Text>}
+        </Pressable>
+        {acaoDeLigacao && (
+          <Pressable onPress={acaoDeLigacao.aoPressionar} accessibilityRole="link">
+            <Text style={styles.link}>{acaoDeLigacao.texto}</Text>
+          </Pressable>
+        )}
+        {semDespesa && (
+          <Pressable onPress={() => setSugerindo(true)} accessibilityRole="link">
+            <Text style={styles.link}>Achar despesa</Text>
+          </Pressable>
+        )}
+        {c.pode_editar && (
+          <Pressable onPress={() => setEditando(true)} accessibilityRole="link">
+            <Text style={styles.link}>{temDadosDaNota(c) ? 'Editar dados' : 'Preencher dados da nota'}</Text>
+          </Pressable>
+        )}
+        {c.pode_editar && (
+          <Pressable onPress={excluir} accessibilityRole="link">
+            <Text style={styles.linkPerigo}>Excluir</Text>
+          </Pressable>
+        )}
+      </View>
+
+      <EditarDadosDaNotaSheet
+        visivel={editando}
+        comprovante={c}
+        onSalvo={(atualizado) => {
+          setEditando(false);
+          aoMudar();
+          // acabou de dizer quanto foi: já mostra a despesa que combina
+          if (semDespesa && atualizado.valor != null) setSugerindo(true);
+        }}
+        onFechar={() => setEditando(false)}
+      />
+
+      {semDespesa && (
+        <SugestoesDoComprovanteSheet
+          visivel={sugerindo}
+          comprovante={c}
+          onLigado={() => {
+            setSugerindo(false);
+            aoMudar();
+          }}
+          onFechar={() => setSugerindo(false)}
+          onPreencherDados={() => {
+            setSugerindo(false);
+            setEditando(true);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  item:           { backgroundColor: cores.fundoSuave, borderRadius: raio.md, padding: 12, gap: 6 },
+  linhaTopo:      { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  icone:          { fontSize: 22 },
+  textos:         { flex: 1 },
+  titulo:         { fontSize: 15, fontWeight: '600', color: cores.textoForte },
+  detalhe:        { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
+  sugestao:       { fontSize: 12, color: cores.textoMedio },
+  sugestaoRotulo: { fontWeight: '600' },
+  acoes:          { flexDirection: 'row', gap: 18, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' },
+  link:           { fontSize: 14, color: cores.primaria, fontWeight: '600' },
+  linkPerigo:     { fontSize: 14, color: cores.negativo, fontWeight: '600' },
+});

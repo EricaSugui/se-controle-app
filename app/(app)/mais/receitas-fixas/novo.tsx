@@ -8,6 +8,7 @@ import { getDashboard } from '@/src/services/api/dashboard';
 import {
   ReceitaFixaForm,
   receitaFixaParaInput,
+  moedaDaReceitaFixaCompleta,
   type ReceitaFixaFormValues,
 } from '@/src/components/domain/ReceitaFixaForm';
 import { useAuth } from '@/src/context/AuthContext';
@@ -36,6 +37,8 @@ function valoresIniciais(): ReceitaFixaFormValues {
     vigenteDesde: hojeISO(),
     vigenteAte: '',
     contaDestinoId: null,
+    moedaOriginal: null,
+    valorOriginalEsperado: null,
   };
 }
 
@@ -78,6 +81,7 @@ export default function NovaReceitaFixaScreen() {
     (values.escopo === 'pessoal' || values.casaId != null) &&
     values.origemId != null &&
     values.descricao.trim() !== '' &&
+    moedaDaReceitaFixaCompleta(values) &&
     Number.isInteger(diaEsperadoNum) &&
     diaEsperadoNum >= 1 &&
     diaEsperadoNum <= 31 &&

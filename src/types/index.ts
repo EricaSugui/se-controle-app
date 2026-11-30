@@ -13,6 +13,13 @@ export type ReceitaInput = {
   // conta debito/aplicacao; em receita vinculada a fixa, chave OMITIDA herda
   // o default do contrato — null explícito significa "sem conta"
   conta_destino_id?: number | null;
+  // P2b-2: receita em outra moeda. O oficial continua sendo valor_liquido,
+  // em reais; valor_original é o líquido na moeda. No PUT, omitido mantém e
+  // null limpa.
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original?: number | null;
+  conversao?: EstadoConversao | null;
+  conversao_fonte?: FonteConversao | null;
 };
 
 export type Receita = ReceitaInput & {
@@ -64,6 +71,8 @@ export type Casa = {
   pessoal?: boolean; // espaço pessoal (Casa Pessoal); na tela, "Pessoal"
   dono_pessoa_id?: number | null;
   acerto_eixo: EixoAcerto;
+  // País fiscal da casa (separado da moeda): decide as naturezas de dedutível
+  pais?: PaisFiscal;
   created_at: string;
 };
 
@@ -183,6 +192,23 @@ export type CompraInput = {
   despesa_fixa_id?: number | null;
   competencia_referencia?: string | null; // MES-AA; exige despesa_fixa_id
   acerto_eixo?: EixoAcerto | null; // null/omitido segue o padrão da casa
+  // P2b, contrato 3.15.0: compra em outra moeda (só à vista). O valor oficial
+  // continua sendo valor_parcela, na moeda da casa. No PUT, omitido mantém e
+  // null limpa.
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original?: number | null;
+  conversao?: EstadoConversao | null;
+  conversao_fonte?: FonteConversao | null;
+};
+
+// ─── Outra moeda (P2b) ───────────────────────────────────────────────────
+export type MoedaEstrangeira = 'USD' | 'EUR' | 'GBP' | 'JPY';
+export type EstadoConversao = 'estimada' | 'confirmada';
+export type FonteConversao = 'ultima_confirmada' | 'ptax' | 'fatura' | 'extrato' | 'manual';
+export type CotacaoSugerida = {
+  cotacao: number | null; // quanto vale 1 unidade da moeda, na moeda da casa
+  fonte: 'ultima_confirmada' | 'ptax' | null;
+  data_referencia: string | null;
 };
 
 export type Parcela = {
@@ -221,6 +247,10 @@ export type ParcelaCaixa = {
   categoria_nome: string | null;
   cartao_conta_nome: string | null;
   pode_editar: boolean;
+  // P2b: compra em outra moeda (só à vista)
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original?: number | null;
+  conversao?: EstadoConversao | null;
 };
 
 export type Compra = CompraInput & {
@@ -230,6 +260,10 @@ export type Compra = CompraInput & {
   categoria_nome: string | null;
   cartao_conta_nome: string | null;
   pode_editar: boolean;
+  // Dedutível do IR (C4): só leitura aqui; muda por PUT /compras/:id/fiscal
+  fiscal_status?: StatusFiscal | null;
+  natureza_fiscal_id?: number | null;
+  beneficiario_id?: number | null;
   parcelas?: Parcela[]; // presente apenas nas respostas de POST/PUT
   created_at: string;
 };
@@ -252,6 +286,9 @@ export type DespesaFixaInput = {
   vigente_ate: string | null;
   cartao_conta_padrao_id: number | null; // meio de pagamento default (qualquer tipo)
   despesa_fixa_anterior_id?: number | null; // imutável; ignorado no PUT
+  // P2b: contrato em outra moeda; valor_referencia (em reais) vira estimativa
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original_referencia?: number | null;
 };
 
 export type DespesaFixa = DespesaFixaInput & {
@@ -270,6 +307,9 @@ export type DespesaFixaStatusItem = {
   categoria_nome: string;
   tipo_valor: TipoValorDespesaFixa;
   valor_referencia: number;
+  // P2b: contrato em outra moeda (o pagamento herda)
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original_referencia?: number | null;
   periodicidade: PeriodicidadeDespesaFixa;
   competencia: string;
   data_esperada: string;
@@ -311,6 +351,9 @@ export type ReceitaFixaInput = {
   vigente_ate: string | null;
   conta_destino_id: number | null; // conta destino default (debito/aplicacao)
   receita_fixa_anterior_id?: number | null; // imutável; ignorado no PUT
+  // P2b-2: contrato em outra moeda; valor_esperado (em reais) segue opcional
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original_esperado?: number | null;
 };
 
 export type ReceitaFixa = ReceitaFixaInput & {
@@ -329,6 +372,9 @@ export type ReceitaFixaStatusItem = {
   origem_nome: string;
   tipo_confiabilidade: TipoConfiabilidadeReceitaFixa;
   valor_esperado: number | null;
+  // P2b-2: contrato em outra moeda (o recebimento herda)
+  moeda_original?: MoedaEstrangeira | null;
+  valor_original_esperado?: number | null;
   periodicidade: PeriodicidadeDespesaFixa;
   competencia: string;
   data_esperada: string;
@@ -671,6 +717,10 @@ export type CandidatoMovimento = {
   dias_de_diferenca: number;
   parcela?: number; // fatura: a parcela da compra parcelada
   total_parcelas?: number;
+  // compra em outra moeda, casada pela moeda e pelo valor original (P2b)
+  moeda_original?: MoedaEstrangeira;
+  valor_original?: number;
+  conversao?: EstadoConversao;
 };
 
 export type MovimentoRevisao = {
@@ -685,6 +735,9 @@ export type MovimentoRevisao = {
   tipo_banco: string | null;
   parcela_numero?: number | null; // fatura: "Parcela 5 de 12"
   parcela_total?: number | null;
+  // valor em outra moeda que o banco informa (fatura do Itaú: "USD 7,99 (...)")
+  moeda_original?: string | null;
+  valor_original?: number | null;
   status: 'pendente' | 'resolvido';
   decisao: DecisaoMovimento | null;
   sugestoes: SugestaoMovimento[];
@@ -713,3 +766,119 @@ export type DecisaoMovimentoInput =
   | { compra_id: number; parcela?: number | null }
   | { receita_id: number }
   | { motivo: MotivoSemLancamento; nota?: string | null };
+
+// ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
+// A nota (foto ou PDF) guardada junto da despesa. Os campos de valor, data,
+// estabelecimento e emitente são sugestão (o que a nota diz), separados da
+// despesa. "Excluir" desativa: o arquivo original fica guardado.
+
+export type ComprovanteSugestao = {
+  valor?: number | null;
+  moeda?: 'BRL' | MoedaEstrangeira | null;
+  data_documento?: string | null; // AAAA-MM-DD
+  estabelecimento?: string | null;
+  documento_emitente?: string | null; // CPF (11) ou CNPJ (14), só dígitos
+  observacao?: string | null;
+};
+
+export type Comprovante = ComprovanteSugestao & {
+  id: number;
+  casa_id: number;
+  enviado_por_id: number | null;
+  compra_id: number | null; // null = caixa de entrada
+  nome_original: string | null;
+  tipo_conteudo: string;
+  tamanho_bytes: number;
+  sha256: string;
+  ativo: boolean;
+  created_at: string;
+  pode_editar: boolean;
+};
+
+export type ComprovanteEnviado = {
+  comprovante: Comprovante;
+  avisos: string[]; // ex.: arquivo já enviado antes para a casa
+  repetido_de: number[];
+};
+
+// C2: despesas que combinam com a nota. Nada é ligado pelo servidor.
+export type DespesaCandidataDaNota = {
+  id: number;
+  data: string;
+  descricao: string | null;
+  categoria_nome: string | null;
+  valor: number; // total em reais
+  moeda_original: MoedaEstrangeira | null;
+  valor_original: number | null;
+  total_parcelas: number;
+  ja_tem_comprovante: boolean;
+  dias_de_diferenca: number | null;
+  mesmo_estabelecimento: boolean;
+};
+
+/** O que a nota diz para abrir uma despesa nova. Em reais: valor_parcela; em outra moeda: moeda e valor original. */
+export type PreenchimentoDaNota = {
+  data: string | null;
+  descricao: string | null;
+  valor_parcela?: number;
+  moeda_original?: MoedaEstrangeira;
+  valor_original?: number;
+};
+
+export type SugestoesDoComprovante = {
+  candidatas: DespesaCandidataDaNota[];
+  preenchimento: PreenchimentoDaNota | null;
+  motivo_sem_sugestao: 'sem_valor' | null;
+};
+
+// ─── Despesas dedutíveis (P3, C4) ─────────────────────────────────────────
+// Agnóstico por país: a natureza fiscal é um catálogo por país, a casa tem
+// país, e a categoria só SUGERE a natureza. A decisão final fica na despesa.
+
+export type PaisFiscal = 'BR' | 'US' | 'JP';
+export type StatusFiscal = 'dedutivel' | 'nao_dedutivel';
+
+export type NaturezaFiscal = {
+  id: number;
+  codigo: string;
+  nome: string;
+  categoria_ids: number[]; // categorias que sugerem esta natureza
+};
+
+export type NaturezasDaCasa = { pais: PaisFiscal; naturezas: NaturezaFiscal[] }; // vazio = país sem catálogo
+
+export type DecisaoFiscal = {
+  id: number;
+  fiscal_status: StatusFiscal | null; // null = sem revisão
+  natureza_fiscal_id: number | null;
+  beneficiario_id: number | null;
+};
+
+export type SituacaoRevisao = 'pendentes' | 'dedutiveis' | 'nao_dedutiveis' | 'todas';
+
+export type ItemRevisaoFiscal = {
+  id: number;
+  data: string;
+  descricao: string | null;
+  categoria_nome: string | null;
+  pessoa_id: number; // quem gastou (pagou)
+  pessoa_nome: string;
+  valor: number | null; // total em reais
+  moeda_original: MoedaEstrangeira | null;
+  valor_original: number | null;
+  conversao: EstadoConversao | null;
+  fiscal_status: StatusFiscal | null;
+  natureza_fiscal_id: number | null;
+  natureza_sugerida_id: number | null;
+  beneficiario_id: number | null;
+  beneficiario_nome: string | null;
+  comprovantes: number;
+  comprovantes_com_emitente: number;
+};
+
+export type RevisaoFiscal = {
+  pais: PaisFiscal;
+  ano: number;
+  resumo: { pendentes: number; dedutiveis: number; nao_dedutiveis: number };
+  itens: ItemRevisaoFiscal[];
+};

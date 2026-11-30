@@ -7,12 +7,23 @@ import { CategoriaSelector } from '@/src/components/ui/CategoriaSelector';
 import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
 import { FormaPagamentoSelector } from '@/src/components/ui/FormaPagamentoSelector';
 import { ContextualHelp } from '@/src/components/ui/ContextualHelp';
-import { formatCurrency } from '@/src/utils/formatters';
+import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaDaData } from '@/src/utils/competencia';
 import { nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
-import type { CartaoConta, CasaDashboard, Categoria, EixoAcerto, FormaPagamento, MembroCasa } from '@/src/types';
+import {
+  aplicarSugestao,
+  confirmarManual,
+  MOEDAS_ESTRANGEIRAS,
+  SEM_MOEDA,
+  simboloDaMoeda,
+  textoFonteCotacao,
+  type CamposMoeda,
+} from '@/src/utils/moeda';
+import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
+import type { CartaoConta, CasaDashboard, Categoria, EixoAcerto, FormaPagamento, MembroCasa, MoedaEstrangeira } from '@/src/types';
 
-export type CompraFormValues = {
+// Campos de moeda (P2b): moeda e valor original, estado e fonte da conversão.
+export type CompraFormValues = CamposMoeda & {
   casaId: number | null;
   pessoaId: number | null;
   categoriaId: number | null;
@@ -67,6 +78,27 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
     values.valorParcela != null && totalParcelasNum >= 1
       ? values.valorParcela * totalParcelasNum
       : null;
+
+  // Outra moeda (P2b): a cotação chega depois de escolher a moeda; ela só
+  // preenche o valor em reais se ele ainda está vazio (abrir uma compra
+  // estimada já salva não troca o valor guardado).
+  const { cotacao } = useCotacaoSugerida(values.casaId, values.moedaOriginal);
+  useEffect(() => {
+    if (!values.moedaOriginal || !cotacao || values.valorParcela != null) return;
+    const novo = aplicarSugestao(values, cotacao);
+    if (novo.valorParcela !== values.valorParcela) onChange(novo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cotacao]);
+
+  function escolherMoeda(codigo: MoedaEstrangeira | null) {
+    if (codigo === values.moedaOriginal) return;
+    if (codigo === null) {
+      onChange({ ...values, ...SEM_MOEDA });
+      return;
+    }
+    // trocar de moeda recomeça a conversão: estimada, e só à vista
+    onChange({ ...values, moedaOriginal: codigo, conversao: 'estimada', conversaoFonte: null, totalParcelas: '1' });
+  }
 
   const cartaoSelecionado = cartoes.find((c) => c.id === values.cartaoContaId);
   const formaSelecionada = formas.find((f) => f.id === values.formaPagamentoId);
@@ -158,19 +190,63 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
         placeholder="Opcional"
       />
 
-      <Text style={styles.label}>Valor da parcela</Text>
-      <CurrencyInput value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+      <Text style={styles.label}>Moeda</Text>
+      <View style={styles.opcoesContainer}>
+        {[{ codigo: null as MoedaEstrangeira | null, simbolo: 'R$' }, ...MOEDAS_ESTRANGEIRAS].map((m) => {
+          const ativa = values.moedaOriginal === m.codigo;
+          return (
+            <Pressable key={m.simbolo} style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={() => escolherMoeda(m.codigo)}>
+              <Text style={[styles.opcaoTexto, ativa && styles.opcaoTextoAtivo]}>{m.simbolo}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
 
-      <Text style={styles.label}>Total de parcelas</Text>
-      <TextInput
-        style={styles.input}
-        value={values.totalParcelas}
-        onChangeText={(v) => set('totalParcelas', v)}
-        placeholder="Ex: 3"
-        keyboardType="number-pad"
-      />
-      {totalCompra !== null && totalParcelasNum > 1 && (
-        <Text style={styles.hint}>Total da compra: {formatCurrency(totalCompra)}</Text>
+      {values.moedaOriginal ? (
+        <>
+          <Text style={styles.label}>Valor em {simboloDaMoeda(values.moedaOriginal)}</Text>
+          <CurrencyInput
+            moeda={values.moedaOriginal}
+            value={values.valorOriginal}
+            onChange={(v) => onChange(aplicarSugestao({ ...values, valorOriginal: v }, cotacao))}
+          />
+
+          <Text style={styles.label}>Quanto isso deu em reais?</Text>
+          <CurrencyInput value={values.valorParcela} onChange={(v) => onChange(confirmarManual({ ...values, valorParcela: v }))} />
+          {values.conversao === 'confirmada' ? (
+            <View style={styles.linhaHint}>
+              <Text style={styles.hint}>Confirmado (valor da fatura, do extrato ou digitado por você).</Text>
+              {cotacao?.cotacao != null && (
+                <Pressable onPress={() => onChange(aplicarSugestao({ ...values, conversao: 'estimada' }, cotacao))}>
+                  <Text style={styles.link}>Usar a sugestão</Text>
+                </Pressable>
+              )}
+            </View>
+          ) : (
+            <Text style={styles.hint}>
+              {textoFonteCotacao(cotacao, formatDate)} Fica como estimado até você digitar o valor da fatura ou a importação
+              confirmar.
+            </Text>
+          )}
+          <Text style={styles.hint}>Em outra moeda, por enquanto só à vista.</Text>
+        </>
+      ) : (
+        <>
+          <Text style={styles.label}>Valor da parcela</Text>
+          <CurrencyInput value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+
+          <Text style={styles.label}>Total de parcelas</Text>
+          <TextInput
+            style={styles.input}
+            value={values.totalParcelas}
+            onChangeText={(v) => set('totalParcelas', v)}
+            placeholder="Ex: 3"
+            keyboardType="number-pad"
+          />
+          {totalCompra !== null && totalParcelasNum > 1 && (
+            <Text style={styles.hint}>Total da compra: {formatCurrency(totalCompra)}</Text>
+          )}
+        </>
       )}
 
       {cartoes.length > 0 && (
@@ -262,6 +338,8 @@ const styles = StyleSheet.create({
   label:           { fontSize: 14, color: '#555', marginTop: 10 },
   input:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 16 },
   hint:            { fontSize: 13, color: '#777', marginTop: 4 },
+  linhaHint:       { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  link:            { fontSize: 13, color: '#1565c0', marginTop: 4 },
 
   opcoesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcao:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },
