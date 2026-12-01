@@ -20,6 +20,8 @@ export function enviarComprovante(input: {
   compra_id?: number | null;
   nome_arquivo?: string | null;
   conteudo_base64: string;
+  /** Padrão no servidor: privado. */
+  visibilidade?: 'privado' | 'casa';
 } & ComprovanteSugestao): Promise<ComprovanteEnviado> {
   return api.post<ComprovanteEnviado>('/comprovantes', input);
 }
@@ -36,6 +38,11 @@ export function atualizarComprovante(id: number, sugestao: ComprovanteSugestao):
 /** compraId null devolve o comprovante para a caixa de entrada. */
 export function ligarComprovante(id: number, compraId: number | null): Promise<Comprovante> {
   return api.put<Comprovante>(`/comprovantes/${id}/compra`, { compra_id: compraId });
+}
+
+/** Compartilhar com a casa ou voltar para privado (só quem enviou). */
+export function definirVisibilidadeDoComprovante(id: number, visibilidade: 'privado' | 'casa'): Promise<Comprovante> {
+  return api.put<Comprovante>(`/comprovantes/${id}/visibilidade`, { visibilidade });
 }
 
 /** "Excluir" desativa; o arquivo original continua guardado. */

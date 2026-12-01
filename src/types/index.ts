@@ -792,6 +792,11 @@ export type Comprovante = ComprovanteSugestao & {
   sha256: string;
   ativo: boolean;
   created_at: string;
+  /** privado = só quem enviou vê o arquivo e os dados; casa = todos os membros. */
+  visibilidade: 'privado' | 'casa';
+  /** Privado de outra pessoa: só vem que existe (sem arquivo nem dados). */
+  privado_de_outro: boolean;
+  sou_dono: boolean;
   pode_editar: boolean;
 };
 
