@@ -5,6 +5,7 @@ import { getDespesasFixas } from '@/src/services/api/despesasFixas';
 import { formatCurrency } from '@/src/utils/formatters';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import type { DespesaFixa } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 type Filtro = 'vigentes' | 'encerradas' | 'todas';
 
@@ -22,6 +23,7 @@ function hojeISO(): string {
 }
 
 export default function ContratosScreen() {
+  const { moedaDaCasa } = useMoedas();
   const [filtro, setFiltro] = useState<Filtro>('vigentes');
   const [itens, setItens] = useState<DespesaFixa[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,7 +105,7 @@ export default function ContratosScreen() {
                 </View>
                 <Text style={styles.itemValor}>
                   {item.tipo_valor === 'variavel_estimado' ? '~' : ''}
-                  {formatCurrency(item.valor_referencia)}
+                  {formatCurrency(item.valor_referencia, moedaDaCasa(item.casa_id))}
                   {item.moeda_original && item.valor_original_referencia != null
                     ? `\n${formatarEmMoeda(Number(item.valor_original_referencia), item.moeda_original)}`
                     : ''}

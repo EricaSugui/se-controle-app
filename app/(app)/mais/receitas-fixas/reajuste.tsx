@@ -9,6 +9,7 @@ import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { converter, formatarEmMoeda, simboloDaMoeda } from '@/src/utils/moeda';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 import type { ReceitaFixa } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 function hojeISO(): string {
   const d = new Date();
@@ -18,6 +19,7 @@ function hojeISO(): string {
 }
 
 export default function ReajusteReceitaFixaScreen() {
+  const { moedaDaCasa } = useMoedas();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Number(params.id);
   const navigation = useNavigation();
@@ -110,7 +112,7 @@ export default function ReajusteReceitaFixaScreen() {
         <View style={styles.resumo}>
           <Text style={styles.resumoTitulo}>{contrato.descricao}</Text>
           <Text style={styles.resumoLinha}>
-            Valor atual: {contrato.valor_esperado != null ? formatCurrency(contrato.valor_esperado) : 'variável'}
+            Valor atual: {contrato.valor_esperado != null ? formatCurrency(contrato.valor_esperado, moedaDaCasa(contrato.casa_id)) : 'variável'}
             {moeda && contrato.valor_original_esperado != null
               ? ` (${formatarEmMoeda(Number(contrato.valor_original_esperado), moeda)})`
               : ''}

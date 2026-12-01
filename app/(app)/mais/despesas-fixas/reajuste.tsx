@@ -9,6 +9,7 @@ import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { converter, formatarEmMoeda, simboloDaMoeda } from '@/src/utils/moeda';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 import type { DespesaFixa } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 function hojeISO(): string {
   const d = new Date();
@@ -18,6 +19,7 @@ function hojeISO(): string {
 }
 
 export default function ReajusteDespesaFixaScreen() {
+  const { moedaDaCasa } = useMoedas();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Number(params.id);
   const navigation = useNavigation();
@@ -110,7 +112,7 @@ export default function ReajusteDespesaFixaScreen() {
         <View style={styles.resumo}>
           <Text style={styles.resumoTitulo}>{contrato.descricao}</Text>
           <Text style={styles.resumoLinha}>
-            Valor atual: {formatCurrency(contrato.valor_referencia)}
+            Valor atual: {formatCurrency(contrato.valor_referencia, moedaDaCasa(contrato.casa_id))}
             {moeda && contrato.valor_original_referencia != null
               ? ` (${formatarEmMoeda(Number(contrato.valor_original_referencia), moeda)})`
               : ''}
