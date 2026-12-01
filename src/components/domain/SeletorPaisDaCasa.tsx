@@ -6,6 +6,7 @@ import { definirPaisDaCasa } from '@/src/services/api/fiscal';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { PAISES_FISCAIS, ROTULO_PAIS } from '@/src/utils/fiscal';
 import { cores, raio } from '@/src/theme/tokens';
+import { jornadaFiscalAtiva } from '@/src/utils/recursos';
 import type { Casa, PaisFiscal } from '@/src/types';
 
 type Props = {
@@ -60,7 +61,7 @@ export function SeletorPaisDaCasa({ casaId, pessoal = false, podeEditar }: Props
 
   return (
     <View style={styles.secao}>
-      <Text style={styles.titulo}>País (para o imposto)</Text>
+      <Text style={styles.titulo}>País da casa</Text>
       <View style={styles.chips}>
         {PAISES_FISCAIS.map((p) => {
           const ativo = p === atual;
@@ -73,7 +74,9 @@ export function SeletorPaisDaCasa({ casaId, pessoal = false, podeEditar }: Props
         {salvando && <ActivityIndicator size="small" />}
       </View>
       <Text style={styles.ajuda}>
-        Decide quais despesas podem ser marcadas como dedutíveis. Hoje só o Brasil tem regras; nos outros países a marcação ainda não aparece.
+        {jornadaFiscalAtiva
+          ? 'Decide quais despesas podem ser marcadas como dedutíveis (hoje só o Brasil tem regras) e ajuda a ler as notas.'
+          : 'Ajuda a ler as notas desta casa (data e moeda).'}
         {podeEditar ? '' : ' Só o admin da casa muda.'}
       </Text>
     </View>

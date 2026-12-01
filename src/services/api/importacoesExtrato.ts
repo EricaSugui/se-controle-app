@@ -11,7 +11,6 @@ import type {
 // binário, e quem lê o formato é o backend.
 export function importarExtrato(input: {
   cartao_conta_id: number;
-  nome_arquivo: string | null;
   conteudo_base64: string;
   // só para PDF protegido; vai neste envio e não fica guardada
   senha?: string | null;
