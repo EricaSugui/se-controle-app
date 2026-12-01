@@ -14,3 +14,11 @@ export function recursoLigado(valor: string | undefined): boolean {
  * Ligar com EXPO_PUBLIC_JORNADA_FISCAL=true.
  */
 export const jornadaFiscalAtiva = recursoLigado(process.env.EXPO_PUBLIC_JORNADA_FISCAL);
+
+/**
+ * Comprovantes (menu Mais). Escondido por padrão enquanto o armazenamento não
+ * está ligado no ambiente (fase B): sem ele o back responde 503 e a tela só
+ * diria "indisponível". Ligar com EXPO_PUBLIC_COMPROVANTES=true quando as
+ * variáveis COMPROVANTES_S3_* estiverem no back.
+ */
+export const comprovantesAtivos = recursoLigado(process.env.EXPO_PUBLIC_COMPROVANTES);
