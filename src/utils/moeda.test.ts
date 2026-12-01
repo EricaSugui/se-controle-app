@@ -5,6 +5,9 @@ import {
   converter,
   formatarEmMoeda,
   moedaParaApi,
+  moedaSugeridaPeloPais,
+  nomeDaMoeda,
+  opcoesDeMoeda,
   SEM_MOEDA,
   textoFonteCotacao,
   textoValorDuplo,
@@ -76,5 +79,36 @@ describe('moedaParaApi', () => {
     });
     expect(moedaParaApi(SEM_MOEDA)).toEqual({ moeda_original: null, valor_original: null, conversao: null, conversao_fonte: null });
     expect(moedaParaApi({ ...SEM_MOEDA, moedaOriginal: 'USD' }).moeda_original).toBeNull();
+  });
+});
+
+describe('moeda por casa (P2)', () => {
+  it('as opções de moeda do lançamento: a da casa primeiro (sem moeda original), as outras depois', () => {
+    expect(opcoesDeMoeda('BRL').map((o) => o.codigo)).toEqual([null, 'USD', 'EUR', 'GBP', 'JPY']);
+    expect(opcoesDeMoeda('USD').map((o) => o.codigo)).toEqual([null, 'BRL', 'EUR', 'GBP', 'JPY']);
+    expect(opcoesDeMoeda('USD')[0].simbolo).toBe('US$');
+    expect(opcoesDeMoeda('JPY')[0].simbolo).toBe('¥');
+  });
+
+  it('o país sugere a moeda; várias não sugere nada', () => {
+    expect(moedaSugeridaPeloPais('BR')).toBe('BRL');
+    expect(moedaSugeridaPeloPais('US')).toBe('USD');
+    expect(moedaSugeridaPeloPais('JP')).toBe('JPY');
+    expect(moedaSugeridaPeloPais('ZZ')).toBeNull();
+  });
+
+  it('numa casa em dólar, o real é a outra moeda e a cotação fica por 100', () => {
+    expect(nbsp(textoValorDuplo(18, 'BRL', 100, 'USD'))).toBe('R$ 100,00 · US$ 18,00 (R$ 100 = US$ 18,00)');
+    expect(nbsp(formatarEmMoeda(1500, 'JPY'))).toBe('¥ 1.500');
+  });
+
+  it('casa em iene converte sem centavos', () => {
+    expect(converter(10, 150.37, 'JPY')).toBe(1504);
+    expect(converter(10, 5.543)).toBe(55.43);
+  });
+
+  it('o aviso de falta de cotação fala na moeda da casa', () => {
+    expect(textoFonteCotacao(null, undefined, 'USD')).toBe('Sem cotação para sugerir: digite quanto deu em dólares.');
+    expect(nomeDaMoeda('BRL')).toBe('reais');
   });
 });
