@@ -24,7 +24,7 @@ const nbsp = (t: string) => t.replace(/ /g, ' ');
 
 const base: Comprovante = {
   id: 1, casa_id: 1, enviado_por_id: 2, compra_id: null, nome_original: 'nota-padaria.jpg', tipo_conteudo: 'image/jpeg',
-  tamanho_bytes: 850 * 1024, sha256: 'a'.repeat(64), ativo: true, created_at: '2026-11-25T10:00:00Z', pode_editar: true,
+  tamanho_bytes: 850 * 1024, sha256: 'a'.repeat(64), ativo: true, created_at: '2026-11-25T10:00:00Z', visibilidade: 'privado', privado_de_outro: false, sou_dono: true, pode_editar: true,
 };
 
 describe('comprovantes', () => {
