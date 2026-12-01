@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { BotoesAnexarComprovante } from '@/src/components/domain/BotoesAnexarComprovante';
@@ -28,6 +28,8 @@ export default function ComprovantesScreen() {
   const [lista, setLista] = useState<Comprovante[] | null>(null);
   const [indisponivel, setIndisponivel] = useState(false);
   const [ligando, setLigando] = useState<number | null>(null);
+  const [arquivados, setArquivados] = useState<Comprovante[] | null>(null);
+  const [verArquivados, setVerArquivados] = useState(false);
 
   const carregar = useCallback(
     (casa: number) => {
@@ -64,9 +66,22 @@ export default function ComprovantesScreen() {
     }, [casaId, carregar])
   );
 
+  const carregarArquivados = useCallback((casa: number) => {
+    getComprovantes({ casaId: casa, inativos: true })
+      .then((l) => setArquivados(l.filter((c) => !c.ativo && !c.privado_de_outro)))
+      .catch(() => setArquivados([]));
+  }, []);
+
   const recarregar = useCallback(() => {
-    if (casaId != null) carregar(casaId);
-  }, [casaId, carregar]);
+    if (casaId == null) return;
+    carregar(casaId);
+    if (verArquivados) carregarArquivados(casaId);
+  }, [casaId, carregar, carregarArquivados, verArquivados]);
+
+  // os arquivados só são buscados quando a seção é aberta
+  useEffect(() => {
+    if (casaId != null && verArquivados) carregarArquivados(casaId);
+  }, [casaId, verArquivados, carregarArquivados]);
 
   const { enviando, anexar } = useEnvioComprovante(casaId, null, recarregar);
 
@@ -94,7 +109,7 @@ export default function ComprovantesScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.intro}>
         Guarde a nota (foto ou PDF) e ligue a uma despesa. Por padrão, só quem enviou vê o arquivo; você pode compartilhar com a casa.
-        Os arquivos ficam guardados por até 5 anos depois do fim do ano da despesa e depois são apagados (a despesa continua). Você pode apagar antes, quando quiser.
+        Os arquivos ficam guardados por até 5 anos depois do fim do ano da despesa e depois são apagados (a despesa continua). Você pode arquivar (sai da lista, o arquivo fica guardado) ou apagar para sempre, quando quiser.
       </Text>
 
       {!soEspacoPessoal(casas) && (
@@ -125,6 +140,19 @@ export default function ComprovantesScreen() {
             aoMudar={recarregar}
           />
         ))
+      )}
+
+      <Pressable onPress={() => setVerArquivados((v) => !v)} accessibilityRole="button">
+        <Text style={styles.titulo}>{verArquivados ? '▾' : '▸'} Arquivados{arquivados != null && verArquivados ? ` (${arquivados.length})` : ''}</Text>
+      </Pressable>
+      {verArquivados && (
+        arquivados == null ? (
+          <ActivityIndicator />
+        ) : arquivados.length === 0 ? (
+          <Text style={styles.vazio}>Nenhum comprovante arquivado.</Text>
+        ) : (
+          arquivados.map((c) => <ComprovanteItem key={c.id} comprovante={c} arquivado aoMudar={recarregar} />)
+        )
       )}
 
       {casaId != null && <ExportarComprovantes casaId={casaId} />}
