@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { BotoesAnexarComprovante } from '@/src/components/domain/BotoesAnexarComprovante';
-import { ComprovanteItem } from '@/src/components/domain/ComprovanteItem';
+import { ComprovanteLinha } from '@/src/components/domain/ComprovanteLinha';
 import { EscolherDespesaSheet } from '@/src/components/domain/EscolherDespesaSheet';
 import { ExportarComprovantes } from '@/src/components/domain/ExportarComprovantes';
 import { PreferenciaDeComprovantes } from '@/src/components/domain/PreferenciaDeComprovantes';
@@ -149,7 +149,7 @@ export default function ComprovantesScreen() {
         <Text style={styles.vazio}>Nada esperando. Os comprovantes sem despesa aparecem aqui.</Text>
       ) : (
         lista.map((c) => (
-          <ComprovanteItem
+          <ComprovanteLinha
             key={c.id}
             comprovante={c}
             acaoDeLigacao={{ texto: 'Ligar a uma despesa', aoPressionar: () => setLigando(c.id) }}
@@ -177,7 +177,7 @@ export default function ComprovantesScreen() {
             ) : dasEtiquetas.length === 0 ? (
               <Text style={styles.vazio}>Nenhuma nota com esta etiqueta.</Text>
             ) : (
-              dasEtiquetas.map((c) => <ComprovanteItem key={c.id} comprovante={c} aoMudar={recarregar} />)
+              dasEtiquetas.map((c) => <ComprovanteLinha key={c.id} comprovante={c} aoMudar={recarregar} />)
             )
           )}
         </>
@@ -192,7 +192,7 @@ export default function ComprovantesScreen() {
         ) : arquivados.length === 0 ? (
           <Text style={styles.vazio}>Nenhum comprovante arquivado.</Text>
         ) : (
-          arquivados.map((c) => <ComprovanteItem key={c.id} comprovante={c} arquivado aoMudar={recarregar} />)
+          arquivados.map((c) => <ComprovanteLinha key={c.id} comprovante={c} arquivado aoMudar={recarregar} />)
         )
       )}
 

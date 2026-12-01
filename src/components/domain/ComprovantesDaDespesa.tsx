@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BotoesAnexarComprovante } from '@/src/components/domain/BotoesAnexarComprovante';
-import { ComprovanteItem } from '@/src/components/domain/ComprovanteItem';
+import { ComprovanteLinha } from '@/src/components/domain/ComprovanteLinha';
 import { Sheet } from '@/src/components/ui/Sheet';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
 import { getComprovantes, ligarComprovante } from '@/src/services/api/comprovantes';
@@ -87,7 +87,7 @@ export function ComprovantesDaDespesa({ compraId, casaId }: Props) {
         <Text style={styles.vazio}>Nenhum comprovante nesta despesa.</Text>
       ) : (
         lista.map((c) => (
-          <ComprovanteItem
+          <ComprovanteLinha
             key={c.id}
             comprovante={c}
             acaoDeLigacao={{ texto: 'Tirar da despesa', aoPressionar: () => tirarDaDespesa(c.id) }}
