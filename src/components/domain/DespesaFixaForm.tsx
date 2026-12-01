@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
@@ -15,7 +16,8 @@ import type {
 } from '@/src/types';
 import { ROTULO_PESSOAL, nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
 import { formatDate } from '@/src/utils/formatters';
-import { converter, MOEDAS_ESTRANGEIRAS, simboloDaMoeda, textoFonteCotacao } from '@/src/utils/moeda';
+import { converter, nomeDaMoeda, opcoesDeMoeda, simboloDaMoeda, textoFonteCotacao } from '@/src/utils/moeda';
+import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 
 export type DespesaFixaFormValues = {
@@ -110,7 +112,14 @@ export function DespesaFixaForm({ values, onChange, casas, categorias, cartoesCo
     onChange({ ...values, [key]: value });
   }
 
+  const moedaDaCasa = useMoedaDaCasa(values.casaId);
   const { cotacao } = useCotacaoSugerida(values.casaId, values.moedaOriginal);
+
+// trocou de casa e a moeda do lançamento ficou igual à da casa: volta a ser lançamento na moeda da casa
+  useEffect(() => {
+    if (values.moedaOriginal && values.moedaOriginal === moedaDaCasa) onChange({ ...values, moedaOriginal: null, valorOriginalReferencia: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moedaDaCasa]);
 
   function escolherMoeda(codigo: MoedaEstrangeira | null) {
     if (codigo === values.moedaOriginal) return;
@@ -183,7 +192,7 @@ export function DespesaFixaForm({ values, onChange, casas, categorias, cartoesCo
 
       <Text style={styles.label}>Moeda</Text>
       <View style={styles.opcoesContainer}>
-        {[{ codigo: null as MoedaEstrangeira | null, simbolo: 'R$' }, ...MOEDAS_ESTRANGEIRAS].map((m) => {
+        {opcoesDeMoeda(moedaDaCasa).map((m) => {
           const ativa = values.moedaOriginal === m.codigo;
           return (
             <Pressable key={m.simbolo} style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={() => escolherMoeda(m.codigo)}>
@@ -204,20 +213,20 @@ export function DespesaFixaForm({ values, onChange, casas, categorias, cartoesCo
                 ...values,
                 valorOriginalReferencia: v,
                 // com cotação, o valor em reais acompanha; dá para corrigir abaixo
-                valorReferencia: v != null && cotacao?.cotacao ? converter(v, cotacao.cotacao) : values.valorReferencia,
+                valorReferencia: v != null && cotacao?.cotacao ? converter(v, cotacao.cotacao, moedaDaCasa) : values.valorReferencia,
               })
             }
           />
         </>
       )}
 
-      <Text style={styles.label}>{values.moedaOriginal ? 'Valor de referência em reais' : 'Valor de referência'}</Text>
-      <CurrencyInput value={values.valorReferencia} onChange={(v) => set('valorReferencia', v)} />
+      <Text style={styles.label}>{values.moedaOriginal ? `Valor de referência em ${nomeDaMoeda(moedaDaCasa)}` : 'Valor de referência'}</Text>
+      <CurrencyInput moeda={moedaDaCasa} value={values.valorReferencia} onChange={(v) => set('valorReferencia', v)} />
       {values.moedaOriginal && (
         <Text style={styles.hint}>
-          {cotacao?.cotacao ? `${textoFonteCotacao(cotacao, formatDate)} ` : ''}
+          {cotacao?.cotacao ? `${textoFonteCotacao(cotacao, formatDate, moedaDaCasa)} ` : ''}
           Na projeção de saldo, vale o valor em {simboloDaMoeda(values.moedaOriginal)} pela última cotação confirmada
-          das suas compras nessa moeda; sem ela, vale o valor em reais.
+          das suas compras nessa moeda; sem ela, vale o valor em {nomeDaMoeda(moedaDaCasa)}.
         </Text>
       )}
 

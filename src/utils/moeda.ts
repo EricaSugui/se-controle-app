@@ -103,18 +103,18 @@ export const SEM_MOEDA: CamposMoeda = { moedaOriginal: null, valorOriginal: null
  * o valor em reais, ele segue a sugestão e fica estimado. Valor confirmado
  * não é tocado.
  */
-export function aplicarSugestao<T extends CamposMoeda & { valorParcela: number | null }>(v: T, cotacao: CotacaoSugerida | null): T {
-  return aplicarSugestaoEm(v, 'valorParcela', cotacao);
+export function aplicarSugestao<T extends CamposMoeda & { valorParcela: number | null }>(v: T, cotacao: CotacaoSugerida | null, moedaDaCasa: string = MOEDA_DA_CASA): T {
+  return aplicarSugestaoEm(v, 'valorParcela', cotacao, moedaDaCasa);
 }
 
 /**
  * aplicarSugestao para qualquer campo em reais: valorParcela na compra,
  * valorLiquido na receita (P2b-2).
  */
-export function aplicarSugestaoEm<T extends CamposMoeda>(v: T, campo: keyof T & string, cotacao: CotacaoSugerida | null): T {
+export function aplicarSugestaoEm<T extends CamposMoeda>(v: T, campo: keyof T & string, cotacao: CotacaoSugerida | null, moedaDaCasa: string = MOEDA_DA_CASA): T {
   if (!v.moedaOriginal || v.conversao === 'confirmada') return v;
   if (v.valorOriginal == null || !cotacao?.cotacao || !cotacao.fonte) return { ...v, conversao: 'estimada' };
-  return { ...v, [campo]: converter(v.valorOriginal, cotacao.cotacao), conversao: 'estimada', conversaoFonte: cotacao.fonte };
+  return { ...v, [campo]: converter(v.valorOriginal, cotacao.cotacao, moedaDaCasa), conversao: 'estimada', conversaoFonte: cotacao.fonte };
 }
 
 /** A pessoa digitou o valor em reais: passa a ser confirmado por ela. */
