@@ -16,7 +16,6 @@ import { useAuth } from '@/src/context/AuthContext';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { SeletorPaisDaCasa } from '@/src/components/domain/SeletorPaisDaCasa';
 import type { MembroCasa } from '@/src/types';
-import { jornadaFiscalAtiva } from '@/src/utils/recursos';
 
 const PAPEIS: { valor: 'membro' | 'admin'; label: string }[] = [
   { valor: 'membro', label: 'Membro' },
@@ -107,7 +106,7 @@ export default function CasaDetalhesScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        {jornadaFiscalAtiva && <SeletorPaisDaCasa casaId={casaId} podeEditar={souAdmin} />}
+        <SeletorPaisDaCasa casaId={casaId} podeEditar={souAdmin} />
 
         <Text style={styles.secaoTitulo}>Membros</Text>
 
