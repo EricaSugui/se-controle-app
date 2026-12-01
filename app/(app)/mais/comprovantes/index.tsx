@@ -94,6 +94,7 @@ export default function ComprovantesScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.intro}>
         Guarde a nota (foto ou PDF) e ligue a uma despesa. Por padrão, só quem enviou vê o arquivo; você pode compartilhar com a casa.
+        Os arquivos ficam guardados por até 5 anos depois do fim do ano da despesa e depois são apagados (a despesa continua). Você pode apagar antes, quando quiser.
       </Text>
 
       {!soEspacoPessoal(casas) && (

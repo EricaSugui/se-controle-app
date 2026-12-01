@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { definirVisibilidadeDoComprovante, excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
+import { definirVisibilidadeDoComprovante, descartarComprovante, excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
 import { SugestoesDoComprovanteSheet } from '@/src/components/domain/SugestoesDoComprovanteSheet';
@@ -61,6 +61,26 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
     }
+  }
+
+  function apagarParaSempre() {
+    confirmar(
+      {
+        titulo: 'Apagar para sempre?',
+        mensagem:
+          'O arquivo e os dados lidos da nota serão apagados e não dá para recuperar. A despesa continua. ' +
+          'Se precisar do arquivo, exporte os comprovantes antes (em Mais > Comprovantes).',
+        textoConfirmar: 'Apagar para sempre',
+      },
+      async () => {
+        try {
+          await descartarComprovante(c.id);
+          aoMudar();
+        } catch (e: unknown) {
+          notificar('Erro', (e as Error).message);
+        }
+      }
+    );
   }
 
   function excluir() {
@@ -126,6 +146,11 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
         {c.pode_editar && (
           <Pressable onPress={excluir} accessibilityRole="link">
             <Text style={styles.linkPerigo}>Excluir</Text>
+          </Pressable>
+        )}
+        {c.pode_editar && (
+          <Pressable onPress={apagarParaSempre} accessibilityRole="link">
+            <Text style={styles.linkPerigo}>Apagar para sempre</Text>
           </Pressable>
         )}
       </View>

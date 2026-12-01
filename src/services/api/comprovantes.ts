@@ -40,6 +40,11 @@ export function ligarComprovante(id: number, compraId: number | null): Promise<C
   return api.put<Comprovante>(`/comprovantes/${id}/compra`, { compra_id: compraId });
 }
 
+/** Apaga o arquivo e os dados lidos da nota para sempre (a despesa continua). Não tem volta. */
+export function descartarComprovante(id: number): Promise<void> {
+  return api.delete<void>(`/comprovantes/${id}/definitivo`);
+}
+
 /** Preferência da pessoa nesta casa: a visibilidade dos próximos envios. */
 export function getPreferenciaDeComprovantes(casaId: number): Promise<{ visibilidade_padrao: 'privado' | 'casa' }> {
   return api.get(`/comprovantes/preferencia?casa_id=${casaId}`);
