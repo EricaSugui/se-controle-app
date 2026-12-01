@@ -6,7 +6,7 @@ import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
-import { converter, formatarEmMoeda, simboloDaMoeda } from '@/src/utils/moeda';
+import { converter, formatarEmMoeda, nomeDaMoeda, simboloDaMoeda } from '@/src/utils/moeda';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 import type { DespesaFixa } from '@/src/types';
 import { useMoedas } from '@/src/context/MoedasContext';
@@ -135,14 +135,14 @@ export default function ReajusteDespesaFixaScreen() {
               onChange={(v) => {
                 setValorOriginal(v);
                 // com cotação, o valor em reais acompanha; dá para corrigir abaixo
-                if (v != null && cotacao?.cotacao) setValor(converter(v, cotacao.cotacao));
+                if (v != null && cotacao?.cotacao) setValor(converter(v, cotacao.cotacao, moedaDaCasa(contrato.casa_id)));
               }}
             />
           </>
         )}
 
-        <Text style={styles.label}>{moeda ? 'Novo valor em reais' : 'Novo valor'}</Text>
-        <CurrencyInput value={valor} onChange={setValor} />
+        <Text style={styles.label}>{moeda ? `Novo valor em ${nomeDaMoeda(moedaDaCasa(contrato.casa_id))}` : 'Novo valor'}</Text>
+        <CurrencyInput moeda={moedaDaCasa(contrato.casa_id)} value={valor} onChange={setValor} />
 
         <Text style={styles.label}>Novo valor vigente desde</Text>
         <DatePickerField valor={vigenteDesde} onSelecionar={setVigenteDesde} />
