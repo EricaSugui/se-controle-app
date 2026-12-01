@@ -9,6 +9,7 @@ import { competenciaAtual } from '@/src/utils/competencia';
 import { SeletorPaisDaCasa } from '@/src/components/domain/SeletorPaisDaCasa';
 import type { CasaDashboard } from '@/src/types';
 import { nomeCasa, ordenarCasas } from '@/src/utils/casas';
+import { jornadaFiscalAtiva } from '@/src/utils/recursos';
 
 const FUSOS_BR = [
   { valor: 'America/Sao_Paulo', label: 'São Paulo (Brasília)' },
@@ -153,7 +154,7 @@ export default function PerfilScreen() {
         ))}
       </View>
 
-      <SeletorPaisDaCasa pessoal podeEditar />
+      {jornadaFiscalAtiva && <SeletorPaisDaCasa pessoal podeEditar />}
 
       <Pressable
         style={[styles.botao, !podeSalvar && styles.botaoDesabilitado]}

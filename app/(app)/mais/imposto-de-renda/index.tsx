@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { Redirect, useFocusEffect } from 'expo-router';
 import { MarcacaoFiscal, type MarcacaoAtual } from '@/src/components/domain/MarcacaoFiscal';
 import { PacoteFiscal } from '@/src/components/domain/PacoteFiscal';
 import { Sheet } from '@/src/components/ui/Sheet';
@@ -16,6 +16,7 @@ import { anosParaRevisao, nomeDaNatureza, pendenciasDoItem, ROTULO_PAIS, rotuloD
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import { cores, raio } from '@/src/theme/tokens';
+import { jornadaFiscalAtiva } from '@/src/utils/recursos';
 import type { CasaDashboard, ItemRevisaoFiscal, MembroCasa, NaturezaFiscal, RevisaoFiscal, SituacaoRevisao } from '@/src/types';
 
 // Revisar dedutíveis (P3, C4b): as despesas do ano que a categoria sugere
@@ -34,7 +35,13 @@ const ABAS: { situacao: SituacaoRevisao; rotulo: string; chave: 'pendentes' | 'd
   { situacao: 'nao_dedutiveis', rotulo: 'Não dedutíveis', chave: 'nao_dedutiveis' },
 ];
 
+// Jornada escondida por padrão (01/12/2026): quem chega pelo endereço volta para Mais.
 export default function ImpostoDeRendaScreen() {
+  if (!jornadaFiscalAtiva) return <Redirect href="/(app)/mais" />;
+  return <ImpostoDeRendaConteudo />;
+}
+
+function ImpostoDeRendaConteudo() {
   const { user } = useAuth();
   const { anos, padrao } = anosParaRevisao(hojeISO());
   const [casas, setCasas] = useState<CasaDashboard[]>([]);
