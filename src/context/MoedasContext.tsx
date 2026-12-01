@@ -14,14 +14,30 @@ type MoedasContextValue = {
   moedaDaCasa: (casaId: number | null | undefined) => MoedaDaCasa;
   /** Recarrega depois de criar ou mudar uma casa. */
   recarregar: () => Promise<void>;
+  /**
+   * Moedas das casas da pessoa, sem repetir (a dos reais primeiro). Com mais de
+   * uma, as telas que juntam casas mostram uma moeda de cada vez: nenhuma
+   * soma mistura moedas.
+   */
+  moedasDasCasas: MoedaDaCasa[];
+  /** A moeda que as telas de várias casas estão mostrando (some quando só há uma). */
+  moedaEmFoco: MoedaDaCasa;
+  escolherMoedaEmFoco: (moeda: MoedaDaCasa) => void;
 };
 
-const padrao: MoedasContextValue = { moedaDaCasa: () => MOEDA_DA_CASA, recarregar: async () => {} };
+const padrao: MoedasContextValue = {
+  moedaDaCasa: () => MOEDA_DA_CASA,
+  recarregar: async () => {},
+  moedasDasCasas: [MOEDA_DA_CASA],
+  moedaEmFoco: MOEDA_DA_CASA,
+  escolherMoedaEmFoco: () => {},
+};
 const MoedasContext = createContext<MoedasContextValue>(padrao);
 
 export function MoedasProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [moedas, setMoedas] = useState<Record<number, MoedaDaCasa>>({});
+  const [escolhida, setEscolhida] = useState<MoedaDaCasa | null>(null);
 
   const recarregar = useCallback(async () => {
     if (user == null) {
@@ -40,10 +56,19 @@ export function MoedasProvider({ children }: { children: ReactNode }) {
     recarregar();
   }, [recarregar]);
 
-  const valor = useMemo<MoedasContextValue>(
-    () => ({ moedaDaCasa: (id) => (id != null ? moedas[id] : undefined) ?? MOEDA_DA_CASA, recarregar }),
-    [moedas, recarregar]
-  );
+  const valor = useMemo<MoedasContextValue>(() => {
+    const distintas: MoedaDaCasa[] = Array.from(new Set(Object.values(moedas)));
+    const base: MoedaDaCasa[] = distintas.length > 0 ? distintas : ['BRL'];
+    const moedasDasCasas = base.sort((a, b) => (a === MOEDA_DA_CASA ? -1 : b === MOEDA_DA_CASA ? 1 : a.localeCompare(b)));
+    return {
+      moedaDaCasa: (id) => (id != null ? moedas[id] : undefined) ?? MOEDA_DA_CASA,
+      recarregar,
+      moedasDasCasas,
+      // a escolhida só vale se a pessoa ainda tem casa nessa moeda
+      moedaEmFoco: escolhida && moedasDasCasas.includes(escolhida) ? escolhida : moedasDasCasas[0],
+      escolherMoedaEmFoco: setEscolhida,
+    };
+  }, [moedas, recarregar, escolhida]);
 
   return <MoedasContext.Provider value={valor}>{children}</MoedasContext.Provider>;
 }
@@ -61,4 +86,16 @@ export function useMoedaDaCasa(casaId: number | null | undefined): MoedaDaCasa {
 export function useFormatadorDaCasa(casaId: number | null | undefined): (valor: number) => string {
   const moeda = useMoedaDaCasa(casaId);
   return useCallback((valor: number) => formatCurrency(valor, moeda), [moeda]);
+}
+
+/**
+ * Para telas que juntam várias casas: só as casas na moeda em foco entram, e os
+ * valores saem nela. `daCasa` diz de que casa é cada item (null/undefined =
+ * sem casa, que vale reais).
+ */
+export function useMoedaEmFoco() {
+  const { moedaDaCasa, moedaEmFoco, moedasDasCasas, escolherMoedaEmFoco } = useMoedas();
+  const noFoco = useCallback(<T,>(itens: T[], daCasa: (item: T) => number | null | undefined) => itens.filter((i) => moedaDaCasa(daCasa(i)) === moedaEmFoco), [moedaDaCasa, moedaEmFoco]);
+  const formatar = useCallback((valor: number) => formatCurrency(valor, moedaEmFoco), [moedaEmFoco]);
+  return { moedaEmFoco, moedasDasCasas, escolherMoedaEmFoco, noFoco, formatar, temVariasMoedas: moedasDasCasas.length > 1 };
 }
