@@ -21,13 +21,14 @@ export function ExportarComprovantes({ casaId }: { casaId: number }) {
   const [de, setDe] = useState(atalhos[2].de); // este ano
   const [ate, setAte] = useState(atalhos[2].ate);
   const [baixando, setBaixando] = useState(false);
+  const [incluirArquivados, setIncluirArquivados] = useState(false);
   const erro = erroDoPeriodo(de, ate);
 
   async function baixar() {
     if (erro) return;
     setBaixando(true);
     try {
-      const arquivo = await baixarPacoteDeComprovantes(casaId, de, ate);
+      const arquivo = await baixarPacoteDeComprovantes(casaId, de, ate, incluirArquivados);
       await salvarArquivoRelatorio(arquivo, 'zip', 'application/zip', 'comprovantes');
     } catch (e: unknown) {
       // período sem comprovantes (404) ou grande demais (413) chegam aqui com a mensagem do servidor
@@ -68,6 +69,11 @@ export function ExportarComprovantes({ casaId }: { casaId: number }) {
       </View>
       {erro && <Text style={styles.erro}>{erro}</Text>}
 
+      <Pressable style={styles.opcao} onPress={() => setIncluirArquivados((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: incluirArquivados }}>
+        <Text style={styles.opcaoCaixa}>{incluirArquivados ? '☑' : '☐'}</Text>
+        <Text style={styles.opcaoTexto}>Incluir arquivados (a planilha marca quais são)</Text>
+      </Pressable>
+
       <Pressable style={[styles.botao, (baixando || !!erro) && styles.desabilitado]} onPress={baixar} disabled={baixando || !!erro}>
         {baixando ? <ActivityIndicator color={cores.textoInverso} /> : <Text style={styles.botaoTexto}>Baixar pacote (ZIP)</Text>}
       </Pressable>
@@ -89,6 +95,9 @@ const styles = StyleSheet.create({
   data:           { flex: 1, gap: 4 },
   label:          { fontSize: 13, color: cores.textoMedio },
   erro:           { fontSize: 13, color: cores.negativo },
+  opcao:          { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  opcaoCaixa:     { fontSize: 18, color: cores.primaria },
+  opcaoTexto:     { fontSize: 13, color: cores.textoMedio, flex: 1 },
   botao:          { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center' },
   desabilitado:   { opacity: 0.5 },
   botaoTexto:     { color: cores.textoInverso, fontWeight: '600', fontSize: 15 },

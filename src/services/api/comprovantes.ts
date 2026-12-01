@@ -75,6 +75,6 @@ export function getSugestoesDoComprovante(id: number): Promise<SugestoesDoCompro
 }
 
 /** Pacote para o contador: ZIP com os arquivos originais e um índice em CSV (C3). */
-export function baixarPacoteDeComprovantes(casaId: number, de: string, ate: string): Promise<{ data: ArrayBuffer; filename: string | null }> {
-  return api.getBinary(caminhoDaExportacao(casaId, de, ate));
+export function baixarPacoteDeComprovantes(casaId: number, de: string, ate: string, incluirArquivados = false): Promise<{ data: ArrayBuffer; filename: string | null }> {
+  return api.getBinary(caminhoDaExportacao(casaId, de, ate, incluirArquivados));
 }
