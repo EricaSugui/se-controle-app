@@ -805,6 +805,8 @@ export type Comprovante = ComprovanteSugestao & {
   sha256: string;
   ativo: boolean;
   created_at: string;
+  /** Palavras livres para separar as notas (ex.: Dedutível, Médico); até 5. */
+  etiquetas?: string[];
   /** privado = só quem enviou vê o arquivo e os dados; casa = todos os membros. */
   visibilidade: 'privado' | 'casa';
   /** Privado de outra pessoa: só vem que existe (sem arquivo nem dados). */

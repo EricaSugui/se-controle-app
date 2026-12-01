@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { definirVisibilidadeDoComprovante, desarquivarComprovante, descartarComprovante, excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { EtiquetasDoComprovante } from '@/src/components/domain/EtiquetasDoComprovante';
 import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
 import { SugestoesDoComprovanteSheet } from '@/src/components/domain/SugestoesDoComprovanteSheet';
 import { detalheDoComprovante, ehPdf, linhasDaSugestao, temDadosDaNota, tituloDoComprovante } from '@/src/utils/comprovantes';
@@ -135,6 +136,8 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
           {l.valor}
         </Text>
       ))}
+
+      <EtiquetasDoComprovante comprovante={c} aoMudar={aoMudar} />
 
       <View style={styles.acoes}>
         <Pressable onPress={ver} disabled={abrindo} accessibilityRole="link">

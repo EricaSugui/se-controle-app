@@ -9,7 +9,7 @@ import { PreferenciaDeComprovantes } from '@/src/components/domain/PreferenciaDe
 import { EmptyState } from '@/src/components/ui/EmptyState';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
 import { getDashboard } from '@/src/services/api/dashboard';
-import { getComprovantes, ligarComprovante } from '@/src/services/api/comprovantes';
+import { getComprovantes, getEtiquetasUsadas, ligarComprovante } from '@/src/services/api/comprovantes';
 import { casaInicial, nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
@@ -30,6 +30,10 @@ export default function ComprovantesScreen() {
   const [ligando, setLigando] = useState<number | null>(null);
   const [arquivados, setArquivados] = useState<Comprovante[] | null>(null);
   const [verArquivados, setVerArquivados] = useState(false);
+  // por etiqueta: todas as notas da etiqueta escolhida, ligadas a uma despesa ou não
+  const [etiquetasUsadas, setEtiquetasUsadas] = useState<{ etiqueta: string; total: number }[]>([]);
+  const [etiquetaEscolhida, setEtiquetaEscolhida] = useState<string | null>(null);
+  const [dasEtiquetas, setDasEtiquetas] = useState<Comprovante[] | null>(null);
 
   const carregar = useCallback(
     (casa: number) => {
@@ -72,11 +76,23 @@ export default function ComprovantesScreen() {
       .catch(() => setArquivados([]));
   }, []);
 
+  const carregarEtiquetas = useCallback((casa: number, escolhida: string | null) => {
+    getEtiquetasUsadas().then(setEtiquetasUsadas).catch(() => setEtiquetasUsadas([]));
+    if (escolhida) getComprovantes({ casaId: casa, etiqueta: escolhida }).then(setDasEtiquetas).catch(() => setDasEtiquetas([]));
+  }, []);
+
   const recarregar = useCallback(() => {
     if (casaId == null) return;
     carregar(casaId);
     if (verArquivados) carregarArquivados(casaId);
-  }, [casaId, carregar, carregarArquivados, verArquivados]);
+    carregarEtiquetas(casaId, etiquetaEscolhida);
+  }, [casaId, carregar, carregarArquivados, verArquivados, carregarEtiquetas, etiquetaEscolhida]);
+
+  useEffect(() => {
+    if (casaId == null) return;
+    setDasEtiquetas(null);
+    carregarEtiquetas(casaId, etiquetaEscolhida);
+  }, [casaId, etiquetaEscolhida, carregarEtiquetas]);
 
   // os arquivados só são buscados quando a seção é aberta
   useEffect(() => {
@@ -140,6 +156,31 @@ export default function ComprovantesScreen() {
             aoMudar={recarregar}
           />
         ))
+      )}
+
+      {etiquetasUsadas.length > 0 && (
+        <>
+          <Text style={styles.titulo}>Por etiqueta</Text>
+          <View style={styles.chips}>
+            {etiquetasUsadas.map((u) => {
+              const ativa = etiquetaEscolhida === u.etiqueta;
+              return (
+                <Pressable key={u.etiqueta} style={[styles.chip, ativa && styles.chipAtivo]} onPress={() => setEtiquetaEscolhida(ativa ? null : u.etiqueta)}>
+                  <Text style={[styles.chipTexto, ativa && styles.chipTextoAtivo]}>{`${u.etiqueta} (${u.total})`}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {etiquetaEscolhida && (
+            dasEtiquetas == null ? (
+              <ActivityIndicator />
+            ) : dasEtiquetas.length === 0 ? (
+              <Text style={styles.vazio}>Nenhuma nota com esta etiqueta.</Text>
+            ) : (
+              dasEtiquetas.map((c) => <ComprovanteItem key={c.id} comprovante={c} aoMudar={recarregar} />)
+            )
+          )}
+        </>
       )}
 
       <Pressable onPress={() => setVerArquivados((v) => !v)} accessibilityRole="button">

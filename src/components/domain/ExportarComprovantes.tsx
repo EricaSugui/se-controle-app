@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
-import { baixarPacoteDeComprovantes } from '@/src/services/api/comprovantes';
+import { baixarPacoteDeComprovantes, getEtiquetasUsadas } from '@/src/services/api/comprovantes';
 import { salvarArquivoRelatorio } from '@/src/utils/arquivoRelatorio';
 import { notificar } from '@/src/utils/confirmar';
 import { erroDoPeriodo, periodosRapidos } from '@/src/utils/comprovantes';
@@ -22,13 +22,20 @@ export function ExportarComprovantes({ casaId }: { casaId: number }) {
   const [ate, setAte] = useState(atalhos[2].ate);
   const [baixando, setBaixando] = useState(false);
   const [incluirArquivados, setIncluirArquivados] = useState(false);
+  const [usadas, setUsadas] = useState<{ etiqueta: string; total: number }[]>([]);
+  const [escolhidas, setEscolhidas] = useState<string[]>([]);
+  const [organizarEmPastas, setOrganizarEmPastas] = useState(true);
+
+  useEffect(() => {
+    getEtiquetasUsadas().then(setUsadas).catch(() => setUsadas([]));
+  }, []);
   const erro = erroDoPeriodo(de, ate);
 
   async function baixar() {
     if (erro) return;
     setBaixando(true);
     try {
-      const arquivo = await baixarPacoteDeComprovantes(casaId, de, ate, incluirArquivados);
+      const arquivo = await baixarPacoteDeComprovantes(casaId, de, ate, { incluirArquivados, etiquetas: escolhidas, pastas: organizarEmPastas });
       await salvarArquivoRelatorio(arquivo, 'zip', 'application/zip', 'comprovantes');
     } catch (e: unknown) {
       // período sem comprovantes (404) ou grande demais (413) chegam aqui com a mensagem do servidor
@@ -68,6 +75,26 @@ export function ExportarComprovantes({ casaId }: { casaId: number }) {
         </View>
       </View>
       {erro && <Text style={styles.erro}>{erro}</Text>}
+
+      {usadas.length > 0 && (
+        <>
+          <Text style={styles.label}>Só as etiquetas (deixe vazio para levar tudo)</Text>
+          <View style={styles.atalhos}>
+            {usadas.map((u) => {
+              const ativa = escolhidas.includes(u.etiqueta);
+              return (
+                <Pressable key={u.etiqueta} style={[styles.chip, ativa && styles.chipAtivo]} onPress={() => setEscolhidas((e) => (ativa ? e.filter((x) => x !== u.etiqueta) : [...e, u.etiqueta]))}>
+                  <Text style={[styles.chipTexto, ativa && styles.chipTextoAtivo]}>{`${u.etiqueta} (${u.total})`}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable style={styles.opcao} onPress={() => setOrganizarEmPastas((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: organizarEmPastas }}>
+            <Text style={styles.opcaoCaixa}>{organizarEmPastas ? '☑' : '☐'}</Text>
+            <Text style={styles.opcaoTexto}>Organizar em pastas por etiqueta (nota com duas etiquetas vai nas duas pastas; sem etiqueta, em "Sem etiqueta")</Text>
+          </Pressable>
+        </>
+      )}
 
       <Pressable style={styles.opcao} onPress={() => setIncluirArquivados((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: incluirArquivados }}>
         <Text style={styles.opcaoCaixa}>{incluirArquivados ? '☑' : '☐'}</Text>

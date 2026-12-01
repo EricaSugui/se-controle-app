@@ -5,13 +5,14 @@ import type { Comprovante, ComprovanteEnviado, ComprovanteSugestao, SugestoesDoC
 // Comprovantes (P3, C1). O arquivo vai em base64 e é guardado no S3 pelo
 // back; para ver, o back devolve um link temporário (5 minutos).
 
-export type FiltroComprovantes = { casaId: number; compraId?: number; caixa?: boolean; inativos?: boolean };
+export type FiltroComprovantes = { casaId: number; compraId?: number; caixa?: boolean; inativos?: boolean; etiqueta?: string };
 
 export function getComprovantes(f: FiltroComprovantes): Promise<Comprovante[]> {
   const params = new URLSearchParams({ casa_id: String(f.casaId) });
   if (f.compraId !== undefined) params.set('compra_id', String(f.compraId));
   if (f.caixa) params.set('caixa', 'true');
   if (f.inativos) params.set('inativos', 'true');
+  if (f.etiqueta) params.set('etiqueta', f.etiqueta);
   return api.get<Comprovante[]>(`/comprovantes?${params}`);
 }
 
@@ -59,6 +60,16 @@ export function definirPreferenciaDeComprovantes(casaId: number, visibilidade: '
   return api.put(`/comprovantes/preferencia?casa_id=${casaId}`, { visibilidade_padrao: visibilidade });
 }
 
+/** As etiquetas que a pessoa já usou (só as dela), da mais usada para a menos. */
+export function getEtiquetasUsadas(): Promise<{ etiqueta: string; total: number }[]> {
+  return api.get('/comprovantes/etiquetas');
+}
+
+/** Define as etiquetas do comprovante (a lista inteira; só quem enviou). */
+export function definirEtiquetasDoComprovante(id: number, etiquetas: string[]): Promise<Comprovante> {
+  return api.put<Comprovante>(`/comprovantes/${id}/etiquetas`, { etiquetas });
+}
+
 /** Compartilhar com a casa ou voltar para privado (só quem enviou). */
 export function definirVisibilidadeDoComprovante(id: number, visibilidade: 'privado' | 'casa'): Promise<Comprovante> {
   return api.put<Comprovante>(`/comprovantes/${id}/visibilidade`, { visibilidade });
@@ -75,6 +86,11 @@ export function getSugestoesDoComprovante(id: number): Promise<SugestoesDoCompro
 }
 
 /** Pacote para o contador: ZIP com os arquivos originais e um índice em CSV (C3). */
-export function baixarPacoteDeComprovantes(casaId: number, de: string, ate: string, incluirArquivados = false): Promise<{ data: ArrayBuffer; filename: string | null }> {
-  return api.getBinary(caminhoDaExportacao(casaId, de, ate, incluirArquivados));
+export function baixarPacoteDeComprovantes(
+  casaId: number,
+  de: string,
+  ate: string,
+  opcoes: { incluirArquivados?: boolean; etiquetas?: string[]; pastas?: boolean } = {}
+): Promise<{ data: ArrayBuffer; filename: string | null }> {
+  return api.getBinary(caminhoDaExportacao(casaId, de, ate, opcoes.incluirArquivados ?? false, opcoes.etiquetas ?? [], opcoes.pastas ?? false));
 }
