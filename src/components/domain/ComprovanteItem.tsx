@@ -56,6 +56,12 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
     }
   }
 
+  function conferirNoPortal() {
+    if (!c.url_consulta) return;
+    if (Platform.OS === 'web') (globalThis as any).window?.open(c.url_consulta, '_blank', 'noopener,noreferrer');
+    else Linking.openURL(c.url_consulta).catch(() => notificar('Erro', 'Não foi possível abrir o portal.'));
+  }
+
   async function mudarVisibilidade() {
     try {
       await definirVisibilidadeDoComprovante(c.id, c.visibilidade === 'casa' ? 'privado' : 'casa');
@@ -134,6 +140,11 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
         <Pressable onPress={ver} disabled={abrindo} accessibilityRole="link">
           {abrindo ? <ActivityIndicator size="small" /> : <Text style={styles.link}>Ver</Text>}
         </Pressable>
+        {c.url_consulta && (
+          <Pressable onPress={conferirNoPortal} accessibilityRole="link">
+            <Text style={styles.link}>Conferir no portal</Text>
+          </Pressable>
+        )}
         {arquivado && c.pode_editar && (
           <Pressable onPress={desarquivar} accessibilityRole="link">
             <Text style={styles.link}>Desarquivar</Text>

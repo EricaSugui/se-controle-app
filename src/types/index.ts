@@ -789,6 +789,9 @@ export type ComprovanteSugestao = {
   estabelecimento?: string | null;
   documento_emitente?: string | null; // CPF (11) ou CNPJ (14), só dígitos
   observacao?: string | null;
+  // NFC-e lida do QR code (fase 3): chave de acesso (44 dígitos) e link de consulta do portal da Fazenda
+  chave_acesso?: string | null;
+  url_consulta?: string | null;
 };
 
 export type Comprovante = ComprovanteSugestao & {

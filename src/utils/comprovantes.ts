@@ -5,6 +5,7 @@ import type { Comprovante, ComprovanteSugestao, DespesaCandidataDaNota, MoedaEst
 import { formatDate } from './formatters';
 import { MESES_COMPETENCIA } from './competencia';
 import { formatarEmMoeda, type CamposMoeda } from './moeda';
+import { formatarChave } from './nfce';
 
 /** Foto ou PDF; o back confere o tipo pelos bytes e recusa o resto. */
 export const ACEITAR_COMPROVANTE = 'image/*,application/pdf,.heic,.heif';
@@ -54,6 +55,7 @@ export function linhasDaSugestao(c: Comprovante): { rotulo: string; valor: strin
     c.data_documento ? { rotulo: 'Data da nota', valor: formatDate(c.data_documento) } : null,
     c.valor != null ? { rotulo: 'Valor da nota', valor: formatarEmMoeda(Number(c.valor), c.moeda ?? 'BRL') } : null,
     c.observacao ? { rotulo: 'Observação', valor: c.observacao } : null,
+    c.chave_acesso ? { rotulo: 'Chave da NFC-e', valor: formatarChave(c.chave_acesso) } : null,
   ].filter((l): l is { rotulo: string; valor: string } => l !== null);
 }
 
@@ -120,7 +122,8 @@ export function erroDoDocumento(documento: string): string | null {
 }
 
 /** Corpo do PUT: tudo explícito, vazio vira null (limpa). Moeda só vale com valor. */
-export function dadosParaApi(d: DadosDaNota): Required<ComprovanteSugestao> {
+// chave_acesso e url_consulta ficam de fora de propósito: omitido mantém, e o formulário não os edita
+export function dadosParaApi(d: DadosDaNota): Required<Omit<ComprovanteSugestao, 'chave_acesso' | 'url_consulta'>> {
   const digitos = soDigitos(d.documento);
   return {
     estabelecimento: d.estabelecimento.trim() || null,
