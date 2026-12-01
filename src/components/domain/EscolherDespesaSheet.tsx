@@ -7,6 +7,7 @@ import { deslocarCompetencia } from '@/src/utils/comprovantes';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { cores, raio } from '@/src/theme/tokens';
 import type { Compra } from '@/src/types';
+import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 
 type Props = {
   visivel: boolean;
@@ -17,6 +18,7 @@ type Props = {
 
 /** Escolher uma despesa da casa, mês a mês (para ligar um comprovante). */
 export function EscolherDespesaSheet({ visivel, casaId, onEscolher, onFechar }: Props) {
+  const moeda = useMoedaDaCasa(casaId);
   const [competencia, setCompetencia] = useState(competenciaAtual());
   const [compras, setCompras] = useState<Compra[] | null>(null);
 
@@ -57,7 +59,7 @@ export function EscolherDespesaSheet({ visivel, casaId, onEscolher, onFechar }: 
                 <Text style={styles.titulo} numberOfLines={1}>{item.descricao || item.categoria_nome || 'Sem descrição'}</Text>
                 <Text style={styles.detalhe}>{formatDate(item.data)}{item.categoria_nome ? ` · ${item.categoria_nome}` : ''}</Text>
               </View>
-              <Text style={styles.valor}>{formatCurrency(item.valor_parcela * item.total_parcelas)}</Text>
+              <Text style={styles.valor}>{formatCurrency(item.valor_parcela * item.total_parcelas, moeda)}</Text>
             </Pressable>
           )}
         />
