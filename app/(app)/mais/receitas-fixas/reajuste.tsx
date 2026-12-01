@@ -6,9 +6,10 @@ import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
-import { converter, formatarEmMoeda, simboloDaMoeda } from '@/src/utils/moeda';
+import { converter, formatarEmMoeda, nomeDaMoeda, simboloDaMoeda } from '@/src/utils/moeda';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 import type { ReceitaFixa } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 function hojeISO(): string {
   const d = new Date();
@@ -18,6 +19,7 @@ function hojeISO(): string {
 }
 
 export default function ReajusteReceitaFixaScreen() {
+  const { moedaDaCasa } = useMoedas();
   const params = useLocalSearchParams<{ id: string }>();
   const id = Number(params.id);
   const navigation = useNavigation();
@@ -110,7 +112,7 @@ export default function ReajusteReceitaFixaScreen() {
         <View style={styles.resumo}>
           <Text style={styles.resumoTitulo}>{contrato.descricao}</Text>
           <Text style={styles.resumoLinha}>
-            Valor atual: {contrato.valor_esperado != null ? formatCurrency(contrato.valor_esperado) : 'variável'}
+            Valor atual: {contrato.valor_esperado != null ? formatCurrency(contrato.valor_esperado, moedaDaCasa(contrato.casa_id)) : 'variável'}
             {moeda && contrato.valor_original_esperado != null
               ? ` (${formatarEmMoeda(Number(contrato.valor_original_esperado), moeda)})`
               : ''}
@@ -133,14 +135,14 @@ export default function ReajusteReceitaFixaScreen() {
               onChange={(v) => {
                 setValorOriginal(v);
                 // com cotação, o valor em reais acompanha; dá para corrigir abaixo
-                if (v != null && cotacao?.cotacao) setValor(converter(v, cotacao.cotacao));
+                if (v != null && cotacao?.cotacao) setValor(converter(v, cotacao.cotacao, moedaDaCasa(contrato.casa_id)));
               }}
             />
           </>
         )}
 
-        <Text style={styles.label}>{moeda ? 'Novo valor esperado em reais' : 'Novo valor esperado'}</Text>
-        <CurrencyInput value={valor} onChange={setValor} />
+        <Text style={styles.label}>{moeda ? `Novo valor esperado em ${nomeDaMoeda(moedaDaCasa(contrato.casa_id))}` : 'Novo valor esperado'}</Text>
+        <CurrencyInput moeda={moedaDaCasa(contrato.casa_id)} value={valor} onChange={setValor} />
 
         <Text style={styles.label}>Novo valor vigente desde</Text>
         <DatePickerField valor={vigenteDesde} onSelecionar={setVigenteDesde} />

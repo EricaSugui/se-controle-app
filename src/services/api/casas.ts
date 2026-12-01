@@ -1,8 +1,8 @@
 import { api } from './client';
-import type { Casa, EixoAcerto, MembroCasa } from '../../types';
+import type { Casa, EixoAcerto, MembroCasa, MoedaEstrangeira, PaisFiscal } from '../../types';
 
-export function createCasa(nome: string): Promise<Casa> {
-  return api.post<Casa>('/casas', { nome });
+export function createCasa(nome: string, opcoes: { moeda?: MoedaEstrangeira; pais?: PaisFiscal } = {}): Promise<Casa> {
+  return api.post<Casa>('/casas', { nome, ...opcoes });
 }
 
 export function getCasas(): Promise<Casa[]> {
@@ -36,4 +36,9 @@ export function removerMembro(casaId: number, pessoaId: number): Promise<void> {
 export function convidarMembro(casaId: number, email: string, papel: 'membro' | 'admin'): Promise<{ interno?: boolean }> {
   const expires_at = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
   return api.post<{ interno?: boolean }>('/convites', { email, casa_id: casaId, papel, expires_at });
+}
+
+/** Moeda da casa (só admin; só antes do primeiro lançamento). */
+export function definirMoedaDaCasa(casaId: number, moeda: MoedaEstrangeira): Promise<{ id: number; moeda: MoedaEstrangeira }> {
+  return api.patch<{ id: number; moeda: MoedaEstrangeira }>(`/casas/${casaId}/moeda`, { moeda });
 }

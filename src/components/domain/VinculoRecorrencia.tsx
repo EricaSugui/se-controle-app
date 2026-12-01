@@ -24,6 +24,7 @@ import {
   type TipoVinculo,
 } from '@/src/utils/vinculoRecorrencia';
 import { cores, raio } from '@/src/theme/tokens';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 // Controle opcional "É pagamento de uma conta recorrente?" (e o espelho para
 // receitas) do formulário único de lançamento. Desligado, o formulário fica
@@ -86,6 +87,7 @@ type Props = {
 export function VinculoRecorrencia({
   tipo, casaId, pessoaId, descricao, valor, origemId = null, selecionada, onChange, preSelecao = null, casas = [],
 }: Props) {
+  const { moedaDaCasa } = useMoedas();
   const textos = TEXTOS[tipo];
   const [ativo, setAtivo] = useState(preSelecao != null);
   const [competencia, setCompetencia] = useState(preSelecao?.competencia ?? competenciaAtual());
@@ -177,7 +179,7 @@ export function VinculoRecorrencia({
         {
           titulo: realizada ? textos.jaRealizadaTitulo : textos.justificadaTitulo,
           mensagem: (realizada ? textos.jaRealizadaMsg : textos.justificadaMsg)(o.descricao, o.competencia)
-            + (realizada && textoRealizado(tipo, o) ? `\n\n${textoRealizado(tipo, o)}.` : ''),
+            + (realizada && textoRealizado(tipo, o, moedaDaCasa(o.casaId)) ? `\n\n${textoRealizado(tipo, o, moedaDaCasa(o.casaId))}.` : ''),
           textoConfirmar: textos.confirmar,
           destrutivo: false,
         },
@@ -191,7 +193,7 @@ export function VinculoRecorrencia({
 
   function detalhe(o: OcorrenciaRecorrente, mostraOutroMes = true): string {
     const valorTexto = o.valorEsperado != null
-      ? `${o.valorFixo ? 'Valor fixo' : 'Valor variável, cerca de'} ${formatCurrency(o.valorEsperado)}`
+      ? `${o.valorFixo ? 'Valor fixo' : 'Valor variável, cerca de'} ${formatCurrency(o.valorEsperado, moedaDaCasa(o.casaId))}`
       : 'Valor variável';
     const data = `${tipo === 'despesa' ? 'vence' : 'previsto'} ${formatDate(o.dataEsperada)}`;
     const escopo = escopoDe(o);
@@ -236,8 +238,8 @@ export function VinculoRecorrencia({
               {badge(selecionada)}
             </View>
             <Text style={styles.itemDetalhe}>Referente a {selecionada.competencia} · {detalhe(selecionada, false)}</Text>
-            {textoRealizado(tipo, selecionada) && (
-              <Text style={styles.realizado}>{textoRealizado(tipo, selecionada)}</Text>
+            {textoRealizado(tipo, selecionada, moedaDaCasa(selecionada.casaId)) && (
+              <Text style={styles.realizado}>{textoRealizado(tipo, selecionada, moedaDaCasa(selecionada.casaId))}</Text>
             )}
             <Pressable onPress={() => setListaAberta(true)} hitSlop={8}>
               <Text style={styles.trocar}>Trocar</Text>
@@ -257,7 +259,7 @@ export function VinculoRecorrencia({
       )}
       {ativo && diferencaDoEsperado && (
         <Text style={styles.ajuda}>
-          Valor esperado: {formatCurrency(selecionada!.valorEsperado!)}. Vale o valor informado no lançamento.
+          Valor esperado: {formatCurrency(selecionada!.valorEsperado!, moedaDaCasa(selecionada!.casaId))}. Vale o valor informado no lançamento.
         </Text>
       )}
 
@@ -303,7 +305,7 @@ export function VinculoRecorrencia({
                   {badge(o)}
                 </View>
                 <Text style={styles.itemDetalhe}>{detalhe(o)}</Text>
-                {textoRealizado(tipo, o) && <Text style={styles.realizado}>{textoRealizado(tipo, o)}</Text>}
+                {textoRealizado(tipo, o, moedaDaCasa(o.casaId)) && <Text style={styles.realizado}>{textoRealizado(tipo, o, moedaDaCasa(o.casaId))}</Text>}
                 {sugestao && !ativa && <Text style={styles.sugestao}>Sugestão: {sugestao.toLowerCase()}</Text>}
               </Pressable>
             );

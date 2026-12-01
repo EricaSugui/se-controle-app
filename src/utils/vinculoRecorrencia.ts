@@ -220,10 +220,10 @@ export function rotuloSituacao(tipo: TipoVinculo, situacao: SituacaoOcorrencia):
 // "Pagamento registrado em 10/11 · R$ 129,90" (Fase 1, item D). Com mais de
 // um lançamento: "2 pagamentos registrados · R$ 229,90". Receita sem data:
 // "Recebimento registrado · R$ 4.800,00". null quando não há nada lançado.
-export function textoRealizado(tipo: TipoVinculo, o: OcorrenciaRecorrente): string | null {
+export function textoRealizado(tipo: TipoVinculo, o: OcorrenciaRecorrente, moeda: string = 'BRL'): string | null {
   if (o.situacao !== 'realizada' || o.lancamentos === 0) return null;
   const nome = tipo === 'despesa' ? 'pagamento' : 'recebimento';
-  const valor = o.valorRealizado != null ? ` · ${formatCurrency(o.valorRealizado)}` : '';
+  const valor = o.valorRealizado != null ? ` · ${formatCurrency(o.valorRealizado, moeda)}` : '';
   if (o.lancamentos > 1) return `${o.lancamentos} ${nome}s registrados${valor}`;
   const Nome = nome[0].toUpperCase() + nome.slice(1);
   const data = o.realizadoEm ? ` em ${diaMes(o.realizadoEm)}` : '';

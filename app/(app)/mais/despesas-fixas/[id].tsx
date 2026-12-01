@@ -26,8 +26,10 @@ import { confirmar, notificar } from '@/src/utils/confirmar';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, DespesaFixa, DespesaFixaExcecao, MembroCasa } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 export default function DespesaFixaDetalheScreen() {
+  const { moedaDaCasa } = useMoedas();
   const params = useLocalSearchParams<{ id: string; descricao?: string }>();
   const id = Number(params.id);
   const navigation = useNavigation();
@@ -221,7 +223,7 @@ export default function DespesaFixaDetalheScreen() {
             </Text>
             <Text style={styles.resumoLinha}>
               {despesa.tipo_valor === 'variavel_estimado' ? '~' : ''}
-              {formatCurrency(despesa.valor_referencia)}
+              {formatCurrency(despesa.valor_referencia, moedaDaCasa(despesa.casa_id))}
               {despesa.moeda_original && despesa.valor_original_referencia != null
                 ? ` (${formatarEmMoeda(Number(despesa.valor_original_referencia), despesa.moeda_original)})`
                 : ''} ·{' '}
@@ -243,7 +245,7 @@ export default function DespesaFixaDetalheScreen() {
           <View key={compra.id} style={styles.pagamento}>
             <View style={styles.pagamentoInfo}>
               <Text style={styles.pagamentoValor}>
-                {formatCurrency(compra.valor_parcela * compra.total_parcelas)}
+                {formatCurrency(compra.valor_parcela * compra.total_parcelas, moedaDaCasa(despesa.casa_id))}
               </Text>
               <Text style={styles.pagamentoDetalhe}>
                 {[
@@ -271,10 +273,10 @@ export default function DespesaFixaDetalheScreen() {
               </Text>
               <Text style={styles.pagamentoDetalhe}>
                 {excecao.valor_ocorrido != null
-                  ? `Valor ocorrido: ${formatCurrency(excecao.valor_ocorrido)}`
+                  ? `Valor ocorrido: ${formatCurrency(excecao.valor_ocorrido, moedaDaCasa(despesa.casa_id))}`
                   : 'Sem valor ocorrido'}
                 {excecao.valor_esperado_original != null
-                  ? ` · Esperado: ${formatCurrency(excecao.valor_esperado_original)}`
+                  ? ` · Esperado: ${formatCurrency(excecao.valor_esperado_original, moedaDaCasa(despesa.casa_id))}`
                   : ''}
               </Text>
             </View>

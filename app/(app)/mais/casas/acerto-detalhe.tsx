@@ -6,6 +6,7 @@ import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { notificar } from '@/src/utils/confirmar';
 import { salvarArquivoRelatorio } from '@/src/utils/arquivoRelatorio';
 import type { AcertoRelatorio } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 function rotuloEvento(tipo: AcertoRelatorio['eventos'][number]['tipo']): string {
   const rotulos = {
@@ -20,6 +21,7 @@ function rotuloEvento(tipo: AcertoRelatorio['eventos'][number]['tipo']): string 
 }
 
 export default function AcertoDetalheScreen() {
+  const { moedaDaCasa } = useMoedas();
   const { id, acertoId, nome } = useLocalSearchParams<{ id: string; acertoId: string; nome?: string }>();
   const navigation = useNavigation();
   const [acerto, setAcerto] = useState<AcertoRelatorio | null>(null);
@@ -92,8 +94,8 @@ export default function AcertoDetalheScreen() {
       <Text style={styles.section}>Resumo por pessoa</Text>
       {acerto.participantes.map((p) => (
         <View key={p.pessoa_id} style={styles.card}>
-          <View style={styles.row}><Text style={styles.name}>{p.nome}</Text><Text style={styles.balance}>{formatCurrency(p.saldo)}</Text></View>
-          <Text style={styles.detail}>Devido {formatCurrency(p.devido)} · Desembolsado {formatCurrency(p.desembolsado)}</Text>
+          <View style={styles.row}><Text style={styles.name}>{p.nome}</Text><Text style={styles.balance}>{formatCurrency(p.saldo, moedaDaCasa(Number(id)))}</Text></View>
+          <Text style={styles.detail}>Devido {formatCurrency(p.devido, moedaDaCasa(Number(id)))} · Desembolsado {formatCurrency(p.desembolsado, moedaDaCasa(Number(id)))}</Text>
         </View>
       ))}
 
@@ -104,7 +106,7 @@ export default function AcertoDetalheScreen() {
             <View key={`${t.de_pessoa_id}-${t.para_pessoa_id}-${index}`} style={styles.card}>
               <Text style={styles.name}>{t.de_nome} → {t.para_nome}</Text>
               <Text style={[styles.detail, t.tipo === 'estorno' && styles.estorno]}>
-                {formatCurrency(t.valor)} · {t.tipo === 'estorno' ? 'Estorno aplicado' : 'Pagamento'}
+                {formatCurrency(t.valor, moedaDaCasa(Number(id)))} · {t.tipo === 'estorno' ? 'Estorno aplicado' : 'Pagamento'}
               </Text>
             </View>
           ))}
@@ -118,10 +120,10 @@ export default function AcertoDetalheScreen() {
             <View key={`${mes.mes}-${mes.pessoa_id}-${index}`} style={styles.card}>
               <View style={styles.row}>
                 <Text style={styles.name}>{mes.mes} · {mes.nome}</Text>
-                <Text style={styles.balance}>{formatCurrency(mes.acerto)}</Text>
+                <Text style={styles.balance}>{formatCurrency(mes.acerto, moedaDaCasa(Number(id)))}</Text>
               </View>
               <Text style={styles.detail}>
-                Devido {formatCurrency(mes.devido)} · Desembolsado {formatCurrency(mes.desembolsado)}
+                Devido {formatCurrency(mes.devido, moedaDaCasa(Number(id)))} · Desembolsado {formatCurrency(mes.desembolsado, moedaDaCasa(Number(id)))}
               </Text>
             </View>
           ))}
@@ -131,7 +133,7 @@ export default function AcertoDetalheScreen() {
       <Text style={styles.section}>Despesas incluídas: {acerto.despesas.length}</Text>
       {acerto.despesas.map((d, index) => (
         <View key={`${d.data}-${index}`} style={styles.card}>
-          <View style={styles.row}><Text style={styles.name}>{d.descricao}</Text><Text>{formatCurrency(d.valor)}</Text></View>
+          <View style={styles.row}><Text style={styles.name}>{d.descricao}</Text><Text>{formatCurrency(d.valor, moedaDaCasa(Number(id)))}</Text></View>
           <Text style={styles.detail}>{formatDate(d.data)} · {d.nome_pessoa}</Text>
         </View>
       ))}

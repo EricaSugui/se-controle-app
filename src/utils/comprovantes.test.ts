@@ -163,5 +163,6 @@ describe('pacote para o contador (C3)', () => {
 
   it('caminho da exportação', () => {
     expect(caminhoDaExportacao(7, '2026-01-01', '2026-12-31')).toBe('/comprovantes/exportacao?casa_id=7&de=2026-01-01&ate=2026-12-31');
+    expect(caminhoDaExportacao(7, '2026-01-01', '2026-12-31', true)).toBe('/comprovantes/exportacao?casa_id=7&de=2026-01-01&ate=2026-12-31&arquivados=true');
   });
 });

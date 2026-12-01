@@ -4,8 +4,8 @@
 
 import type { ItemRevisaoFiscal, NaturezaFiscal, PaisFiscal, StatusFiscal } from '../types';
 
-export const ROTULO_PAIS: Record<PaisFiscal, string> = { BR: 'Brasil', US: 'Estados Unidos', JP: 'Japão' };
-export const PAISES_FISCAIS: PaisFiscal[] = ['BR', 'US', 'JP'];
+export const ROTULO_PAIS: Record<PaisFiscal, string> = { BR: 'Brasil', US: 'Estados Unidos', JP: 'Japão', ZZ: 'Várias / automático' };
+export const PAISES_FISCAIS: PaisFiscal[] = ['BR', 'US', 'JP', 'ZZ'];
 
 export function rotuloDoStatus(status: StatusFiscal | null | undefined): string {
   return status === 'dedutivel' ? 'Dedutível' : status === 'nao_dedutivel' ? 'Não dedutível' : 'Sem revisão';

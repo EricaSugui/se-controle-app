@@ -23,6 +23,7 @@ export type LinhaDespesa = {
   despesa_fixa_id: number | null;
   competencia_referencia: string | null;
   pode_editar: boolean;
+  casaId: number | null; // a moeda da linha é a da casa
   // P2b: compra em outra moeda; valor continua em reais
   moedaOriginal: string | null;
   valorOriginal: number | null;
@@ -53,6 +54,7 @@ export function deCompra(c: Compra): LinhaDespesa {
     despesa_fixa_id: c.despesa_fixa_id ?? null,
     competencia_referencia: c.competencia_referencia ?? null,
     pode_editar: c.pode_editar,
+    casaId: c.casa_id ?? null,
     ...moedaDe(c),
   };
 }
@@ -75,6 +77,7 @@ export function deParcela(p: ParcelaCaixa): LinhaDespesa {
     despesa_fixa_id: p.despesa_fixa_id,
     competencia_referencia: p.competencia_referencia,
     pode_editar: p.pode_editar,
+    casaId: p.casa_id ?? null,
     ...moedaDe(p),
   };
 }

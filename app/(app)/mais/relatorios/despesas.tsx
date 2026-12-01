@@ -10,6 +10,7 @@ import { formatCurrency } from '@/src/utils/formatters';
 import { competenciaAtual } from '@/src/utils/competencia';
 import type { CasaDashboard, EixoAcerto, LinhaRelatorioGastos, RelatorioGastos } from '@/src/types';
 import { nomeCasa, ordenarCasas } from '@/src/utils/casas';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 const EIXOS: { valor: EixoAcerto; label: string }[] = [
   { valor: 'competencia', label: 'Competência' },
@@ -57,6 +58,7 @@ function agrupar(
 }
 
 export default function RelatorioGastosScreen() {
+  const { moedaDaCasa } = useMoedas();
   const [casas, setCasas] = useState<CasaDashboard[]>([]);
   const [casaId, setCasaId] = useState<number | null>(null);
   const [de, setDe] = useState(() => competenciaMesesAtras(5));
@@ -210,13 +212,14 @@ export default function RelatorioGastosScreen() {
             </View>
           )}
 
-          <Text style={styles.totalValor}>{formatCurrency(totalVisivel)}</Text>
+          <Text style={styles.totalValor}>{formatCurrency(totalVisivel, moedaDaCasa(casaId))}</Text>
           <Text style={styles.totalLegenda}>
             {mesSelecionado ?? `${relatorio.de} a ${relatorio.ate}`}
             {pessoaFiltroId != null ? ` · ${pessoas.find((p) => p.id === pessoaFiltroId)?.nome}` : ''}
           </Text>
 
           <GastosMensalChart
+            moeda={moedaDaCasa(casaId)}
             dados={serieMensal}
             mesSelecionado={mesSelecionado}
             onSelecionarMes={setMesSelecionado}
@@ -249,7 +252,7 @@ export default function RelatorioGastosScreen() {
                   <View style={styles.catInfo}>
                     <View style={styles.catTopo}>
                       <Text style={styles.catNome} numberOfLines={1}>{cat.nome}</Text>
-                      <Text style={styles.catTotal}>{formatCurrency(cat.total)}</Text>
+                      <Text style={styles.catTotal}>{formatCurrency(cat.total, moedaDaCasa(casaId))}</Text>
                     </View>
                     <View style={styles.catBarraFundo}>
                       <View
@@ -270,7 +273,7 @@ export default function RelatorioGastosScreen() {
                   <View key={p.id} style={styles.catPessoaLinha}>
                     <Text style={styles.catPessoaNome}>{p.nome}</Text>
                     <Text style={styles.catPessoaTotal}>
-                      {formatCurrency(p.total)}
+                      {formatCurrency(p.total, moedaDaCasa(casaId))}
                       <Text style={styles.catPessoaShare}>
                         {'  '}{cat.total > 0 ? Math.round((p.total / cat.total) * 100) : 0}%
                       </Text>
@@ -288,7 +291,7 @@ export default function RelatorioGastosScreen() {
                 <Pressable key={p.id} style={styles.pessoaLinha} onPress={() => setPessoaFiltroId(p.id)}>
                   <Text style={styles.pessoaNome}>{p.nome}</Text>
                   <Text style={styles.pessoaTotal}>
-                    {formatCurrency(p.total)}
+                    {formatCurrency(p.total, moedaDaCasa(casaId))}
                     <Text style={styles.catPessoaShare}>
                       {'  '}{totalTodasPessoas > 0 ? Math.round((p.total / totalTodasPessoas) * 100) : 0}%
                     </Text>

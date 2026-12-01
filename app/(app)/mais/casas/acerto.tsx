@@ -25,6 +25,7 @@ import { confirmar, notificar } from '@/src/utils/confirmar';
 import { criarChaveIdempotencia } from '@/src/utils/acertoRelatorio';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { AcertoContas, AvisoAcerto, EixoAcerto, MembroCasa, PagamentoAcerto, SaldoAcertoPessoa } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 const EIXOS: { valor: EixoAcerto; label: string }[] = [
   { valor: 'competencia', label: 'Mês da despesa' },
@@ -42,6 +43,7 @@ function hojeISO(): string {
 }
 
 export default function AcertoContasScreen() {
+  const { moedaDaCasa } = useMoedas();
   const { id, nome } = useLocalSearchParams<{ id: string; nome: string }>();
   const navigation = useNavigation();
   const { user } = useAuth();
@@ -139,7 +141,7 @@ export default function AcertoContasScreen() {
       {
         titulo: 'Confirmar acerto de contas',
         mensagem:
-          `${participantes} participante(s), total de ${formatCurrency(total)}. Esta ação é definitiva: o acerto será salvo como um relatório e não poderá ser cancelado. Compras incluídas posteriormente só poderão ser ajustadas por estorno.`,
+          `${participantes} participante(s), total de ${formatCurrency(total, moedaDaCasa(casaId))}. Esta ação é definitiva: o acerto será salvo como um relatório e não poderá ser cancelado. Compras incluídas posteriormente só poderão ser ajustadas por estorno.`,
         textoConfirmar: 'Confirmar acerto',
         destrutivo: false,
       },
@@ -173,7 +175,7 @@ export default function AcertoContasScreen() {
     confirmar(
       {
         titulo: 'Excluir pagamento',
-        mensagem: `Desfazer o pagamento de ${formatCurrency(pg.valor)} de ${pg.de_pessoa_nome} para ${pg.para_pessoa_nome}?`,
+        mensagem: `Desfazer o pagamento de ${formatCurrency(pg.valor, moedaDaCasa(casaId))} de ${pg.de_pessoa_nome} para ${pg.para_pessoa_nome}?`,
         textoConfirmar: 'Excluir',
       },
       async () => {
@@ -224,7 +226,7 @@ export default function AcertoContasScreen() {
   const credores = acerto.saldos.filter((s) => s.saldo > ZERO);
   const resumo =
     devedores.length === 1 && credores.length === 1
-      ? `${devedores[0].nome} deve ${formatCurrency(-devedores[0].saldo)} para ${credores[0].nome}`
+      ? `${devedores[0].nome} deve ${formatCurrency(-devedores[0].saldo, moedaDaCasa(casaId))} para ${credores[0].nome}`
       : devedores.length === 0 && credores.length === 0 && acerto.saldos.length > 0
         ? 'Contas em dia — ninguém deve nada.'
         : null;
@@ -278,15 +280,15 @@ export default function AcertoContasScreen() {
               <View style={styles.cardHeader}>
                 <Text style={styles.pessoaNome}>{s.nome}</Text>
                 <Text style={[styles.pessoaSaldo, { color: cor }]}>
-                  {formatCurrency(Math.abs(s.saldo))} {texto}
+                  {formatCurrency(Math.abs(s.saldo), moedaDaCasa(casaId))} {texto}
                 </Text>
               </View>
               <Text style={styles.detalhe}>
-                Devido {formatCurrency(s.devido)} · Desembolsou {formatCurrency(s.desembolsado)}
+                Devido {formatCurrency(s.devido, moedaDaCasa(casaId))} · Desembolsou {formatCurrency(s.desembolsado, moedaDaCasa(casaId))}
               </Text>
               {(s.pagamentos_enviados > 0 || s.pagamentos_recebidos > 0) && (
                 <Text style={styles.detalhe}>
-                  Enviou {formatCurrency(s.pagamentos_enviados)} · Recebeu {formatCurrency(s.pagamentos_recebidos)}
+                  Enviou {formatCurrency(s.pagamentos_enviados, moedaDaCasa(casaId))} · Recebeu {formatCurrency(s.pagamentos_recebidos, moedaDaCasa(casaId))}
                 </Text>
               )}
             </View>
@@ -365,7 +367,7 @@ export default function AcertoContasScreen() {
                   <Text style={styles.pagamentoTitulo}>
                     {pg.de_pessoa_nome} → {pg.para_pessoa_nome}
                   </Text>
-                  <Text style={styles.pagamentoValor}>{formatCurrency(pg.valor)}</Text>
+                  <Text style={styles.pagamentoValor}>{formatCurrency(pg.valor, moedaDaCasa(casaId))}</Text>
                 </View>
                 <View style={styles.cardHeader}>
                   <Text style={styles.detalhe}>
@@ -389,9 +391,9 @@ export default function AcertoContasScreen() {
                 <Text style={styles.mesTitulo}>{m.mes}</Text>
                 {m.por_pessoa.map((p) => (
                   <Text key={p.pessoa_id} style={styles.detalhe}>
-                    {p.nome} — devido {formatCurrency(p.devido)} · desembolsou {formatCurrency(p.desembolsado)} ·{' '}
+                    {p.nome} — devido {formatCurrency(p.devido, moedaDaCasa(casaId))} · desembolsou {formatCurrency(p.desembolsado, moedaDaCasa(casaId))} ·{' '}
                     <Text style={{ color: p.acerto > ZERO ? '#2e7d32' : p.acerto < -ZERO ? '#c62828' : '#777', fontWeight: '600' }}>
-                      {p.acerto >= 0 ? '+' : ''}{formatCurrency(p.acerto)}
+                      {p.acerto >= 0 ? '+' : ''}{formatCurrency(p.acerto, moedaDaCasa(casaId))}
                     </Text>
                   </Text>
                 ))}

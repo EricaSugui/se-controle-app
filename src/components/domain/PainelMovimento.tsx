@@ -134,9 +134,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           </Text>
         </View>
         {saida ? (
-          <NovaDespesa key={`d-${m.id}`} preValores={preValoresDespesa(m, contaId, sugestaoUsada, formas, contaTipo)} aoSalvar={aoSalvar} />
+          <NovaDespesa key={`d-${m.id}`} soCasasEmReais preValores={preValoresDespesa(m, contaId, sugestaoUsada, formas, contaTipo)} aoSalvar={aoSalvar} />
         ) : (
-          <NovaReceita key={`r-${m.id}`} preValores={preValoresReceita(m, contaId, sugestaoUsada)} aoSalvar={aoSalvar} />
+          <NovaReceita key={`r-${m.id}`} soCasasEmReais preValores={preValoresReceita(m, contaId, sugestaoUsada)} aoSalvar={aoSalvar} />
         )}
       </View>
     );

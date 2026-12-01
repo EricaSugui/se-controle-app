@@ -209,5 +209,5 @@ export function erroDoPeriodo(de: string, ate: string): string | null {
   return de > ate ? 'A data inicial não pode ser depois da final.' : null;
 }
 
-export const caminhoDaExportacao = (casaId: number, de: string, ate: string) =>
-  `/comprovantes/exportacao?casa_id=${casaId}&de=${de}&ate=${ate}`;
+export const caminhoDaExportacao = (casaId: number, de: string, ate: string, incluirArquivados = false) =>
+  `/comprovantes/exportacao?casa_id=${casaId}&de=${de}&ate=${ate}${incluirArquivados ? '&arquivados=true' : ''}`;

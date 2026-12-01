@@ -6,6 +6,7 @@ import { MonthPicker } from '@/src/components/ui/MonthPicker';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { ReceitaFixaStatusItem, StatusReceitaFixa } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 type Modo = 'mes' | 'aberto';
 
@@ -24,6 +25,7 @@ const STATUS_INFO: Record<StatusReceitaFixa, { label: string; cor: string }> = {
 const ORDEM_STATUS: StatusReceitaFixa[] = ['atrasado', 'aguardando', 'recebido', 'justificado'];
 
 export default function RecebimentosScreen() {
+  const { moedaDaCasa } = useMoedas();
   const [modo, setModo] = useState<Modo>('mes');
   const [competencia, setCompetencia] = useState(competenciaAtual);
   const [seletorVisivel, setSeletorVisivel] = useState(false);
@@ -77,6 +79,7 @@ export default function RecebimentosScreen() {
         competenciaReferencia: item.competencia,
         descricao: item.descricao,
         valorEsperado: item.valor_esperado != null ? String(item.valor_esperado) : '',
+        casaId: item.casa_id != null ? String(item.casa_id) : '',
       },
     });
   }
@@ -143,7 +146,7 @@ export default function RecebimentosScreen() {
                 </View>
                 <Text style={[styles.itemValor, { color: section.cor }]}>
                   {item.valor_esperado != null
-                    ? `${item.tipo_confiabilidade === 'variavel' ? '~' : ''}${formatCurrency(item.valor_esperado)}`
+                    ? `${item.tipo_confiabilidade === 'variavel' ? '~' : ''}${formatCurrency(item.valor_esperado, moedaDaCasa(item.casa_id))}`
                     : 'valor variável'}
                 </Text>
               </View>

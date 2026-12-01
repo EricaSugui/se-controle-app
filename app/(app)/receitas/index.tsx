@@ -13,6 +13,8 @@ import type { Receita } from '@/src/types';
 import { competenciaAtual, intervaloDaCompetencia } from '@/src/utils/competencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { SeletorMoedaEmFoco } from '@/src/components/ui/SeletorMoedaEmFoco';
+import { useMoedaEmFoco, useMoedas } from '@/src/context/MoedasContext';
 import { rotuloMoedaDaApi } from '@/src/utils/linhaDespesa';
 import { textoValorDuplo } from '@/src/utils/moeda';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -38,7 +40,10 @@ export default function ReceitasScreen() {
   const editandoId = params.editar ? Number(params.editar) : null;
 
   const [seletorVisivel, setSeletorVisivel] = useState(false);
-  const [itens, setItens] = useState<Receita[]>([]);
+  const [todosItens, setItens] = useState<Receita[]>([]);
+  // nenhuma soma mistura moedas: a lista mostra as casas da moeda em foco
+  const { noFoco, moedaEmFoco } = useMoedaEmFoco();
+  const itens = useMemo(() => noFoco(todosItens, (r) => r.casa_id), [todosItens, noFoco]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [ordenacao, setOrdenacao] = useState<{ campo: CampoOrdenacao; direcao: DirecaoOrdenacao }>({
@@ -169,6 +174,7 @@ export default function ReceitasScreen() {
 
         {!compacto && <BotaoNova />}
       </View>
+      <SeletorMoedaEmFoco />
 
       <View style={styles.corpo}>
         {compacto ? (
@@ -180,10 +186,11 @@ export default function ReceitasScreen() {
             stickySectionHeadersEnabled={false}
             ListEmptyComponent={vazio}
             renderSectionHeader={({ section }) => (
-              <CabecalhoDia titulo={section.titulo} total={section.total} cor={cores.positivo} />
+              <CabecalhoDia titulo={section.titulo} total={section.total} cor={cores.positivo} moeda={moedaEmFoco} />
             )}
             renderItem={({ item }) => (
               <LinhaLancamento
+                moeda={moedaEmFoco}
                 titulo={item.observacao || item.origem_nome || 'Sem descrição'}
                 subtitulo={[item.observacao ? item.origem_nome : null, item.pessoa_nome, rotuloMoedaDaApi(item)].filter(Boolean).join(' · ')}
                 valor={item.valor_liquido}
@@ -252,6 +259,7 @@ export default function ReceitasScreen() {
 
       {detalhe && (
         <DetalhesLancamento
+          moeda={moedaEmFoco}
           visivel
           titulo={detalhe.observacao || detalhe.origem_nome || 'Receita'}
           valor={detalhe.valor_liquido}
@@ -264,15 +272,15 @@ export default function ReceitasScreen() {
             { rotulo: 'Origem', valor: detalhe.origem_nome || '—' },
             { rotulo: 'Quem recebeu', valor: detalhe.pessoa_nome || '—' },
             ...(detalhe.valor_bruto != null
-              ? [{ rotulo: 'Valor bruto', valor: formatCurrency(detalhe.valor_bruto) }]
+              ? [{ rotulo: 'Valor bruto', valor: formatCurrency(detalhe.valor_bruto, moedaEmFoco) }]
               : []),
             ...(detalhe.descontos != null
-              ? [{ rotulo: 'Descontos', valor: formatCurrency(detalhe.descontos) }]
+              ? [{ rotulo: 'Descontos', valor: formatCurrency(detalhe.descontos, moedaEmFoco) }]
               : []),
             ...(detalhe.moeda_original && detalhe.valor_original != null
               ? [{
                   rotulo: detalhe.conversao === 'estimada' ? 'Em outra moeda (estimado)' : 'Em outra moeda',
-                  valor: textoValorDuplo(detalhe.valor_liquido, detalhe.moeda_original, Number(detalhe.valor_original)),
+                  valor: textoValorDuplo(detalhe.valor_liquido, detalhe.moeda_original, Number(detalhe.valor_original), moedaEmFoco),
                 }]
               : []),
             { rotulo: 'Competência', valor: detalhe.competencia || '—' },
@@ -398,6 +406,7 @@ function LinhaTabela({
   onExcluir: () => void;
 }) {
   const { hover, hoverProps } = useHover();
+  const moeda = useMoedas().moedaDaCasa(item.casa_id);
 
   return (
     <View {...hoverProps} style={[styles.tr, hover && styles.trHover, selecionado && styles.trSelecionada]}>
@@ -414,7 +423,7 @@ function LinhaTabela({
       </Text>
 
       <View style={COL.valor}>
-        <Text style={styles.tdValor}>{formatCurrency(item.valor_liquido)}</Text>
+        <Text style={styles.tdValor}>{formatCurrency(item.valor_liquido, moeda)}</Text>
         {rotuloMoedaDaApi(item) && <Text style={styles.tdMoeda}>{rotuloMoedaDaApi(item)}</Text>}
       </View>
 

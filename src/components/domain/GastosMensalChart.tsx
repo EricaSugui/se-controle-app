@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Line, Path, Text as SvgText } from 'react-native-svg';
+import { simboloDaMoeda } from '@/src/utils/moeda';
 
 // Barras de gasto total por mês (série única — sem legenda). Tocar numa
 // barra seleciona o mês (filtra as listas da tela); tocar de novo limpa.
@@ -8,6 +9,8 @@ import Svg, { Line, Path, Text as SvgText } from 'react-native-svg';
 type MesTotal = { mes: string; total: number }; // mes = MMM-AA, meses sem gasto já vêm com 0
 
 type Props = {
+  /** Moeda da casa (padrão: reais): o símbolo dos rótulos do eixo. */
+  moeda?: string;
   dados: MesTotal[];
   mesSelecionado: string | null;
   onSelecionarMes: (mes: string | null) => void;
@@ -20,11 +23,12 @@ const PAD_TOPO = 16;
 const PAD_BASE = 22;
 const COR_BARRA = '#1565c0';
 
-function valorCompacto(v: number): string {
+function valorCompacto(v: number, moeda: string): string {
   const abs = Math.abs(v);
-  if (abs >= 1_000_000) return `R$ ${(abs / 1_000_000).toFixed(1).replace('.', ',')} mi`;
-  if (abs >= 1000) return `R$ ${(abs / 1000).toFixed(1).replace('.', ',')} mil`;
-  return `R$ ${Math.round(abs)}`;
+  const simbolo = simboloDaMoeda(moeda);
+  if (abs >= 1_000_000) return `${simbolo} ${(abs / 1_000_000).toFixed(1).replace('.', ',')} mi`;
+  if (abs >= 1000) return `${simbolo} ${(abs / 1000).toFixed(1).replace('.', ',')} mil`;
+  return `${simbolo} ${Math.round(abs)}`;
 }
 
 // Retângulo com só o topo arredondado, ancorado na linha de base.
@@ -41,7 +45,7 @@ function barPath(x: number, y: number, w: number, h: number): string {
   ].join(' ');
 }
 
-export function GastosMensalChart({ dados, mesSelecionado, onSelecionarMes }: Props) {
+export function GastosMensalChart({ dados, mesSelecionado, onSelecionarMes, moeda = 'BRL' }: Props) {
   // Mede o container, não a janela: no desktop o gráfico vive numa coluna
   // limitada ao lado da sidebar, então largura de tela não vale como proxy.
   const [largura, setLargura] = useState(0);
@@ -77,7 +81,7 @@ export function GastosMensalChart({ dados, mesSelecionado, onSelecionarMes }: Pr
         ))}
         {gridY.map((v, i) => (
           <SvgText key={`glabel-${i}`} x={2} y={escalaY(v) + 4} fontSize={10} fill="#888">
-            {valorCompacto(v)}
+            {valorCompacto(v, moeda)}
           </SvgText>
         ))}
 
@@ -135,7 +139,7 @@ export function GastosMensalChart({ dados, mesSelecionado, onSelecionarMes }: Pr
               fontWeight="700"
               textAnchor="middle"
             >
-              {valorCompacto(d.total)}
+              {valorCompacto(d.total, moeda)}
             </SvgText>
           ) : null
         )}

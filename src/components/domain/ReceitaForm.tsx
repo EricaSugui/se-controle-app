@@ -3,13 +3,15 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MonthPicker } from '@/src/components/ui/MonthPicker';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
+import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 import { competenciaDaData } from '@/src/utils/competencia';
 import { nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
 import { formatDate } from '@/src/utils/formatters';
 import {
   aplicarSugestaoEm,
   confirmarManual,
-  MOEDAS_ESTRANGEIRAS,
+  nomeDaMoeda,
+  opcoesDeMoeda,
   SEM_MOEDA,
   simboloDaMoeda,
   textoFonteCotacao,
@@ -65,13 +67,20 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
 
   // Outra moeda (P2b-2): a cotação de entrada chega depois de escolher a
   // moeda; só preenche o valor em reais se ele ainda está vazio.
+  const moedaDaCasa = useMoedaDaCasa(values.casaId);
   const { cotacao } = useCotacaoSugerida(values.casaId, values.moedaOriginal, 'entrada');
   useEffect(() => {
     if (!values.moedaOriginal || !cotacao || values.valorLiquido != null) return;
-    const novo = aplicarSugestaoEm(values, 'valorLiquido', cotacao);
+    const novo = aplicarSugestaoEm(values, 'valorLiquido', cotacao, moedaDaCasa);
     if (novo.valorLiquido !== values.valorLiquido) onChange(novo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cotacao]);
+
+// trocou de casa e a moeda do lançamento ficou igual à da casa: volta a ser lançamento na moeda da casa
+  useEffect(() => {
+    if (values.moedaOriginal && values.moedaOriginal === moedaDaCasa) onChange({ ...values, ...SEM_MOEDA });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moedaDaCasa]);
 
   function escolherMoeda(codigo: MoedaEstrangeira | null) {
     if (codigo === values.moedaOriginal) return;
@@ -181,7 +190,7 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
 
       <Text style={styles.label}>Moeda</Text>
       <View style={styles.opcoesContainer}>
-        {[{ codigo: null as MoedaEstrangeira | null, simbolo: 'R$' }, ...MOEDAS_ESTRANGEIRAS].map((m) => {
+        {opcoesDeMoeda(moedaDaCasa).map((m) => {
           const ativa = values.moedaOriginal === m.codigo;
           return (
             <Pressable key={m.simbolo} style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={() => escolherMoeda(m.codigo)}>
@@ -197,11 +206,12 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
           <CurrencyInput
             moeda={values.moedaOriginal}
             value={values.valorOriginal}
-            onChange={(v) => onChange(aplicarSugestaoEm({ ...values, valorOriginal: v }, 'valorLiquido', cotacao))}
+            onChange={(v) => onChange(aplicarSugestaoEm({ ...values, valorOriginal: v }, 'valorLiquido', cotacao, moedaDaCasa))}
           />
 
-          <Text style={styles.label}>Quanto entrou em reais?</Text>
+          <Text style={styles.label}>Quanto entrou em {nomeDaMoeda(moedaDaCasa)}?</Text>
           <CurrencyInput
+            moeda={moedaDaCasa}
             value={values.valorLiquido}
             onChange={(v) => onChange(confirmarManual({ ...values, valorLiquido: v }))}
           />
@@ -209,14 +219,14 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
             <View style={styles.linhaHint}>
               <Text style={styles.hint}>Confirmado (valor do extrato ou digitado por você).</Text>
               {cotacao?.cotacao != null && (
-                <Pressable onPress={() => onChange(aplicarSugestaoEm({ ...values, conversao: 'estimada' }, 'valorLiquido', cotacao))}>
+                <Pressable onPress={() => onChange(aplicarSugestaoEm({ ...values, conversao: 'estimada' }, 'valorLiquido', cotacao, moedaDaCasa))}>
                   <Text style={styles.link}>Usar a sugestão</Text>
                 </Pressable>
               )}
             </View>
           ) : (
             <Text style={styles.hint}>
-              {textoFonteCotacao(cotacao, formatDate)} Fica como estimado até você digitar o valor que entrou ou a importação
+              {textoFonteCotacao(cotacao, formatDate, moedaDaCasa)} Fica como estimado até você digitar o valor que entrou ou a importação
               do extrato confirmar.
             </Text>
           )}
@@ -225,18 +235,20 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
         <>
           <Text style={styles.label}>Valor bruto</Text>
           <CurrencyInput
+            moeda={moedaDaCasa}
             value={values.valorBruto}
             onChange={(v) => alterarBrutoOuDescontos(v, values.descontos)}
           />
 
           <Text style={styles.label}>Descontos</Text>
           <CurrencyInput
+            moeda={moedaDaCasa}
             value={values.descontos}
             onChange={(v) => alterarBrutoOuDescontos(values.valorBruto, v)}
           />
 
           <Text style={styles.label}>Valor líquido</Text>
-          <CurrencyInput value={values.valorLiquido} onChange={(v) => set('valorLiquido', v)} />
+          <CurrencyInput moeda={moedaDaCasa} value={values.valorLiquido} onChange={(v) => set('valorLiquido', v)} />
         </>
       )}
 

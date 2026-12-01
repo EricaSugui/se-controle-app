@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MonthPicker } from '@/src/components/ui/MonthPicker';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
+import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 import { CategoriaSelector } from '@/src/components/ui/CategoriaSelector';
 import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
 import { FormaPagamentoSelector } from '@/src/components/ui/FormaPagamentoSelector';
@@ -13,7 +14,8 @@ import { nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
 import {
   aplicarSugestao,
   confirmarManual,
-  MOEDAS_ESTRANGEIRAS,
+  nomeDaMoeda,
+  opcoesDeMoeda,
   SEM_MOEDA,
   simboloDaMoeda,
   textoFonteCotacao,
@@ -82,13 +84,20 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
   // Outra moeda (P2b): a cotação chega depois de escolher a moeda; ela só
   // preenche o valor em reais se ele ainda está vazio (abrir uma compra
   // estimada já salva não troca o valor guardado).
+  const moedaDaCasa = useMoedaDaCasa(values.casaId);
   const { cotacao } = useCotacaoSugerida(values.casaId, values.moedaOriginal);
   useEffect(() => {
     if (!values.moedaOriginal || !cotacao || values.valorParcela != null) return;
-    const novo = aplicarSugestao(values, cotacao);
+    const novo = aplicarSugestao(values, cotacao, moedaDaCasa);
     if (novo.valorParcela !== values.valorParcela) onChange(novo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cotacao]);
+
+// trocou de casa e a moeda do lançamento ficou igual à da casa: volta a ser lançamento na moeda da casa
+  useEffect(() => {
+    if (values.moedaOriginal && values.moedaOriginal === moedaDaCasa) onChange({ ...values, ...SEM_MOEDA });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moedaDaCasa]);
 
   function escolherMoeda(codigo: MoedaEstrangeira | null) {
     if (codigo === values.moedaOriginal) return;
@@ -192,7 +201,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
 
       <Text style={styles.label}>Moeda</Text>
       <View style={styles.opcoesContainer}>
-        {[{ codigo: null as MoedaEstrangeira | null, simbolo: 'R$' }, ...MOEDAS_ESTRANGEIRAS].map((m) => {
+        {opcoesDeMoeda(moedaDaCasa).map((m) => {
           const ativa = values.moedaOriginal === m.codigo;
           return (
             <Pressable key={m.simbolo} style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={() => escolherMoeda(m.codigo)}>
@@ -208,23 +217,23 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
           <CurrencyInput
             moeda={values.moedaOriginal}
             value={values.valorOriginal}
-            onChange={(v) => onChange(aplicarSugestao({ ...values, valorOriginal: v }, cotacao))}
+            onChange={(v) => onChange(aplicarSugestao({ ...values, valorOriginal: v }, cotacao, moedaDaCasa))}
           />
 
-          <Text style={styles.label}>Quanto isso deu em reais?</Text>
-          <CurrencyInput value={values.valorParcela} onChange={(v) => onChange(confirmarManual({ ...values, valorParcela: v }))} />
+          <Text style={styles.label}>Quanto isso deu em {nomeDaMoeda(moedaDaCasa)}?</Text>
+          <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => onChange(confirmarManual({ ...values, valorParcela: v }))} />
           {values.conversao === 'confirmada' ? (
             <View style={styles.linhaHint}>
               <Text style={styles.hint}>Confirmado (valor da fatura, do extrato ou digitado por você).</Text>
               {cotacao?.cotacao != null && (
-                <Pressable onPress={() => onChange(aplicarSugestao({ ...values, conversao: 'estimada' }, cotacao))}>
+                <Pressable onPress={() => onChange(aplicarSugestao({ ...values, conversao: 'estimada' }, cotacao, moedaDaCasa))}>
                   <Text style={styles.link}>Usar a sugestão</Text>
                 </Pressable>
               )}
             </View>
           ) : (
             <Text style={styles.hint}>
-              {textoFonteCotacao(cotacao, formatDate)} Fica como estimado até você digitar o valor da fatura ou a importação
+              {textoFonteCotacao(cotacao, formatDate, moedaDaCasa)} Fica como estimado até você digitar o valor da fatura ou a importação
               confirmar.
             </Text>
           )}
@@ -233,7 +242,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
       ) : (
         <>
           <Text style={styles.label}>Valor da parcela</Text>
-          <CurrencyInput value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+          <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
 
           <Text style={styles.label}>Total de parcelas</Text>
           <TextInput
@@ -244,7 +253,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
             keyboardType="number-pad"
           />
           {totalCompra !== null && totalParcelasNum > 1 && (
-            <Text style={styles.hint}>Total da compra: {formatCurrency(totalCompra)}</Text>
+            <Text style={styles.hint}>Total da compra: {formatCurrency(totalCompra, moedaDaCasa)}</Text>
           )}
         </>
       )}

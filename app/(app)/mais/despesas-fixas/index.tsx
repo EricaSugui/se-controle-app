@@ -6,6 +6,7 @@ import { MonthPicker } from '@/src/components/ui/MonthPicker';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { DespesaFixaStatusItem, StatusDespesaFixa } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 type Modo = 'mes' | 'aberto';
 
@@ -25,6 +26,7 @@ const STATUS_INFO: Record<StatusDespesaFixa, { label: string; cor: string }> = {
 const ORDEM_STATUS: StatusDespesaFixa[] = ['em_atraso', 'vencendo_hoje', 'em_dia', 'pago', 'justificado'];
 
 export default function ContasDoMesScreen() {
+  const { moedaDaCasa } = useMoedas();
   const [modo, setModo] = useState<Modo>('mes');
   const [competencia, setCompetencia] = useState(competenciaAtual);
   const [seletorVisivel, setSeletorVisivel] = useState(false);
@@ -78,6 +80,7 @@ export default function ContasDoMesScreen() {
         competenciaReferencia: item.competencia,
         descricao: item.descricao,
         valorReferencia: String(item.valor_referencia),
+        casaId: item.casa_id != null ? String(item.casa_id) : '',
       },
     });
   }
@@ -144,7 +147,7 @@ export default function ContasDoMesScreen() {
                 </View>
                 <Text style={[styles.itemValor, { color: section.cor }]}>
                   {item.tipo_valor === 'variavel_estimado' ? '~' : ''}
-                  {formatCurrency(item.valor_referencia)}
+                  {formatCurrency(item.valor_referencia, moedaDaCasa(item.casa_id))}
                 </Text>
               </View>
               {item.status !== 'pago' && item.status !== 'justificado' && (

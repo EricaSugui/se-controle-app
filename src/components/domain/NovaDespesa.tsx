@@ -60,9 +60,11 @@ type Props = {
   // Valores vindos de fora (linha do extrato ou comprovante). Lidos uma vez, ao montar.
   preValores?: PreValoresDespesa | PreValoresDeNota | null;
   aoSalvar: (compra: Compra) => void;
+  // Vindo da importação de extrato: os leitores são de bancos brasileiros, então só casas em reais.
+  soCasasEmReais?: boolean;
 };
 
-export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar }: Props) {
+export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, soCasasEmReais = false }: Props) {
   const { user } = useAuth();
   // ref: o reset do foco não pode depender da identidade do objeto, senão
   // cada render do pai apagaria o que a pessoa digitou
@@ -109,7 +111,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar }: 
 
   useFocusEffect(
     useCallback(() => {
-      getDashboard(competenciaAtual()).then((d) => setCasas(d.casas)).catch(() => {});
+      getDashboard(competenciaAtual()).then((d) => setCasas(soCasasEmReais ? d.casas.filter((c) => (c.moeda ?? 'BRL') === 'BRL') : d.casas)).catch(() => {});
       getCategorias(true).then(setCategorias).catch(() => {});
       getCartoesContas(true).then(setCartoes).catch(() => {});
       getFormasPagamento(true).then(setFormas).catch(() => {});

@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
 import { OnboardingProvider, useOnboarding } from '@/src/context/OnboardingContext';
+import { MoedasProvider } from '@/src/context/MoedasContext';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -42,7 +43,9 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <OnboardingProvider>
-        <AppInitializer />
+        <MoedasProvider>
+          <AppInitializer />
+        </MoedasProvider>
       </OnboardingProvider>
     </AuthProvider>
   );

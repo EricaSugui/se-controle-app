@@ -7,8 +7,10 @@ import { formatCurrency } from '@/src/utils/formatters';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import type { CasaDashboard, Meta } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 export default function MetasScreen() {
+  const { moedaDaCasa } = useMoedas();
   const [itens, setItens] = useState<Meta[]>([]);
   const [casas, setCasas] = useState<CasaDashboard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,9 +95,9 @@ export default function MetasScreen() {
                 </View>
               </View>
               <Text style={styles.itemValores}>
-                {formatCurrency(item.valor_atual)}
-                {item.meta != null && ` / ${formatCurrency(item.meta)}`}
-                {item.falta != null && ` · falta ${formatCurrency(item.falta)}`}
+                {formatCurrency(item.valor_atual, moedaDaCasa(item.casa_id))}
+                {item.meta != null && ` / ${formatCurrency(item.meta, moedaDaCasa(item.casa_id))}`}
+                {item.falta != null && ` · falta ${formatCurrency(item.falta, moedaDaCasa(item.casa_id))}`}
               </Text>
             </View>
             <View style={styles.acoes}>
