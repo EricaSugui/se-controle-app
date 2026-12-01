@@ -14,9 +14,9 @@ type Props = {
 };
 
 /**
- * Escolha de casa. No computador, botões lado a lado (cabem). No celular, um
- * campo com a casa atual e a seta ▾: o toque abre a lista de baixo para cima,
- * para não encher a tela de botões.
+ * Escolha de casa: um campo com a casa atual e a seta ▾; o toque abre a lista
+ * (de baixo para cima no celular, num cartão no computador). Com muitas casas,
+ * botões lado a lado enchiam a tela.
  */
 export function SeletorDeCasa({ casas, valor, onChange }: Props) {
   const { compacto } = useBreakpoint();
@@ -24,21 +24,9 @@ export function SeletorDeCasa({ casas, valor, onChange }: Props) {
   const ordenadas = ordenarCasas(casas);
   const atual = casas.find((c) => c.id === valor);
 
-  if (!compacto) {
-    return (
-      <View style={styles.chips}>
-        {ordenadas.map((c) => (
-          <Pressable key={c.id} style={[styles.chip, valor === c.id && styles.chipAtivo]} onPress={() => onChange(c.id)}>
-            <Text style={[styles.chipTexto, valor === c.id && styles.chipTextoAtivo]}>{nomeCasa(c)}</Text>
-          </Pressable>
-        ))}
-      </View>
-    );
-  }
-
   return (
     <>
-      <Pressable style={styles.campo} onPress={() => setAberto(true)} accessibilityRole="button" accessibilityLabel="Escolher a casa">
+      <Pressable style={[styles.campo, !compacto && styles.campoLargo]} onPress={() => setAberto(true)} accessibilityRole="button" accessibilityLabel="Escolher a casa">
         <Text style={styles.rotulo}>Casa</Text>
         <Text style={styles.valor} numberOfLines={1}>{atual ? nomeCasa(atual) : 'Escolher'}</Text>
         <MaterialCommunityIcons name="chevron-down" size={20} color={cores.textoMedio} />
@@ -69,12 +57,8 @@ export function SeletorDeCasa({ casas, valor, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  chips:          { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip:           { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 14 },
-  chipAtivo:      { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
-  chipTexto:      { fontSize: 14, color: cores.textoMedio },
-  chipTextoAtivo: { color: cores.primaria, fontWeight: '600' },
 
+  campoLargo:     { alignSelf: 'flex-start', minWidth: 320, maxWidth: 480 },
   campo:          { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: cores.fundo },
   rotulo:         { fontSize: 12, color: cores.textoSuave },
   valor:          { flex: 1, fontSize: 15, fontWeight: '600', color: cores.textoForte },
