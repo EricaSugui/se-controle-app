@@ -25,6 +25,7 @@ import { competenciaAtual } from '@/src/utils/competencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { useMoedas } from '@/src/context/MoedasContext';
 import type {
   CartaoConta,
   CasaDashboard,
@@ -36,6 +37,7 @@ import type {
 } from '@/src/types';
 
 export default function ReceitaFixaDetalheScreen() {
+  const { moedaDaCasa } = useMoedas();
   const params = useLocalSearchParams<{ id: string; descricao?: string }>();
   const id = Number(params.id);
   const navigation = useNavigation();
@@ -228,7 +230,7 @@ export default function ReceitaFixaDetalheScreen() {
             </Text>
             <Text style={styles.resumoLinha}>
               {receitaFixa.valor_esperado != null
-                ? `${receitaFixa.tipo_confiabilidade === 'variavel' ? '~' : ''}${formatCurrency(receitaFixa.valor_esperado)}`
+                ? `${receitaFixa.tipo_confiabilidade === 'variavel' ? '~' : ''}${formatCurrency(receitaFixa.valor_esperado, moedaDaCasa(receitaFixa.casa_id))}`
                 : 'Valor variável'}
               {receitaFixa.moeda_original && receitaFixa.valor_original_esperado != null
                 ? ` (${formatarEmMoeda(Number(receitaFixa.valor_original_esperado), receitaFixa.moeda_original)})`
@@ -251,7 +253,7 @@ export default function ReceitaFixaDetalheScreen() {
         {historico.map((receita) => (
           <View key={receita.id} style={styles.recebimento}>
             <View style={styles.recebimentoInfo}>
-              <Text style={styles.recebimentoValor}>{formatCurrency(receita.valor_liquido)}</Text>
+              <Text style={styles.recebimentoValor}>{formatCurrency(receita.valor_liquido, moedaDaCasa(receitaFixa.casa_id))}</Text>
               <Text style={styles.recebimentoDetalhe}>
                 {[
                   receita.competencia_referencia ?? receita.competencia,
@@ -278,10 +280,10 @@ export default function ReceitaFixaDetalheScreen() {
               </Text>
               <Text style={styles.recebimentoDetalhe}>
                 {excecao.valor_ocorrido != null
-                  ? `Valor ocorrido: ${formatCurrency(excecao.valor_ocorrido)}`
+                  ? `Valor ocorrido: ${formatCurrency(excecao.valor_ocorrido, moedaDaCasa(receitaFixa.casa_id))}`
                   : 'Sem valor ocorrido'}
                 {excecao.valor_esperado_original != null
-                  ? ` · Esperado: ${formatCurrency(excecao.valor_esperado_original)}`
+                  ? ` · Esperado: ${formatCurrency(excecao.valor_esperado_original, moedaDaCasa(receitaFixa.casa_id))}`
                   : ''}
               </Text>
             </View>

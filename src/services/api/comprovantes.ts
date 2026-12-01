@@ -40,6 +40,16 @@ export function ligarComprovante(id: number, compraId: number | null): Promise<C
   return api.put<Comprovante>(`/comprovantes/${id}/compra`, { compra_id: compraId });
 }
 
+/** Tira dos Arquivados e volta para a lista. */
+export function desarquivarComprovante(id: number): Promise<Comprovante> {
+  return api.post<Comprovante>(`/comprovantes/${id}/desarquivar`, {});
+}
+
+/** Apaga o arquivo e os dados lidos da nota para sempre (a despesa continua). Não tem volta. */
+export function descartarComprovante(id: number): Promise<void> {
+  return api.delete<void>(`/comprovantes/${id}/definitivo`);
+}
+
 /** Preferência da pessoa nesta casa: a visibilidade dos próximos envios. */
 export function getPreferenciaDeComprovantes(casaId: number): Promise<{ visibilidade_padrao: 'privado' | 'casa' }> {
   return api.get(`/comprovantes/preferencia?casa_id=${casaId}`);
@@ -54,7 +64,7 @@ export function definirVisibilidadeDoComprovante(id: number, visibilidade: 'priv
   return api.put<Comprovante>(`/comprovantes/${id}/visibilidade`, { visibilidade });
 }
 
-/** "Excluir" desativa; o arquivo original continua guardado. */
+/** Arquivar (antes "excluir"): sai da lista e fica em Arquivados; o arquivo continua guardado. */
 export function excluirComprovante(id: number): Promise<void> {
   return api.delete<void>(`/comprovantes/${id}`);
 }
@@ -65,6 +75,6 @@ export function getSugestoesDoComprovante(id: number): Promise<SugestoesDoCompro
 }
 
 /** Pacote para o contador: ZIP com os arquivos originais e um índice em CSV (C3). */
-export function baixarPacoteDeComprovantes(casaId: number, de: string, ate: string): Promise<{ data: ArrayBuffer; filename: string | null }> {
-  return api.getBinary(caminhoDaExportacao(casaId, de, ate));
+export function baixarPacoteDeComprovantes(casaId: number, de: string, ate: string, incluirArquivados = false): Promise<{ data: ArrayBuffer; filename: string | null }> {
+  return api.getBinary(caminhoDaExportacao(casaId, de, ate, incluirArquivados));
 }

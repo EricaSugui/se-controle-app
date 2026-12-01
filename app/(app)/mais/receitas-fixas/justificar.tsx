@@ -5,13 +5,16 @@ import { createExcecaoReceitaFixa } from '@/src/services/api/receitasFixas';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency } from '@/src/utils/formatters';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 export default function JustificarReceitaFixaScreen() {
+  const { moedaDaCasa } = useMoedas();
   const params = useLocalSearchParams<{
     receitaFixaId: string;
     competenciaReferencia: string;
     descricao: string;
     valorEsperado: string;
+    casaId?: string;
   }>();
   const navigation = useNavigation();
 
@@ -56,7 +59,7 @@ export default function JustificarReceitaFixaScreen() {
           {params.descricao}
           {'\n'}Competência {params.competenciaReferencia}
           {'\n'}Valor esperado:{' '}
-          {params.valorEsperado ? formatCurrency(Number(params.valorEsperado)) : 'variável'}
+          {params.valorEsperado ? formatCurrency(Number(params.valorEsperado), moedaDaCasa(params.casaId ? Number(params.casaId) : null)) : 'variável'}
         </Text>
 
         <Text style={styles.label}>Motivo</Text>

@@ -4,6 +4,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { MonthPicker, competenciaParaData, dataParaCompetencia } from '@/src/components/ui/MonthPicker';
 import { getFechamentoMensal } from '@/src/services/api/fechamentoMensal';
 import { formatCurrency } from '@/src/utils/formatters';
+import { SeletorMoedaEmFoco } from '@/src/components/ui/SeletorMoedaEmFoco';
+import { useMoedaEmFoco } from '@/src/context/MoedasContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import type { Dashboard } from '@/src/types';
 
@@ -19,6 +21,7 @@ function indiceCompetencia(competencia: string): number {
 }
 
 export default function RelatoriosScreen() {
+  const { moedaEmFoco } = useMoedaEmFoco();
   const [de, setDe] = useState(() => competenciaMesesAtras(5));
   const [ate, setAte] = useState(competenciaAtual);
   const [seletorDeVisivel, setSeletorDeVisivel] = useState(false);
@@ -51,7 +54,8 @@ export default function RelatoriosScreen() {
   // todos os meses).
   const casas: { id: number; nome: string }[] = [];
   for (const mes of meses) {
-    for (const casa of mes.casas) {
+    // nenhuma soma mistura moedas: só as casas da moeda em foco
+    for (const casa of mes.casas.filter((c) => (c.moeda ?? 'BRL') === moedaEmFoco)) {
       if (!casas.some((c) => c.id === casa.id)) casas.push({ id: casa.id, nome: casa.nome });
     }
   }
@@ -64,6 +68,7 @@ export default function RelatoriosScreen() {
       </Pressable>
 
       <Text style={styles.titulo}>Fechamento mensal</Text>
+      <SeletorMoedaEmFoco />
 
       {casas.length > 1 && (
         <View style={styles.casasRow}>
@@ -121,7 +126,9 @@ export default function RelatoriosScreen() {
           ListEmptyComponent={<Text style={styles.vazio}>Nenhum dado no período.</Text>}
           renderItem={({ item }: { item: Dashboard }) => {
             const casasDoMes =
-              casaFiltroId === null ? item.casas : item.casas.filter((c) => c.id === casaFiltroId);
+              casaFiltroId === null
+                ? item.casas.filter((c) => (c.moeda ?? 'BRL') === moedaEmFoco)
+                : item.casas.filter((c) => c.id === casaFiltroId);
             const receitas = casasDoMes.reduce((acc, c) => acc + c.receitas_total, 0);
             const gastos = casasDoMes.reduce((acc, c) => acc + c.gastos_total, 0);
             const saldo = casasDoMes.reduce((acc, c) => acc + c.saldo_casa, 0);
@@ -140,7 +147,7 @@ export default function RelatoriosScreen() {
                       <View key={c.id} style={styles.linha}>
                         <Text style={styles.porCasaNome}>{c.nome}</Text>
                         <Text style={[styles.porCasaSaldo, { color: c.saldo_casa >= 0 ? '#2e7d32' : '#c62828' }]}>
-                          {formatCurrency(c.saldo_casa)}
+                          {formatCurrency(c.saldo_casa, moedaEmFoco)}
                         </Text>
                       </View>
                     ))}
@@ -169,10 +176,11 @@ export default function RelatoriosScreen() {
 }
 
 function Linha({ label, valor, cor }: { label: string; valor: number; cor: string }) {
+  const { moedaEmFoco } = useMoedaEmFoco();
   return (
     <View style={styles.linha}>
       <Text style={styles.linhaLabel}>{label}</Text>
-      <Text style={[styles.linhaValor, { color: cor }]}>{formatCurrency(valor)}</Text>
+      <Text style={[styles.linhaValor, { color: cor }]}>{formatCurrency(valor, moedaEmFoco)}</Text>
     </View>
   );
 }

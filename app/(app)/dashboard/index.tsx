@@ -11,6 +11,8 @@ import { getStatusDespesasFixas } from '@/src/services/api/despesasFixas';
 import { getStatusReceitasFixas } from '@/src/services/api/receitasFixas';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { formatCurrency } from '@/src/utils/formatters';
+import { SeletorMoedaEmFoco } from '@/src/components/ui/SeletorMoedaEmFoco';
+import { useMoedaEmFoco } from '@/src/context/MoedasContext';
 import { cores, raio } from '@/src/theme/tokens';
 import { useAuth } from '@/src/context/AuthContext';
 import { nomeCasa, ordenarCasas } from '@/src/utils/casas';
@@ -29,6 +31,7 @@ export default function DashboardScreen() {
   const [recebimentosAtrasados, setRecebimentosAtrasados] = useState(0);
   // Acima de 768px os 4 resumos cabem lado a lado; abaixo, viram linhas.
   const { compacto } = useBreakpoint();
+  const { moedaEmFoco } = useMoedaEmFoco();
   const state = useDashboard(competencia, eixo, user?.casa_principal_id ?? undefined);
 
   useFocusEffect(
@@ -64,9 +67,12 @@ export default function DashboardScreen() {
 
   const { data } = state;
 
-  const receitas_total = data.casas.reduce((acc, c) => acc + c.receitas_total, 0);
-  const gastos_total = data.casas.reduce((acc, c) => acc + c.gastos_total, 0);
-  const saldo = data.casas.reduce((acc, c) => acc + c.saldo_casa, 0);
+  // nenhuma soma mistura moedas: os totais são das casas na moeda em foco
+  const casasNoFoco = data.casas.filter((c) => (c.moeda ?? 'BRL') === moedaEmFoco);
+  const receitas_total = casasNoFoco.reduce((acc, c) => acc + c.receitas_total, 0);
+  const gastos_total = casasNoFoco.reduce((acc, c) => acc + c.gastos_total, 0);
+  const saldo = casasNoFoco.reduce((acc, c) => acc + c.saldo_casa, 0);
+  const minhaParte = data.minha_parte_por_moeda?.[moedaEmFoco] ?? (moedaEmFoco === 'BRL' ? data.minha_parte_total : 0);
 
   return (
     <>
@@ -128,10 +134,11 @@ export default function DashboardScreen() {
           competencia={competencia}
         />
 
+        <SeletorMoedaEmFoco />
         <View style={[styles.resumo, !compacto && styles.resumoGrid]}>
           <ResumoItem label="Receitas" valor={receitas_total} cor={cores.positivo} card={!compacto} />
           <ResumoItem label="Gastos" valor={gastos_total} cor={cores.negativo} card={!compacto} />
-          <ResumoItem label="Minha parte" valor={data.minha_parte_total} cor={cores.alerta} card={!compacto} />
+          <ResumoItem label="Minha parte" valor={minhaParte} cor={cores.alerta} card={!compacto} />
           <ResumoItem
             label="Saldo"
             valor={saldo}
@@ -155,14 +162,14 @@ export default function DashboardScreen() {
           {ordenarCasas(data.casas).map((casa) => (
             <View key={casa.id} style={styles.casa}>
               <Text style={styles.casaNome}>{nomeCasa(casa)}</Text>
-              <LinhaCasa label="Receitas" valor={formatCurrency(casa.receitas_total)} />
-              <LinhaCasa label="Despesas" valor={formatCurrency(casa.gastos_total)} />
-              <LinhaCasa label="Saldo" valor={formatCurrency(casa.saldo_casa)} />
+              <LinhaCasa label="Receitas" valor={formatCurrency(casa.receitas_total, casa.moeda)} />
+              <LinhaCasa label="Despesas" valor={formatCurrency(casa.gastos_total, casa.moeda)} />
+              <LinhaCasa label="Saldo" valor={formatCurrency(casa.saldo_casa, casa.moeda)} />
               {/* No espaço pessoal tudo é da pessoa: "minha parte" e custeio
                   seriam sempre o total e 100%. */}
               {!casa.pessoal && (
                 <>
-                  <LinhaCasa label="Minha parte" valor={formatCurrency(casa.minha_parte)} />
+                  <LinhaCasa label="Minha parte" valor={formatCurrency(casa.minha_parte, casa.moeda)} />
                   <LinhaCasa label="Custeio" valor={`${casa.percentual_custeio}%`} />
                 </>
               )}
@@ -235,11 +242,12 @@ function ResumoItem({
   cor: string;
   card: boolean;
 }) {
+  const { formatar } = useMoedaEmFoco();
   return (
     <View style={card ? styles.resumoCard : styles.resumoLinha}>
       <Text style={styles.resumoLabel}>{label}</Text>
       <Text style={[styles.resumoValor, card && styles.resumoValorCard, { color: cor }]}>
-        {formatCurrency(valor)}
+        {formatar(valor)}
       </Text>
     </View>
   );

@@ -20,6 +20,7 @@ import { moedaParaApi } from '@/src/utils/moeda';
 import { cores, raio } from '@/src/theme/tokens';
 import { jornadaFiscalAtiva } from '@/src/utils/recursos';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa, Parcela } from '@/src/types';
+import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 
 type Props = {
   id: number;
@@ -34,6 +35,7 @@ type Props = {
 // entre eles é só o que acontece ao salvar, daí `onSalvo` vir de fora.
 export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
   const [values, setValues] = useState<CompraFormValues | null>(null);
+  const moedaDaCasa = useMoedaDaCasa(values?.casaId);
   const [parcelas, setParcelas] = useState<Parcela[]>([]);
   const [error, setError] = useState<string | null>(null);
   // Vínculo com despesa fixa: o PUT remove o vínculo se os campos forem
@@ -264,7 +266,7 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
             {parcelas.map((p) => (
               <View key={p.id} style={styles.parcelaItem}>
                 <Text style={styles.parcelaTexto}>
-                  {`Parcela ${p.numero_parcela}/${parcelas.length} — ${formatCurrency(p.valor)} — ${formatDate(p.data_caixa)}`}
+                  {`Parcela ${p.numero_parcela}/${parcelas.length} — ${formatCurrency(p.valor, moedaDaCasa)} — ${formatDate(p.data_caixa)}`}
                 </Text>
                 {p.fatura_mes_referencia && (
                   <Text style={styles.parcelaFatura}>Fatura {p.fatura_mes_referencia}</Text>

@@ -5,13 +5,16 @@ import { createExcecaoDespesaFixa } from '@/src/services/api/despesasFixas';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency } from '@/src/utils/formatters';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 export default function JustificarDespesaFixaScreen() {
+  const { moedaDaCasa } = useMoedas();
   const params = useLocalSearchParams<{
     despesaFixaId: string;
     competenciaReferencia: string;
     descricao: string;
     valorReferencia: string;
+    casaId?: string;
   }>();
   const navigation = useNavigation();
 
@@ -55,7 +58,7 @@ export default function JustificarDespesaFixaScreen() {
         <Text style={styles.info}>
           {params.descricao}
           {'\n'}Competência {params.competenciaReferencia}
-          {'\n'}Valor de referência: {formatCurrency(Number(params.valorReferencia))}
+          {'\n'}Valor de referência: {formatCurrency(Number(params.valorReferencia), moedaDaCasa(params.casaId ? Number(params.casaId) : null))}
         </Text>
 
         <Text style={styles.label}>Motivo</Text>

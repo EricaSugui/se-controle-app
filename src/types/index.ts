@@ -73,6 +73,8 @@ export type Casa = {
   acerto_eixo: EixoAcerto;
   // País fiscal da casa (separado da moeda): decide as naturezas de dedutível
   pais?: PaisFiscal;
+  // Moeda da casa: todo valor oficial dela é nesta moeda (P2). Sem o campo = BRL.
+  moeda?: MoedaEstrangeira;
   created_at: string;
 };
 
@@ -94,11 +96,16 @@ export type CasaDashboard = {
   saldo_casa: number;
   percentual_custeio: number;
   minha_parte: number;
+  moeda?: MoedaEstrangeira; // sem o campo = BRL
+  pais?: PaisFiscal;
 };
 
 export type Dashboard = {
   competencia: string;
+  /** Soma só das casas em reais (nenhuma soma mistura moedas). */
   minha_parte_total: number;
+  /** Minha parte por moeda, ex.: { BRL: 1200, USD: 300 }. */
+  minha_parte_por_moeda?: Record<string, number>;
   casas: CasaDashboard[];
 };
 
@@ -202,7 +209,10 @@ export type CompraInput = {
 };
 
 // ─── Outra moeda (P2b) ───────────────────────────────────────────────────
-export type MoedaEstrangeira = 'USD' | 'EUR' | 'GBP' | 'JPY';
+// Uma moeda aceita no sistema. É "estrangeira" em relação à casa: numa casa em
+// dólar, o real também é moeda original de um lançamento (por isso BRL entra).
+export type MoedaEstrangeira = 'USD' | 'EUR' | 'GBP' | 'JPY' | 'BRL';
+export type MoedaDaCasa = MoedaEstrangeira;
 export type EstadoConversao = 'estimada' | 'confirmada';
 export type FonteConversao = 'ultima_confirmada' | 'ptax' | 'fatura' | 'extrato' | 'manual';
 export type CotacaoSugerida = {
@@ -840,7 +850,8 @@ export type SugestoesDoComprovante = {
 // Agnóstico por país: a natureza fiscal é um catálogo por país, a casa tem
 // país, e a categoria só SUGERE a natureza. A decisão final fica na despesa.
 
-export type PaisFiscal = 'BR' | 'US' | 'JP';
+// ZZ = várias / automático (casa com notas de países diferentes; sem catálogo fiscal)
+export type PaisFiscal = 'BR' | 'US' | 'JP' | 'ZZ';
 export type StatusFiscal = 'dedutivel' | 'nao_dedutivel';
 
 export type NaturezaFiscal = {

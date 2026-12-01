@@ -5,6 +5,7 @@ import { getReceitasFixas } from '@/src/services/api/receitasFixas';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import { formatCurrency } from '@/src/utils/formatters';
 import type { ReceitaFixa } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 type Filtro = 'vigentes' | 'encerradas' | 'todas';
 
@@ -22,6 +23,7 @@ function hojeISO(): string {
 }
 
 export default function ContratosReceitasScreen() {
+  const { moedaDaCasa } = useMoedas();
   const [filtro, setFiltro] = useState<Filtro>('vigentes');
   const [itens, setItens] = useState<ReceitaFixa[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,7 +105,7 @@ export default function ContratosReceitasScreen() {
                 </View>
                 <Text style={styles.itemValor}>
                   {item.valor_esperado != null
-                    ? `${item.tipo_confiabilidade === 'variavel' ? '~' : ''}${formatCurrency(item.valor_esperado)}`
+                    ? `${item.tipo_confiabilidade === 'variavel' ? '~' : ''}${formatCurrency(item.valor_esperado, moedaDaCasa(item.casa_id))}`
                     : 'variável'}
                   {item.moeda_original && item.valor_original_esperado != null
                     ? `\n${formatarEmMoeda(Number(item.valor_original_esperado), item.moeda_original)}`

@@ -4,8 +4,10 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { listarAcertos } from '@/src/services/api/acerto';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { AcertoRelatorioResumo } from '@/src/types';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 export default function AcertosScreen() {
+  const { moedaDaCasa } = useMoedas();
   const { id, nome } = useLocalSearchParams<{ id: string; nome?: string }>();
   const casaId = Number(id);
   const [acertos, setAcertos] = useState<AcertoRelatorioResumo[]>([]);
@@ -48,7 +50,7 @@ export default function AcertosScreen() {
         >
           <View style={styles.row}>
             <Text style={styles.title}>Acerto de {formatDate(acerto.confirmado_em)}</Text>
-            <Text style={styles.total}>{formatCurrency(acerto.total)}</Text>
+            <Text style={styles.total}>{formatCurrency(acerto.total, moedaDaCasa(casaId))}</Text>
           </View>
           <Text style={styles.detail}>{acerto.nome_casa} · {acerto.moeda}</Text>
           <Text style={styles.link}>Ver relatório ›</Text>

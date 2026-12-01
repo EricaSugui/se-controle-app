@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { definirVisibilidadeDoComprovante, excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
+import { definirVisibilidadeDoComprovante, desarquivarComprovante, descartarComprovante, excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
 import { SugestoesDoComprovanteSheet } from '@/src/components/domain/SugestoesDoComprovanteSheet';
@@ -12,15 +12,17 @@ type Props = {
   comprovante: Comprovante;
   /** Texto e ação de ligar/desligar; some se não vier. */
   acaoDeLigacao?: { texto: string; aoPressionar: () => void };
-  /** Depois de editar os dados da nota ou excluir: recarregar a lista. */
+  /** Depois de editar os dados da nota ou arquivar: recarregar a lista. */
   aoMudar: () => void;
+  /** Na seção Arquivados: só ver, desarquivar e apagar para sempre. */
+  arquivado?: boolean;
 };
 
 /**
  * Uma linha de comprovante: o que a nota diz, "Ver" (link temporário do
  * arquivo original) e "Excluir" (desativa; o arquivo original fica guardado).
  */
-export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Props) {
+export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquivado = false }: Props) {
   const [abrindo, setAbrindo] = useState(false);
   const [editando, setEditando] = useState(false);
   const [sugerindo, setSugerindo] = useState(false);
@@ -34,7 +36,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
     );
   }
   // sem despesa ainda: é a hora de achar a que combina (ou criar uma)
-  const semDespesa = c.compra_id == null;
+  const semDespesa = c.compra_id == null && !arquivado;
   const linhas = linhasDaSugestao(c);
 
   async function ver() {
@@ -63,12 +65,41 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
     }
   }
 
-  function excluir() {
+  function apagarParaSempre() {
     confirmar(
       {
-        titulo: 'Excluir comprovante?',
-        mensagem: 'Ele sai da lista, mas o arquivo original continua guardado.',
-        textoConfirmar: 'Excluir',
+        titulo: 'Apagar para sempre?',
+        mensagem:
+          'O arquivo e os dados lidos da nota serão apagados e não dá para recuperar. A despesa continua. ' +
+          'Se precisar do arquivo, exporte os comprovantes antes (em Mais > Comprovantes).',
+        textoConfirmar: 'Apagar para sempre',
+      },
+      async () => {
+        try {
+          await descartarComprovante(c.id);
+          aoMudar();
+        } catch (e: unknown) {
+          notificar('Erro', (e as Error).message);
+        }
+      }
+    );
+  }
+
+  async function desarquivar() {
+    try {
+      await desarquivarComprovante(c.id);
+      aoMudar();
+    } catch (e: unknown) {
+      notificar('Erro', (e as Error).message);
+    }
+  }
+
+  function arquivar() {
+    confirmar(
+      {
+        titulo: 'Arquivar comprovante?',
+        mensagem: 'Ele sai da lista e fica em Arquivados, com o arquivo guardado. Dá para desarquivar quando quiser.',
+        textoConfirmar: 'Arquivar',
       },
       async () => {
         try {
@@ -103,29 +134,39 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
         <Pressable onPress={ver} disabled={abrindo} accessibilityRole="link">
           {abrindo ? <ActivityIndicator size="small" /> : <Text style={styles.link}>Ver</Text>}
         </Pressable>
-        {acaoDeLigacao && (
+        {arquivado && c.pode_editar && (
+          <Pressable onPress={desarquivar} accessibilityRole="link">
+            <Text style={styles.link}>Desarquivar</Text>
+          </Pressable>
+        )}
+        {!arquivado && acaoDeLigacao && (
           <Pressable onPress={acaoDeLigacao.aoPressionar} accessibilityRole="link">
             <Text style={styles.link}>{acaoDeLigacao.texto}</Text>
           </Pressable>
         )}
-        {semDespesa && (
+        {!arquivado && semDespesa && (
           <Pressable onPress={() => setSugerindo(true)} accessibilityRole="link">
             <Text style={styles.link}>Achar despesa</Text>
           </Pressable>
         )}
-        {c.sou_dono && (
+        {!arquivado && c.sou_dono && (
           <Pressable onPress={mudarVisibilidade} accessibilityRole="link">
             <Text style={styles.link}>{c.visibilidade === 'casa' ? 'Deixar privado' : 'Compartilhar com a casa'}</Text>
           </Pressable>
         )}
-        {c.pode_editar && (
+        {!arquivado && c.pode_editar && (
           <Pressable onPress={() => setEditando(true)} accessibilityRole="link">
             <Text style={styles.link}>{temDadosDaNota(c) ? 'Editar dados' : 'Preencher dados da nota'}</Text>
           </Pressable>
         )}
+        {!arquivado && c.pode_editar && (
+          <Pressable onPress={arquivar} accessibilityRole="link">
+            <Text style={styles.linkPerigo}>Arquivar</Text>
+          </Pressable>
+        )}
         {c.pode_editar && (
-          <Pressable onPress={excluir} accessibilityRole="link">
-            <Text style={styles.linkPerigo}>Excluir</Text>
+          <Pressable onPress={apagarParaSempre} accessibilityRole="link">
+            <Text style={styles.linkPerigo}>Apagar para sempre</Text>
           </Pressable>
         )}
       </View>

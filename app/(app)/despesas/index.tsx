@@ -14,6 +14,8 @@ import { cores, raio } from '@/src/theme/tokens';
 import { competenciaAtual, intervaloDaCompetencia } from '@/src/utils/competencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { SeletorMoedaEmFoco } from '@/src/components/ui/SeletorMoedaEmFoco';
+import { useMoedaEmFoco, useMoedas } from '@/src/context/MoedasContext';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -33,7 +35,10 @@ export default function GastosScreen() {
   const editandoId = params.editar ? Number(params.editar) : null;
 
   const [seletorVisivel, setSeletorVisivel] = useState(false);
-  const [itens, setItens] = useState<LinhaDespesa[]>([]);
+  const [todosItens, setItens] = useState<LinhaDespesa[]>([]);
+  // nenhuma soma mistura moedas: a lista mostra as casas da moeda em foco
+  const { noFoco, moedaEmFoco } = useMoedaEmFoco();
+  const itens = useMemo(() => noFoco(todosItens, (l) => l.casaId), [todosItens, noFoco]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Os 4 campos de cada card já são colunas querendo existir; acima de
@@ -173,6 +178,7 @@ export default function GastosScreen() {
 
         {!compacto && <BotaoNova />}
       </View>
+      <SeletorMoedaEmFoco />
 
       <View style={styles.corpo}>
         {compacto ? (
@@ -184,10 +190,11 @@ export default function GastosScreen() {
             stickySectionHeadersEnabled={false}
             ListEmptyComponent={vazio}
             renderSectionHeader={({ section }) => (
-              <CabecalhoDia titulo={section.titulo} total={section.total} cor={cores.negativo} />
+              <CabecalhoDia titulo={section.titulo} total={section.total} cor={cores.negativo} moeda={moedaEmFoco} />
             )}
             renderItem={({ item }) => (
               <LinhaLancamento
+                moeda={moedaEmFoco}
                 titulo={item.descricao || item.categoria_nome || 'Sem descrição'}
                 subtitulo={[item.categoria_nome, item.pessoa_nome, rotuloMoeda(item)].filter(Boolean).join(' · ')}
                 valor={item.valor}
@@ -257,6 +264,7 @@ export default function GastosScreen() {
 
       {detalhe && (
         <DetalhesLancamento
+          moeda={moedaEmFoco}
           visivel
           titulo={detalhe.descricao || detalhe.categoria_nome || 'Despesa'}
           valor={detalhe.valor}
@@ -274,14 +282,14 @@ export default function GastosScreen() {
               ? [{
                   rotulo: 'Parcelas',
                   valor: detalhe.numeroParcela != null
-                    ? `${detalhe.numeroParcela}/${detalhe.totalParcelas} · total ${formatCurrency(detalhe.valorParcela * detalhe.totalParcelas)}`
-                    : `${detalhe.totalParcelas}x de ${formatCurrency(detalhe.valorParcela)}`,
+                    ? `${detalhe.numeroParcela}/${detalhe.totalParcelas} · total ${formatCurrency(detalhe.valorParcela * detalhe.totalParcelas, moedaEmFoco)}`
+                    : `${detalhe.totalParcelas}x de ${formatCurrency(detalhe.valorParcela, moedaEmFoco)}`,
                 }]
               : []),
             ...(detalhe.moedaOriginal && detalhe.valorOriginal != null
               ? [{
                   rotulo: detalhe.conversao === 'estimada' ? 'Em outra moeda (estimado)' : 'Em outra moeda',
-                  valor: textoValorDuplo(detalhe.valor, detalhe.moedaOriginal, detalhe.valorOriginal),
+                  valor: textoValorDuplo(detalhe.valor, detalhe.moedaOriginal, detalhe.valorOriginal, moedaEmFoco),
                 }]
               : []),
             { rotulo: 'Competência', valor: detalhe.competencia },
@@ -444,6 +452,7 @@ function LinhaTabela({
   onExcluir: () => void;
 }) {
   const { hover, hoverProps } = useHover();
+  const moeda = useMoedas().moedaDaCasa(item.casaId);
 
   return (
     <View {...hoverProps} style={[styles.tr, hover && styles.trHover, selecionado && styles.trSelecionada]}>
@@ -463,12 +472,12 @@ function LinhaTabela({
       </Text>
 
       <View style={COL.valor}>
-        <Text style={styles.tdValor}>{formatCurrency(item.valor)}</Text>
+        <Text style={styles.tdValor}>{formatCurrency(item.valor, moeda)}</Text>
         {item.totalParcelas > 1 && (
           <Text style={styles.tdParcelas}>
             {item.numeroParcela != null
               ? `Parcela ${item.numeroParcela}/${item.totalParcelas}`
-              : `${item.totalParcelas}x de ${formatCurrency(item.valorParcela)}`}
+              : `${item.totalParcelas}x de ${formatCurrency(item.valorParcela, moeda)}`}
           </Text>
         )}
         {rotuloMoeda(item) && <Text style={styles.tdParcelas}>{rotuloMoeda(item)}</Text>}
