@@ -1,7 +1,12 @@
-export function formatCurrency(value: number): string {
-  // Coage para número: NUMERIC do Postgres pode chegar como string em
-  // backends antigos, e undefined/null não devem derrubar a tela inteira.
-  return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+import { formatarEmMoeda } from './moeda';
+
+/**
+ * Valor na moeda da casa (padrão: reais). Coage para número: NUMERIC do
+ * Postgres pode chegar como string em backends antigos, e undefined/null não
+ * devem derrubar a tela inteira.
+ */
+export function formatCurrency(value: number, moeda: string = 'BRL'): string {
+  return formatarEmMoeda(Number(value), moeda);
 }
 
 export function formatDate(isoDate: string): string {
