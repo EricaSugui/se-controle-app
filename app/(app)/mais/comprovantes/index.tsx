@@ -7,10 +7,11 @@ import { EscolherDespesaSheet } from '@/src/components/domain/EscolherDespesaShe
 import { ExportarComprovantes } from '@/src/components/domain/ExportarComprovantes';
 import { PreferenciaDeComprovantes } from '@/src/components/domain/PreferenciaDeComprovantes';
 import { EmptyState } from '@/src/components/ui/EmptyState';
+import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getComprovantes, getEtiquetasUsadas, ligarComprovante } from '@/src/services/api/comprovantes';
-import { casaInicial, nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
+import { casaInicial, soEspacoPessoal } from '@/src/utils/casas';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
@@ -128,15 +129,7 @@ export default function ComprovantesScreen() {
         Os arquivos ficam guardados por até 5 anos depois do fim do ano da despesa e depois são apagados (a despesa continua). Você pode arquivar (sai da lista, o arquivo fica guardado) ou apagar para sempre, quando quiser.
       </Text>
 
-      {!soEspacoPessoal(casas) && (
-        <View style={styles.chips}>
-          {ordenarCasas(casas).map((c) => (
-            <Pressable key={c.id} style={[styles.chip, casaId === c.id && styles.chipAtivo]} onPress={() => setCasaId(c.id)}>
-              <Text style={[styles.chipTexto, casaId === c.id && styles.chipTextoAtivo]}>{nomeCasa(c)}</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {!soEspacoPessoal(casas) && <SeletorDeCasa casas={casas} valor={casaId} onChange={setCasaId} />}
 
       {casaId != null && <PreferenciaDeComprovantes casaId={casaId} />}
 
