@@ -2,12 +2,19 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { createCasa } from '@/src/services/api/casas';
+import { EscolhaPaisEMoeda } from '@/src/components/domain/EscolhaPaisEMoeda';
 import { useAuth } from '@/src/context/AuthContext';
+import { useMoedas } from '@/src/context/MoedasContext';
+import { moedaSugeridaPeloPais } from '@/src/utils/moeda';
+import type { MoedaEstrangeira, PaisFiscal } from '@/src/types';
 import { notificar } from '@/src/utils/confirmar';
 
 export default function NovaCasaScreen() {
   const { user } = useAuth();
+  const { recarregar } = useMoedas();
   const [nome, setNome] = useState('');
+  const [pais, setPais] = useState<PaisFiscal>('BR');
+  const [moeda, setMoeda] = useState<MoedaEstrangeira>('BRL');
   const [salvando, setSalvando] = useState(false);
 
   // A tela fica montada entre navegações — sem o reset, reabrir "+ Nova
@@ -15,6 +22,8 @@ export default function NovaCasaScreen() {
   useFocusEffect(
     useCallback(() => {
       setNome('');
+      setPais('BR');
+      setMoeda('BRL');
     }, [])
   );
 
@@ -24,7 +33,8 @@ export default function NovaCasaScreen() {
 
     setSalvando(true);
     try {
-      await createCasa(nomeTrimmed);
+      await createCasa(nomeTrimmed, { moeda, pais });
+      await recarregar();
       router.back();
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
@@ -44,6 +54,18 @@ export default function NovaCasaScreen() {
         autoFocus
         returnKeyType="done"
         onSubmitEditing={salvar}
+      />
+      <EscolhaPaisEMoeda
+        pais={pais}
+        moeda={moeda}
+        onEscolherPais={(novo) => {
+          setPais(novo);
+          // o país sugere a moeda; a pessoa pode trocar ("várias" não sugere nada)
+          const sugerida = moedaSugeridaPeloPais(novo);
+          if (sugerida) setMoeda(sugerida);
+        }}
+        onEscolherMoeda={setMoeda}
+        ajudaDaMoeda="Depois do primeiro lançamento, a moeda não muda mais."
       />
       <Pressable
         style={[styles.botao, (!nome.trim() || salvando) && styles.botaoDesabilitado]}

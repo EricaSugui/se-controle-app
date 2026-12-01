@@ -137,3 +137,8 @@ export function moedaParaApi(v: CamposMoeda) {
     conversao_fonte: v.conversaoFonte,
   };
 }
+
+/** Moeda que o país sugere ao criar uma casa; "várias" (ZZ) não sugere nada. */
+export function moedaSugeridaPeloPais(pais: string): MoedaEstrangeira | null {
+  return ({ BR: 'BRL', US: 'USD', JP: 'JPY' } as Record<string, MoedaEstrangeira>)[pais] ?? null;
+}
