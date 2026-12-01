@@ -1,7 +1,7 @@
 import { Link, router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/src/context/AuthContext';
-import { jornadaFiscalAtiva } from '@/src/utils/recursos';
+import { comprovantesAtivos, jornadaFiscalAtiva } from '@/src/utils/recursos';
 
 export default function MaisScreen() {
   const { user, signOut } = useAuth();
@@ -20,7 +20,7 @@ export default function MaisScreen() {
       {/* cast: os tipos de rota gerados listam esta pasta como .../importar-extrato/index */}
       <Link href={'/(app)/mais/importar-extrato' as Href}>Importar extrato</Link>
       {/* cast: os tipos de rota gerados listam esta pasta como .../comprovantes/index */}
-      <Link href={'/(app)/mais/comprovantes' as Href}>Comprovantes</Link>
+      {comprovantesAtivos && <Link href={'/(app)/mais/comprovantes' as Href}>Comprovantes</Link>}
       {/* cast: os tipos de rota gerados listam esta pasta como .../imposto-de-renda/index */}
       {jornadaFiscalAtiva && <Link href={'/(app)/mais/imposto-de-renda' as Href}>Imposto de renda</Link>}
       <Link href="/(app)/mais/despesas-fixas">Despesas fixas</Link>
