@@ -662,7 +662,7 @@ export type ImportacaoExtrato = {
   total_ja_resolvidas: number;
   total_saldos: number;
   total_ilegiveis: number;
-  linhas_ilegiveis?: { posicao: number; texto: string; motivo: string }[];
+  linhas_ilegiveis?: { posicao: number; motivo: string }[];
   created_at: string;
   fatura_vencimento?: string | null;
   fatura_total?: number | null;
