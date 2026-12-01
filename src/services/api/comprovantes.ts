@@ -40,6 +40,15 @@ export function ligarComprovante(id: number, compraId: number | null): Promise<C
   return api.put<Comprovante>(`/comprovantes/${id}/compra`, { compra_id: compraId });
 }
 
+/** Preferência da pessoa nesta casa: a visibilidade dos próximos envios. */
+export function getPreferenciaDeComprovantes(casaId: number): Promise<{ visibilidade_padrao: 'privado' | 'casa' }> {
+  return api.get(`/comprovantes/preferencia?casa_id=${casaId}`);
+}
+
+export function definirPreferenciaDeComprovantes(casaId: number, visibilidade: 'privado' | 'casa'): Promise<{ visibilidade_padrao: 'privado' | 'casa' }> {
+  return api.put(`/comprovantes/preferencia?casa_id=${casaId}`, { visibilidade_padrao: visibilidade });
+}
+
 /** Compartilhar com a casa ou voltar para privado (só quem enviou). */
 export function definirVisibilidadeDoComprovante(id: number, visibilidade: 'privado' | 'casa'): Promise<Comprovante> {
   return api.put<Comprovante>(`/comprovantes/${id}/visibilidade`, { visibilidade });
