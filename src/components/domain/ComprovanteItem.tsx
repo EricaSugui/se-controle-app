@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
+import { definirVisibilidadeDoComprovante, excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
 import { SugestoesDoComprovanteSheet } from '@/src/components/domain/SugestoesDoComprovanteSheet';
@@ -24,6 +24,15 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
   const [abrindo, setAbrindo] = useState(false);
   const [editando, setEditando] = useState(false);
   const [sugerindo, setSugerindo] = useState(false);
+  // privado de outra pessoa: só mostra que existe
+  if (c.privado_de_outro) {
+    return (
+      <View style={styles.item}>
+        <Text style={styles.titulo}>🔒 Comprovante privado</Text>
+        <Text style={styles.detalhe}>Outro membro da casa guardou um comprovante desta despesa e não o compartilhou.</Text>
+      </View>
+    );
+  }
   // sem despesa ainda: é a hora de achar a que combina (ou criar uma)
   const semDespesa = c.compra_id == null;
   const linhas = linhasDaSugestao(c);
@@ -42,6 +51,15 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
       notificar('Erro', (e as Error).message);
     } finally {
       setAbrindo(false);
+    }
+  }
+
+  async function mudarVisibilidade() {
+    try {
+      await definirVisibilidadeDoComprovante(c.id, c.visibilidade === 'casa' ? 'privado' : 'casa');
+      aoMudar();
+    } catch (e: unknown) {
+      notificar('Erro', (e as Error).message);
     }
   }
 
@@ -70,6 +88,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
         <View style={styles.textos}>
           <Text style={styles.titulo} numberOfLines={1}>{tituloDoComprovante(c)}</Text>
           <Text style={styles.detalhe}>{detalheDoComprovante(c)}</Text>
+          <Text style={styles.detalhe}>{c.visibilidade === 'casa' ? '👥 Compartilhado com a casa' : '🔒 Só quem enviou vê'}</Text>
         </View>
       </View>
 
@@ -92,6 +111,11 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar }: Prop
         {semDespesa && (
           <Pressable onPress={() => setSugerindo(true)} accessibilityRole="link">
             <Text style={styles.link}>Achar despesa</Text>
+          </Pressable>
+        )}
+        {c.sou_dono && (
+          <Pressable onPress={mudarVisibilidade} accessibilityRole="link">
+            <Text style={styles.link}>{c.visibilidade === 'casa' ? 'Deixar privado' : 'Compartilhar com a casa'}</Text>
           </Pressable>
         )}
         {c.pode_editar && (

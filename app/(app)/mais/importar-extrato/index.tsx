@@ -79,7 +79,6 @@ export default function ImportarExtratoScreen() {
     try {
       const resumo = await importarExtrato({
         cartao_conta_id: contaId,
-        nome_arquivo: arquivo.nome,
         conteudo_base64: base64DoDataUrl(arquivo.dataUrl),
         senha: senhaDoArquivo,
       });

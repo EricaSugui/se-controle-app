@@ -18,6 +18,7 @@ import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
 import { moedaParaApi } from '@/src/utils/moeda';
 import { cores, raio } from '@/src/theme/tokens';
+import { jornadaFiscalAtiva } from '@/src/utils/recursos';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa, Parcela } from '@/src/types';
 
 type Props = {
@@ -275,7 +276,7 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
 
         {/* Comprovantes não dependem do formulário: anexar e ver valem na hora */}
         {values.casaId != null && <ComprovantesDaDespesa compraId={id} casaId={values.casaId} />}
-        {values.casaId != null && (
+        {jornadaFiscalAtiva && values.casaId != null && (
           <DedutivelDaDespesa compraId={id} casaId={values.casaId} categoriaId={values.categoriaId} inicial={fiscal} membros={membros} />
         )}
 

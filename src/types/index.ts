@@ -662,7 +662,7 @@ export type ImportacaoExtrato = {
   total_ja_resolvidas: number;
   total_saldos: number;
   total_ilegiveis: number;
-  linhas_ilegiveis?: { posicao: number; texto: string; motivo: string }[];
+  linhas_ilegiveis?: { posicao: number; motivo: string }[];
   created_at: string;
   fatura_vencimento?: string | null;
   fatura_total?: number | null;
@@ -792,6 +792,11 @@ export type Comprovante = ComprovanteSugestao & {
   sha256: string;
   ativo: boolean;
   created_at: string;
+  /** privado = só quem enviou vê o arquivo e os dados; casa = todos os membros. */
+  visibilidade: 'privado' | 'casa';
+  /** Privado de outra pessoa: só vem que existe (sem arquivo nem dados). */
+  privado_de_outro: boolean;
+  sou_dono: boolean;
   pode_editar: boolean;
 };
 

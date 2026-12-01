@@ -5,6 +5,7 @@ import { BotoesAnexarComprovante } from '@/src/components/domain/BotoesAnexarCom
 import { ComprovanteItem } from '@/src/components/domain/ComprovanteItem';
 import { EscolherDespesaSheet } from '@/src/components/domain/EscolherDespesaSheet';
 import { ExportarComprovantes } from '@/src/components/domain/ExportarComprovantes';
+import { PreferenciaDeComprovantes } from '@/src/components/domain/PreferenciaDeComprovantes';
 import { EmptyState } from '@/src/components/ui/EmptyState';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
 import { getDashboard } from '@/src/services/api/dashboard';
@@ -92,7 +93,7 @@ export default function ComprovantesScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.intro}>
-        Guarde a nota (foto ou PDF) e ligue a uma despesa. Quem está na casa vê os comprovantes dela.
+        Guarde a nota (foto ou PDF) e ligue a uma despesa. Por padrão, só quem enviou vê o arquivo; você pode compartilhar com a casa.
       </Text>
 
       {!soEspacoPessoal(casas) && (
@@ -104,6 +105,8 @@ export default function ComprovantesScreen() {
           ))}
         </View>
       )}
+
+      {casaId != null && <PreferenciaDeComprovantes casaId={casaId} />}
 
       <BotoesAnexarComprovante enviando={enviando} onAnexar={anexar} />
 
