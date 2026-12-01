@@ -9,11 +9,11 @@ import { formatCurrency } from '@/src/utils/formatters';
 // cabeçalho por dia com o total, linha compacta de 2 linhas com a seta ›
 // (toque abre os detalhes) e uma janela de detalhes com Editar e Excluir.
 
-export function CabecalhoDia({ titulo, total, cor }: { titulo: string; total: number; cor: string }) {
+export function CabecalhoDia({ titulo, total, cor, moeda = 'BRL' }: { titulo: string; total: number; cor: string; moeda?: string }) {
   return (
     <View style={styles.dia}>
       <Text style={styles.diaTitulo}>{titulo.toUpperCase()}</Text>
-      <Text style={[styles.diaTotal, { color: cor }]}>{formatCurrency(total)}</Text>
+      <Text style={[styles.diaTotal, { color: cor }]}>{formatCurrency(total, moeda)}</Text>
     </View>
   );
 }
@@ -25,10 +25,11 @@ type LinhaProps = {
   cor: string;
   recorrente?: boolean;
   complemento?: string; // ex.: "3x" (parcelas)
+  moeda?: string; // moeda da casa (padrão: reais)
   onPress: () => void;
 };
 
-export function LinhaLancamento({ titulo, subtitulo, valor, cor, recorrente, complemento, onPress }: LinhaProps) {
+export function LinhaLancamento({ titulo, subtitulo, valor, cor, recorrente, complemento, moeda = 'BRL', onPress }: LinhaProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -46,7 +47,7 @@ export function LinhaLancamento({ titulo, subtitulo, valor, cor, recorrente, com
             )}
             {titulo}
           </Text>
-          <Text style={[styles.valor, { color: cor }]}>{formatCurrency(valor)}</Text>
+          <Text style={[styles.valor, { color: cor }]}>{formatCurrency(valor, moeda)}</Text>
         </View>
         <View style={styles.linhaTopo}>
           <Text style={styles.subtitulo} numberOfLines={1}>{subtitulo}</Text>
@@ -67,6 +68,7 @@ type DetalhesProps = {
   cor: string;
   linhas: LinhaDetalhe[];
   marca?: ReactNode; // ex.: MarcaRecorrencia
+  moeda?: string; // moeda da casa (padrão: reais)
   podeEditar: boolean;
   onEditar: () => void;
   onExcluir: () => void;
@@ -74,11 +76,11 @@ type DetalhesProps = {
 };
 
 export function DetalhesLancamento({
-  visivel, titulo, valor, cor, linhas, marca, podeEditar, onEditar, onExcluir, onFechar,
+  visivel, titulo, valor, cor, linhas, marca, moeda = 'BRL', podeEditar, onEditar, onExcluir, onFechar,
 }: DetalhesProps) {
   return (
     <Sheet visivel={visivel} titulo={titulo} onFechar={onFechar}>
-      <Text style={[styles.detalheValor, { color: cor }]}>{formatCurrency(valor)}</Text>
+      <Text style={[styles.detalheValor, { color: cor }]}>{formatCurrency(valor, moeda)}</Text>
       {marca}
       <View style={styles.detalheLinhas}>
         {linhas.map((l) => (
