@@ -9,6 +9,7 @@ import { PreferenciaDeComprovantes } from '@/src/components/domain/PreferenciaDe
 import { EmptyState } from '@/src/components/ui/EmptyState';
 import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
+import { ComprovanteRepetidoSheet } from '@/src/components/domain/ComprovanteRepetidoSheet';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getComprovantes, getEtiquetasUsadas, ligarComprovante } from '@/src/services/api/comprovantes';
 import { casaInicial, soEspacoPessoal } from '@/src/utils/casas';
@@ -100,7 +101,7 @@ export default function ComprovantesScreen() {
     if (casaId != null && verArquivados) carregarArquivados(casaId);
   }, [casaId, verArquivados, carregarArquivados]);
 
-  const { enviando, anexar } = useEnvioComprovante(casaId, null, recarregar);
+  const { enviando, anexar, pergunta } = useEnvioComprovante(casaId, null, recarregar);
 
   async function ligar(compraId: number) {
     const id = ligando;
@@ -134,6 +135,7 @@ export default function ComprovantesScreen() {
       {casaId != null && <PreferenciaDeComprovantes casaId={casaId} />}
 
       <BotoesAnexarComprovante enviando={enviando} onAnexar={anexar} />
+      <ComprovanteRepetidoSheet pergunta={pergunta} />
 
       <Text style={styles.titulo}>Caixa de entrada</Text>
       {lista == null ? (

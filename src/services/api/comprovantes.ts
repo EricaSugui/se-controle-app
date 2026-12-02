@@ -23,6 +23,8 @@ export function enviarComprovante(input: {
   conteudo_base64: string;
   /** Padrão no servidor: privado. */
   visibilidade?: 'privado' | 'casa';
+  /** Se parecer repetido, o servidor não guarda e responde 409 (codigo "comprovante_repetido" ou "comprovante_apagado"). */
+  perguntar_repetido?: boolean;
 } & ComprovanteSugestao): Promise<ComprovanteEnviado> {
   return api.post<ComprovanteEnviado>('/comprovantes', input);
 }
