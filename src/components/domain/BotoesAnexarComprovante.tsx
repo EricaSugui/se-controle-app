@@ -1,6 +1,10 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { podeEscolherArquivo } from '@/src/components/ui/escolherArquivo';
+import { notificar } from '@/src/utils/confirmar';
 import { cores, raio } from '@/src/theme/tokens';
+
+// endereço do Tenência no navegador, por ambiente; sem ele, fica só o aviso
+const ENDERECO_WEB = process.env.EXPO_PUBLIC_WEB_URL;
 
 type Props = {
   enviando: boolean;
@@ -15,9 +19,18 @@ type Props = {
 export function BotoesAnexarComprovante({ enviando, onAnexar }: Props) {
   if (!podeEscolherArquivo) {
     return (
-      <Text style={styles.nota}>
-        Anexar comprovante ainda não está disponível neste app. Use o Tenência no navegador do celular ou do computador.
-      </Text>
+      <View style={styles.semSeletor}>
+        <Text style={styles.nota}>Para anexar ou fotografar uma nota, use o Tenência no navegador. O que você enviar aparece aqui.</Text>
+        {ENDERECO_WEB ? (
+          <Pressable
+            style={[styles.botao, styles.abrir]}
+            onPress={() => Linking.openURL(ENDERECO_WEB).catch(() => notificar('Erro', 'Não foi possível abrir o navegador.'))}
+            accessibilityRole="link"
+          >
+            <Text style={styles.texto}>Abrir no navegador</Text>
+          </Pressable>
+        ) : null}
+      </View>
     );
   }
 
@@ -39,4 +52,6 @@ const styles = StyleSheet.create({
   desabilitado: { opacity: 0.5 },
   texto:        { color: cores.primaria, fontWeight: '600', fontSize: 14 },
   nota:         { fontSize: 13, color: cores.textoSuave },
+  semSeletor:   { gap: 8 },
+  abrir:        { alignSelf: 'flex-start' },
 });

@@ -349,6 +349,10 @@ do Firebase e App Distribution, assinatura).
   referenciado pelo `app.json`) só é usado pelo prebuild e deve ser igual
   ao de `src/prod/`.
 
+  **Coleta automática desligada** (`front/firebase.json`, 02/12/2026): Analytics, identificadores de
+  publicidade e do aparelho e Crashlytics. Só religar com política de privacidade e escolha da pessoa
+  (achado A1 da investigação de LGPD). Vale a partir da APK 1.1.0.
+
   Remote Config e Analytics são por **projeto** Firebase. A divisão é:
 
   | Projeto | Apps | Remote Config |
