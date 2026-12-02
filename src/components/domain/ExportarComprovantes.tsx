@@ -16,7 +16,7 @@ function hojeISO(): string {
  * Pacote para o contador (C3): ZIP com os arquivos originais dos comprovantes
  * da casa no período e um índice em planilha que liga cada arquivo à despesa.
  */
-export function ExportarComprovantes({ casaId }: { casaId: number }) {
+export function ExportarComprovantes({ casaId, semTitulo = false }: { casaId: number; semTitulo?: boolean }) {
   const atalhos = periodosRapidos(hojeISO());
   const [de, setDe] = useState(atalhos[2].de); // este ano
   const [ate, setAte] = useState(atalhos[2].ate);
@@ -46,8 +46,8 @@ export function ExportarComprovantes({ casaId }: { casaId: number }) {
   }
 
   return (
-    <View style={styles.secao}>
-      <Text style={styles.titulo}>Exportar para o contador</Text>
+    <View style={semTitulo ? styles.semMoldura : styles.secao}>
+      {!semTitulo && <Text style={styles.titulo}>Exportar para o contador</Text>}
       <Text style={styles.ajuda}>
         Um ZIP com os arquivos originais dos comprovantes da casa e uma planilha (indice.csv) que liga cada arquivo à despesa:
         data, estabelecimento, valores e categoria. O período vale pela data da despesa.
@@ -111,6 +111,7 @@ export function ExportarComprovantes({ casaId }: { casaId: number }) {
 
 const styles = StyleSheet.create({
   secao:          { gap: 10, marginTop: 24, paddingTop: 20, borderTopWidth: 1, borderTopColor: cores.bordaSuave },
+  semMoldura:     { gap: 10 },
   titulo:         { fontSize: 14, fontWeight: '600', color: cores.textoMedio, textTransform: 'uppercase', letterSpacing: 0.5 },
   ajuda:          { fontSize: 13, color: cores.textoMedio },
   atalhos:        { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

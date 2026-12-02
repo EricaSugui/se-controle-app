@@ -7,7 +7,9 @@ import { EscolherDespesaSheet } from '@/src/components/domain/EscolherDespesaShe
 import { ExportarComprovantes } from '@/src/components/domain/ExportarComprovantes';
 import { PreferenciaDeComprovantes } from '@/src/components/domain/PreferenciaDeComprovantes';
 import { EmptyState } from '@/src/components/ui/EmptyState';
+import { SecaoRecolhivel } from '@/src/components/ui/SecaoRecolhivel';
 import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
+import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
 import { ComprovanteRepetidoSheet } from '@/src/components/domain/ComprovanteRepetidoSheet';
 import { getDashboard } from '@/src/services/api/dashboard';
@@ -26,6 +28,11 @@ import type { CasaDashboard, Comprovante } from '@/src/types';
 
 export default function ComprovantesScreen() {
   const { user } = useAuth();
+  const { compacto } = useBreakpoint();
+  // no celular as seções começam fechadas; na tela larga, estas três ficam sempre abertas
+  const [verCaixa, setVerCaixa] = useState(false);
+  const [verEtiquetas, setVerEtiquetas] = useState(false);
+  const [verExportar, setVerExportar] = useState(false);
   const [casas, setCasas] = useState<CasaDashboard[]>([]);
   const [casaId, setCasaId] = useState<number | null>(null);
   const [lista, setLista] = useState<Comprovante[] | null>(null);
@@ -116,7 +123,13 @@ export default function ComprovantesScreen() {
     if (casaId != null && verArquivados) carregarArquivados(casaId);
   }, [casaId, verArquivados, carregarArquivados]);
 
-  const { enviando, anexar, pergunta } = useEnvioComprovante(casaId, null, recarregar);
+  // depois de um envio a caixa abre sozinha, para a pessoa ver que o arquivo entrou
+  const aposEnvio = useCallback(() => {
+    setVerCaixa(true);
+    recarregar();
+  }, [recarregar]);
+
+  const { enviando, anexar, pergunta } = useEnvioComprovante(casaId, null, aposEnvio);
 
   async function ligar(compraId: number) {
     const id = ligando;
@@ -152,27 +165,34 @@ export default function ComprovantesScreen() {
       <BotoesAnexarComprovante enviando={enviando} onAnexar={anexar} />
       <ComprovanteRepetidoSheet pergunta={pergunta} />
 
-      <Text style={styles.titulo}>Caixa de entrada</Text>
-      {lista == null ? (
-        <ActivityIndicator />
-      ) : lista.length === 0 ? (
-        <Text style={styles.vazio}>Nada esperando. Os comprovantes sem despesa aparecem aqui.</Text>
-      ) : (
-        lista.map((c) => (
-          <ComprovanteLinha
-            key={c.id}
-            comprovante={c}
-            acaoDeLigacao={{ texto: 'Ligar a uma despesa', aoPressionar: () => setLigando(c.id) }}
-            aoMudar={recarregar}
-          />
-        ))
-      )}
+      <SecaoRecolhivel
+        titulo={compacto && lista != null ? `Caixa de entrada (${lista.length})` : 'Caixa de entrada'}
+        recolhivel={compacto}
+        aberta={verCaixa}
+        onAlternar={() => setVerCaixa((v) => !v)}
+      >
+        {lista == null ? (
+          <ActivityIndicator />
+        ) : lista.length === 0 ? (
+          <Text style={styles.vazio}>Nada esperando. Os comprovantes sem despesa aparecem aqui.</Text>
+        ) : (
+          lista.map((c) => (
+            <ComprovanteLinha
+              key={c.id}
+              comprovante={c}
+              acaoDeLigacao={{ texto: 'Ligar a uma despesa', aoPressionar: () => setLigando(c.id) }}
+              aoMudar={recarregar}
+            />
+          ))
+        )}
+      </SecaoRecolhivel>
 
-      <Pressable onPress={() => setVerLigados((v) => !v)} accessibilityRole="button">
-        <Text style={styles.titulo}>{verLigados ? '▾' : '▸'} Ligados a despesas{ligados != null && verLigados ? ` (${ligados.length})` : ''}</Text>
-      </Pressable>
-      {verLigados && (
-        ligados == null ? (
+      <SecaoRecolhivel
+        titulo={ligados != null && verLigados ? `Ligados a despesas (${ligados.length})` : 'Ligados a despesas'}
+        aberta={verLigados}
+        onAlternar={() => setVerLigados((v) => !v)}
+      >
+        {ligados == null ? (
           <ActivityIndicator />
         ) : ligados.length === 0 ? (
           <Text style={styles.vazio}>Nenhum comprovante ligado a uma despesa nesta casa.</Text>
@@ -183,12 +203,11 @@ export default function ComprovantesScreen() {
               <ComprovanteLinha comprovante={c} aoMudar={recarregar} />
             </View>
           ))
-        )
-      )}
+        )}
+      </SecaoRecolhivel>
 
       {etiquetasUsadas.length > 0 && (
-        <>
-          <Text style={styles.titulo}>Por etiqueta</Text>
+        <SecaoRecolhivel titulo="Por etiqueta" recolhivel={compacto} aberta={verEtiquetas} onAlternar={() => setVerEtiquetas((v) => !v)}>
           <View style={styles.chips}>
             {etiquetasUsadas.map((u) => {
               const ativa = etiquetaEscolhida === u.etiqueta;
@@ -208,23 +227,30 @@ export default function ComprovantesScreen() {
               dasEtiquetas.map((c) => <ComprovanteLinha key={c.id} comprovante={c} aoMudar={recarregar} />)
             )
           )}
-        </>
+        </SecaoRecolhivel>
       )}
 
-      <Pressable onPress={() => setVerArquivados((v) => !v)} accessibilityRole="button">
-        <Text style={styles.titulo}>{verArquivados ? '▾' : '▸'} Arquivados{arquivados != null && verArquivados ? ` (${arquivados.length})` : ''}</Text>
-      </Pressable>
-      {verArquivados && (
-        arquivados == null ? (
+      <SecaoRecolhivel
+        titulo={arquivados != null && verArquivados ? `Arquivados (${arquivados.length})` : 'Arquivados'}
+        aberta={verArquivados}
+        onAlternar={() => setVerArquivados((v) => !v)}
+      >
+        {arquivados == null ? (
           <ActivityIndicator />
         ) : arquivados.length === 0 ? (
           <Text style={styles.vazio}>Nenhum comprovante arquivado.</Text>
         ) : (
           arquivados.map((c) => <ComprovanteLinha key={c.id} comprovante={c} arquivado aoMudar={recarregar} />)
-        )
-      )}
+        )}
+      </SecaoRecolhivel>
 
-      {casaId != null && <ExportarComprovantes casaId={casaId} />}
+      {casaId != null && (compacto ? (
+        <SecaoRecolhivel titulo="Exportar para o contador" aberta={verExportar} onAlternar={() => setVerExportar((v) => !v)}>
+          <ExportarComprovantes casaId={casaId} semTitulo />
+        </SecaoRecolhivel>
+      ) : (
+        <ExportarComprovantes casaId={casaId} />
+      ))}
 
       {casaId != null && (
         <EscolherDespesaSheet visivel={ligando != null} casaId={casaId} onEscolher={ligar} onFechar={() => setLigando(null)} />
