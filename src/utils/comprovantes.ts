@@ -1,7 +1,7 @@
 // Regras de tela dos comprovantes (P3, C1). Plano: se-controle-workspace,
 // docs/planos/comprovantes.md, seção 8.
 
-import type { Comprovante, ComprovanteSugestao, DespesaCandidataDaNota, MoedaEstrangeira, PreenchimentoDaNota } from '../types';
+import type { CandidatosDaNota, Comprovante, ComprovanteSugestao, DespesaCandidataDaNota, MoedaEstrangeira, PreenchimentoDaNota } from '../types';
 import { formatDate } from './formatters';
 import { MESES_COMPETENCIA } from './competencia';
 import { formatarEmMoeda, type CamposMoeda } from './moeda';
@@ -111,6 +111,26 @@ export function dadosDaNota(c: Pick<Comprovante, 'estabelecimento' | 'documento_
     moeda: c.moeda ?? 'BRL',
     observacao: c.observacao ?? '',
   };
+}
+
+/**
+ * O que a leitura da nota achou entra no formulário "dados da nota" (a pessoa confere e salva). Só
+ * preenche o que a leitura achou; o CPF/CNPJ e a observação não são tocados. Valor sem moeda
+ * mantém a moeda que já estava.
+ */
+export function aplicarCandidatos(dados: DadosDaNota, c: CandidatosDaNota): DadosDaNota {
+  return {
+    ...dados,
+    estabelecimento: c.estabelecimento ?? dados.estabelecimento,
+    dataDocumento: c.data_documento ?? dados.dataDocumento,
+    valor: c.valor ?? dados.valor,
+    moeda: c.valor != null && c.moeda ? c.moeda : dados.moeda,
+  };
+}
+
+/** Quantos dos 4 campos a leitura achou (0 = não leu nada). */
+export function quantosCandidatos(c: CandidatosDaNota): number {
+  return [c.estabelecimento, c.data_documento, c.valor].filter((v) => v != null).length;
 }
 
 const soDigitos = (t: string) => t.replace(/\D/g, '');

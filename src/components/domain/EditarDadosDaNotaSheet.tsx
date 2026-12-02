@@ -5,10 +5,10 @@ import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { Sheet } from '@/src/components/ui/Sheet';
 import { atualizarComprovante } from '@/src/services/api/comprovantes';
 import { notificar } from '@/src/utils/confirmar';
-import { dadosDaNota, dadosParaApi, erroDoDocumento, type DadosDaNota, type MoedaDaNota } from '@/src/utils/comprovantes';
+import { aplicarCandidatos, dadosDaNota, dadosParaApi, erroDoDocumento, type DadosDaNota, type MoedaDaNota } from '@/src/utils/comprovantes';
 import { MOEDAS_ESTRANGEIRAS } from '@/src/utils/moeda';
 import { cores, raio } from '@/src/theme/tokens';
-import type { Comprovante } from '@/src/types';
+import type { CandidatosDaNota, Comprovante } from '@/src/types';
 
 type Props = {
   visivel: boolean;
@@ -16,6 +16,8 @@ type Props = {
   /** Com o comprovante já atualizado. */
   onSalvo: (atualizado: Comprovante) => void;
   onFechar: () => void;
+  /** O que a leitura da nota achou: abre o formulário já preenchido, para a pessoa conferir. */
+  candidatos?: CandidatosDaNota | null;
 };
 
 const MOEDAS: { codigo: MoedaDaNota; simbolo: string }[] = [{ codigo: 'BRL', simbolo: 'R$' }, ...MOEDAS_ESTRANGEIRAS];
@@ -25,14 +27,15 @@ const MOEDAS: { codigo: MoedaDaNota; simbolo: string }[] = [{ codigo: 'BRL', sim
  * data, valor e moeda, observação). É sugestão, separada da despesa: serve
  * para conferir, sugerir a despesa que combina e exportar para o contador.
  */
-export function EditarDadosDaNotaSheet({ visivel, comprovante, onSalvo, onFechar }: Props) {
+export function EditarDadosDaNotaSheet({ visivel, comprovante, onSalvo, onFechar, candidatos = null }: Props) {
   const [dados, setDados] = useState<DadosDaNota>(() => dadosDaNota(comprovante));
   const [salvando, setSalvando] = useState(false);
 
   // reabrir (ou trocar de comprovante) recomeça do que está guardado
   useEffect(() => {
-    if (visivel) setDados(dadosDaNota(comprovante));
-  }, [visivel, comprovante]);
+    if (visivel) setDados(candidatos ? aplicarCandidatos(dadosDaNota(comprovante), candidatos) : dadosDaNota(comprovante));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visivel, comprovante, candidatos]);
 
   const set = <K extends keyof DadosDaNota>(campo: K, valor: DadosDaNota[K]) => setDados((d) => ({ ...d, [campo]: valor }));
   const erroDocumento = erroDoDocumento(dados.documento);
@@ -53,6 +56,7 @@ export function EditarDadosDaNotaSheet({ visivel, comprovante, onSalvo, onFechar
     <Sheet visivel={visivel} titulo="Dados da nota" onFechar={onFechar}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
         <Text style={styles.ajuda}>O que está escrito na nota. É só para conferir e achar a despesa certa; não muda a despesa.</Text>
+        {candidatos && <Text style={styles.leitura}>Lido da nota pela leitura automática: confira cada campo antes de salvar. Nada é guardado até você tocar em Salvar.</Text>}
 
         <Text style={styles.label}>Estabelecimento</Text>
         <TextInput style={styles.input} value={dados.estabelecimento} onChangeText={(v) => set('estabelecimento', v)} placeholder="Ex.: Padaria Sol" maxLength={255} />
@@ -103,6 +107,7 @@ const styles = StyleSheet.create({
   form:              { gap: 6, paddingBottom: 12 },
   flex:              { flex: 1 },
   ajuda:             { fontSize: 13, color: cores.textoSuave, marginBottom: 4 },
+  leitura:           { fontSize: 13, color: cores.primaria, marginBottom: 4 },
   label:             { fontSize: 14, color: cores.textoMedio, marginTop: 10 },
   input:             { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12, fontSize: 16 },
   erro:              { fontSize: 13, color: cores.negativo },

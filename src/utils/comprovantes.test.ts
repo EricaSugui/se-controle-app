@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  aplicarCandidatos,
+  quantosCandidatos,
   bytesDoBase64,
   dadosDaNota,
   caminhoDaExportacao,
@@ -167,5 +169,26 @@ describe('pacote para o contador (C3)', () => {
     expect(caminhoDaExportacao(7, '2026-01-01', '2026-12-31', false, ['Médico', 'Doações'], true)).toBe(
       '/comprovantes/exportacao?casa_id=7&de=2026-01-01&ate=2026-12-31&etiquetas=M%C3%A9dico%2CDoa%C3%A7%C3%B5es&pastas=true'
     );
+  });
+});
+
+describe('leitura da nota (OCR)', () => {
+  const vazio = { estabelecimento: '', documento: '12345678000190', dataDocumento: '', valor: null, moeda: 'BRL' as const, observacao: 'minha obs' };
+
+  it('preenche só o que a leitura achou e não toca no CPF/CNPJ nem na observação', () => {
+    const r = aplicarCandidatos(vazio, { estabelecimento: 'Padaria Sol', data_documento: '2026-11-25', valor: 45.9, moeda: 'BRL' });
+    expect(r).toEqual({ estabelecimento: 'Padaria Sol', documento: '12345678000190', dataDocumento: '2026-11-25', valor: 45.9, moeda: 'BRL', observacao: 'minha obs' });
+  });
+
+  it('o que a leitura não achou mantém o que já estava; valor sem moeda mantém a moeda', () => {
+    const antes = { ...vazio, estabelecimento: 'Já digitado', dataDocumento: '2026-01-02', valor: 10, moeda: 'USD' as const };
+    expect(aplicarCandidatos(antes, { estabelecimento: null, data_documento: null, valor: null, moeda: null })).toEqual(antes);
+    expect(aplicarCandidatos(antes, { estabelecimento: null, data_documento: null, valor: 20, moeda: null })).toMatchObject({ valor: 20, moeda: 'USD' });
+    expect(aplicarCandidatos(antes, { estabelecimento: null, data_documento: null, valor: 1500, moeda: 'JPY' })).toMatchObject({ valor: 1500, moeda: 'JPY' });
+  });
+
+  it('conta quantos campos a leitura achou (moeda não conta sozinha)', () => {
+    expect(quantosCandidatos({ estabelecimento: null, data_documento: null, valor: null, moeda: null })).toBe(0);
+    expect(quantosCandidatos({ estabelecimento: 'X', data_documento: null, valor: 5, moeda: 'BRL' })).toBe(2);
   });
 });

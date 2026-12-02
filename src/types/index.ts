@@ -815,6 +815,14 @@ export type Comprovante = ComprovanteSugestao & {
   pode_editar: boolean;
 };
 
+// Leitura da nota (OCR, fase 4): candidatos que a pessoa confere; nada é gravado até ela salvar.
+export type CandidatosDaNota = {
+  estabelecimento: string | null;
+  data_documento: string | null; // AAAA-MM-DD
+  valor: number | null;
+  moeda: 'BRL' | MoedaEstrangeira | null;
+};
+
 export type ComprovanteEnviado = {
   comprovante: Comprovante;
   avisos: string[]; // ex.: arquivo já enviado antes para a casa

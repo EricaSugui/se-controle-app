@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { definirVisibilidadeDoComprovante, desarquivarComprovante, descartarComprovante, excluirComprovante, getLinkDoComprovante } from '@/src/services/api/comprovantes';
+import { definirVisibilidadeDoComprovante, desarquivarComprovante, descartarComprovante, excluirComprovante, getLinkDoComprovante, lerNotaDoComprovante } from '@/src/services/api/comprovantes';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { EtiquetasDoComprovante } from '@/src/components/domain/EtiquetasDoComprovante';
 import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
 import { SugestoesDoComprovanteSheet } from '@/src/components/domain/SugestoesDoComprovanteSheet';
 import { detalheDoComprovante, ehPdf, linhasDaSugestao, temDadosDaNota, tituloDoComprovante } from '@/src/utils/comprovantes';
 import { cores, raio } from '@/src/theme/tokens';
-import type { Comprovante } from '@/src/types';
+import { quantosCandidatos } from '@/src/utils/comprovantes';
+import type { CandidatosDaNota, Comprovante } from '@/src/types';
 
 type Props = {
   comprovante: Comprovante;
@@ -26,6 +27,9 @@ type Props = {
 export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquivado = false }: Props) {
   const [abrindo, setAbrindo] = useState(false);
   const [editando, setEditando] = useState(false);
+  const [lendo, setLendo] = useState(false);
+  const [candidatos, setCandidatos] = useState<CandidatosDaNota | null>(null);
+  const [leituraIndisponivel, setLeituraIndisponivel] = useState(false);
   const [sugerindo, setSugerindo] = useState(false);
   // privado de outra pessoa: só mostra que existe
   if (c.privado_de_outro) {
@@ -55,6 +59,36 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
     } finally {
       setAbrindo(false);
     }
+  }
+
+  function lerANota() {
+    confirmar(
+      {
+        titulo: 'Ler a nota?',
+        mensagem:
+          'Para ler a nota, a imagem é enviada à Microsoft (Azure, nos EUA). Ela devolve só o total, a data, o estabelecimento e a moeda, ' +
+          'e nada é guardado até você conferir e salvar. Quer ler agora?',
+        textoConfirmar: 'Ler a nota',
+        destrutivo: false,
+      },
+      async () => {
+        setLendo(true);
+        try {
+          const { candidatos: lidos } = await lerNotaDoComprovante(c.id);
+          if (quantosCandidatos(lidos) === 0) {
+            notificar('Não consegui ler', 'A leitura não achou o total, a data nem o estabelecimento. Preencha os dados à mão.');
+            return;
+          }
+          setCandidatos(lidos);
+          setEditando(true);
+        } catch (e: unknown) {
+          if ((e as { codigo?: string }).codigo === 'leitura_indisponivel') setLeituraIndisponivel(true);
+          notificar('Leitura da nota', (e as Error).message);
+        } finally {
+          setLendo(false);
+        }
+      }
+    );
   }
 
   function conferirNoPortal() {
@@ -168,8 +202,13 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
             <Text style={styles.link}>{c.visibilidade === 'casa' ? 'Deixar privado' : 'Compartilhar com a casa'}</Text>
           </Pressable>
         )}
+        {!arquivado && c.sou_dono && !leituraIndisponivel && (
+          <Pressable onPress={lerANota} disabled={lendo} accessibilityRole="link">
+            {lendo ? <ActivityIndicator size="small" /> : <Text style={styles.link}>Ler a nota</Text>}
+          </Pressable>
+        )}
         {!arquivado && c.pode_editar && (
-          <Pressable onPress={() => setEditando(true)} accessibilityRole="link">
+          <Pressable onPress={() => { setCandidatos(null); setEditando(true); }} accessibilityRole="link">
             <Text style={styles.link}>{temDadosDaNota(c) ? 'Editar dados' : 'Preencher dados da nota'}</Text>
           </Pressable>
         )}
@@ -188,13 +227,15 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
       <EditarDadosDaNotaSheet
         visivel={editando}
         comprovante={c}
+        candidatos={candidatos}
         onSalvo={(atualizado) => {
           setEditando(false);
+          setCandidatos(null);
           aoMudar();
           // acabou de dizer quanto foi: já mostra a despesa que combina
           if (semDespesa && atualizado.valor != null) setSugerindo(true);
         }}
-        onFechar={() => setEditando(false)}
+        onFechar={() => { setEditando(false); setCandidatos(null); }}
       />
 
       {semDespesa && (
