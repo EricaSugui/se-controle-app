@@ -50,7 +50,7 @@ export function ExportarComprovantes({ casaId }: { casaId: number }) {
       <Text style={styles.titulo}>Exportar para o contador</Text>
       <Text style={styles.ajuda}>
         Um ZIP com os arquivos originais dos comprovantes da casa e uma planilha (indice.csv) que liga cada arquivo à despesa:
-        data, estabelecimento, CPF/CNPJ, valores e categoria. O período vale pela data da despesa.
+        data, estabelecimento, valores e categoria. O período vale pela data da despesa.
       </Text>
 
       <View style={styles.atalhos}>
@@ -104,7 +104,7 @@ export function ExportarComprovantes({ casaId }: { casaId: number }) {
       <Pressable style={[styles.botao, (baixando || !!erro) && styles.desabilitado]} onPress={baixar} disabled={baixando || !!erro}>
         {baixando ? <ActivityIndicator color={cores.textoInverso} /> : <Text style={styles.botaoTexto}>Baixar pacote (ZIP)</Text>}
       </Pressable>
-      <Text style={styles.aviso}>O pacote tem CPF e dados pessoais. Envie só a quem precisa (o contador).</Text>
+      <Text style={styles.aviso}>O pacote tem dados pessoais. Envie só a quem precisa (o contador).</Text>
     </View>
   );
 }

@@ -5,10 +5,9 @@ import { confirmar, notificar } from '@/src/utils/confirmar';
 import { EtiquetasDoComprovante } from '@/src/components/domain/EtiquetasDoComprovante';
 import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
 import { SugestoesDoComprovanteSheet } from '@/src/components/domain/SugestoesDoComprovanteSheet';
-import { detalheDoComprovante, ehPdf, linhasDaSugestao, temDadosDaNota, tituloDoComprovante } from '@/src/utils/comprovantes';
+import { detalheDoComprovante, ehPdf, linhasDaSugestao, tituloDoComprovante } from '@/src/utils/comprovantes';
 import { cores, raio } from '@/src/theme/tokens';
-import { quantosCandidatos } from '@/src/utils/comprovantes';
-import type { CandidatosDaNota, Comprovante } from '@/src/types';
+import type { Comprovante } from '@/src/types';
 
 type Props = {
   comprovante: Comprovante;
@@ -28,7 +27,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
   const [abrindo, setAbrindo] = useState(false);
   const [editando, setEditando] = useState(false);
   const [lendo, setLendo] = useState(false);
-  const [candidatos, setCandidatos] = useState<CandidatosDaNota | null>(null);
+  const [lidaAgora, setLidaAgora] = useState<Comprovante | null>(null);
   const [leituraIndisponivel, setLeituraIndisponivel] = useState(false);
   const [sugerindo, setSugerindo] = useState(false);
   // privado de outra pessoa: só mostra que existe
@@ -66,20 +65,22 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
       {
         titulo: 'Ler a nota?',
         mensagem:
-          'Para ler a nota, a imagem é enviada à Microsoft (Azure, nos EUA). Ela devolve só o total, a data, o estabelecimento e a moeda, ' +
-          'e nada é guardado até você conferir e salvar. Quer ler agora?',
+          'A imagem é enviada à Microsoft (Azure, nos EUA). O que for lido (estabelecimento, data, valor e moeda) é salvo nos dados da nota, ' +
+          'e você pode corrigir ou descartar. Cada nota é lida uma vez só.',
         textoConfirmar: 'Ler a nota',
         destrutivo: false,
       },
       async () => {
         setLendo(true);
         try {
-          const { candidatos: lidos } = await lerNotaDoComprovante(c.id);
-          if (quantosCandidatos(lidos) === 0) {
-            notificar('Não consegui ler', 'A leitura não achou o total, a data nem o estabelecimento. Preencha os dados à mão.');
+          const lida = await lerNotaDoComprovante(c.id);
+          if (!lida.leitura_a_conferir) {
+            notificar('Leitura da nota', 'A leitura não achou nada novo para preencher. Complete os dados à mão, se quiser.');
+            aoMudar();
             return;
           }
-          setCandidatos(lidos);
+          // a lista só é recarregada quando a janela fecha, para ela não sumir no meio
+          setLidaAgora(lida);
           setEditando(true);
         } catch (e: unknown) {
           if ((e as { codigo?: string }).codigo === 'leitura_indisponivel') setLeituraIndisponivel(true);
@@ -89,6 +90,14 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
         }
       }
     );
+  }
+
+  function fecharDados() {
+    setEditando(false);
+    if (lidaAgora) {
+      setLidaAgora(null);
+      aoMudar();
+    }
   }
 
   function conferirNoPortal() {
@@ -161,6 +170,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
           <Text style={styles.titulo} numberOfLines={1}>{tituloDoComprovante(c)}</Text>
           <Text style={styles.detalhe}>{detalheDoComprovante(c)}</Text>
           <Text style={styles.detalhe}>{c.visibilidade === 'casa' ? '👥 Compartilhado com a casa' : '🔒 Só quem enviou vê'}</Text>
+          {c.leitura_a_conferir && <Text style={styles.selo}>Leitura a conferir</Text>}
         </View>
       </View>
 
@@ -202,14 +212,14 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
             <Text style={styles.link}>{c.visibilidade === 'casa' ? 'Deixar privado' : 'Compartilhar com a casa'}</Text>
           </Pressable>
         )}
-        {!arquivado && c.sou_dono && !leituraIndisponivel && (
+        {!arquivado && c.sou_dono && !c.lido_em && !lidaAgora && !leituraIndisponivel && (
           <Pressable onPress={lerANota} disabled={lendo} accessibilityRole="link">
             {lendo ? <ActivityIndicator size="small" /> : <Text style={styles.link}>Ler a nota</Text>}
           </Pressable>
         )}
         {!arquivado && c.pode_editar && (
-          <Pressable onPress={() => { setCandidatos(null); setEditando(true); }} accessibilityRole="link">
-            <Text style={styles.link}>{temDadosDaNota(c) ? 'Editar dados' : 'Preencher dados da nota'}</Text>
+          <Pressable onPress={() => setEditando(true)} accessibilityRole="link">
+            <Text style={styles.link}>Dados da nota</Text>
           </Pressable>
         )}
         {!arquivado && c.pode_editar && (
@@ -226,16 +236,20 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
 
       <EditarDadosDaNotaSheet
         visivel={editando}
-        comprovante={c}
-        candidatos={candidatos}
+        comprovante={lidaAgora ?? c}
         onSalvo={(atualizado) => {
           setEditando(false);
-          setCandidatos(null);
+          setLidaAgora(null);
           aoMudar();
           // acabou de dizer quanto foi: já mostra a despesa que combina
           if (semDespesa && atualizado.valor != null) setSugerindo(true);
         }}
-        onFechar={() => { setEditando(false); setCandidatos(null); }}
+        onDescartado={() => {
+          setEditando(false);
+          setLidaAgora(null);
+          aoMudar();
+        }}
+        onFechar={fecharDados}
       />
 
       {semDespesa && (
@@ -264,6 +278,7 @@ const styles = StyleSheet.create({
   textos:         { flex: 1 },
   titulo:         { fontSize: 15, fontWeight: '600', color: cores.textoForte },
   detalhe:        { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
+  selo:           { alignSelf: 'flex-start', marginTop: 4, fontSize: 12, fontWeight: '600', color: cores.primaria, backgroundColor: cores.primariaSuave, borderRadius: raio.md, paddingVertical: 2, paddingHorizontal: 8 },
   sugestao:       { fontSize: 12, color: cores.textoMedio },
   sugestaoRotulo: { fontWeight: '600' },
   acoes:          { flexDirection: 'row', gap: 18, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' },

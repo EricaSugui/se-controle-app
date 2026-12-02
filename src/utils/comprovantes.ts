@@ -1,7 +1,7 @@
 // Regras de tela dos comprovantes (P3, C1). Plano: se-controle-workspace,
 // docs/planos/comprovantes.md, seção 8.
 
-import type { CandidatosDaNota, Comprovante, ComprovanteSugestao, DespesaCandidataDaNota, MoedaEstrangeira, PreenchimentoDaNota } from '../types';
+import type { Comprovante, ComprovanteSugestao, DespesaCandidataDaNota, MoedaEstrangeira, PreenchimentoDaNota } from '../types';
 import { formatDate } from './formatters';
 import { MESES_COMPETENCIA } from './competencia';
 import { formatarEmMoeda, type CamposMoeda } from './moeda';
@@ -39,19 +39,10 @@ export function detalheDoComprovante(c: Pick<Comprovante, 'data_documento' | 'va
     .join(' · ');
 }
 
-/** CPF ou CNPJ com pontuação, para mostrar. */
-export function formatarDocumento(digitos: string | null | undefined): string {
-  if (!digitos) return '';
-  if (digitos.length === 11) return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-  if (digitos.length === 14) return digitos.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
-  return digitos;
-}
-
 /** O que a nota diz, em linhas de detalhe (só as preenchidas). */
 export function linhasDaSugestao(c: Comprovante): { rotulo: string; valor: string }[] {
   return [
     c.estabelecimento ? { rotulo: 'Estabelecimento', valor: c.estabelecimento } : null,
-    c.documento_emitente ? { rotulo: 'CPF/CNPJ do emitente', valor: formatarDocumento(c.documento_emitente) } : null,
     c.data_documento ? { rotulo: 'Data da nota', valor: formatDate(c.data_documento) } : null,
     c.valor != null ? { rotulo: 'Valor da nota', valor: formatarEmMoeda(Number(c.valor), c.moeda ?? 'BRL') } : null,
     c.observacao ? { rotulo: 'Observação', valor: c.observacao } : null,
@@ -95,17 +86,15 @@ export type MoedaDaNota = 'BRL' | MoedaEstrangeira;
 
 export type DadosDaNota = {
   estabelecimento: string;
-  documento: string; // CPF ou CNPJ, com ou sem pontuação
   dataDocumento: string; // AAAA-MM-DD ou ''
   valor: number | null;
   moeda: MoedaDaNota;
   observacao: string;
 };
 
-export function dadosDaNota(c: Pick<Comprovante, 'estabelecimento' | 'documento_emitente' | 'data_documento' | 'valor' | 'moeda' | 'observacao'>): DadosDaNota {
+export function dadosDaNota(c: Pick<Comprovante, 'estabelecimento' | 'data_documento' | 'valor' | 'moeda' | 'observacao'>): DadosDaNota {
   return {
     estabelecimento: c.estabelecimento ?? '',
-    documento: formatarDocumento(c.documento_emitente),
     dataDocumento: c.data_documento ? c.data_documento.slice(0, 10) : '',
     valor: c.valor != null ? Number(c.valor) : null,
     moeda: c.moeda ?? 'BRL',
@@ -113,41 +102,11 @@ export function dadosDaNota(c: Pick<Comprovante, 'estabelecimento' | 'documento_
   };
 }
 
-/**
- * O que a leitura da nota achou entra no formulário "dados da nota" (a pessoa confere e salva). Só
- * preenche o que a leitura achou; o CPF/CNPJ e a observação não são tocados. Valor sem moeda
- * mantém a moeda que já estava.
- */
-export function aplicarCandidatos(dados: DadosDaNota, c: CandidatosDaNota): DadosDaNota {
-  return {
-    ...dados,
-    estabelecimento: c.estabelecimento ?? dados.estabelecimento,
-    dataDocumento: c.data_documento ?? dados.dataDocumento,
-    valor: c.valor ?? dados.valor,
-    moeda: c.valor != null && c.moeda ? c.moeda : dados.moeda,
-  };
-}
-
-/** Quantos dos 4 campos a leitura achou (0 = não leu nada). */
-export function quantosCandidatos(c: CandidatosDaNota): number {
-  return [c.estabelecimento, c.data_documento, c.valor].filter((v) => v != null).length;
-}
-
-const soDigitos = (t: string) => t.replace(/\D/g, '');
-
-/** null se está certo (ou vazio); senão a mensagem. */
-export function erroDoDocumento(documento: string): string | null {
-  const n = soDigitos(documento).length;
-  return n === 0 || n === 11 || n === 14 ? null : 'Informe um CPF (11 dígitos) ou um CNPJ (14 dígitos).';
-}
-
 /** Corpo do PUT: tudo explícito, vazio vira null (limpa). Moeda só vale com valor. */
-// chave_acesso e url_consulta ficam de fora de propósito: omitido mantém, e o formulário não os edita
-export function dadosParaApi(d: DadosDaNota): Required<Omit<ComprovanteSugestao, 'chave_acesso' | 'url_consulta'>> {
-  const digitos = soDigitos(d.documento);
+// chave_acesso, url_consulta e documento_emitente ficam de fora de propósito: omitido mantém, e o formulário não os edita
+export function dadosParaApi(d: DadosDaNota): Required<Omit<ComprovanteSugestao, 'chave_acesso' | 'url_consulta' | 'documento_emitente'>> {
   return {
     estabelecimento: d.estabelecimento.trim() || null,
-    documento_emitente: digitos || null,
     data_documento: d.dataDocumento || null,
     valor: d.valor,
     moeda: d.valor != null ? d.moeda : null,

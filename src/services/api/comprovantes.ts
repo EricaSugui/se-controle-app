@@ -1,6 +1,6 @@
 import { api } from './client';
 import { caminhoDaExportacao } from '../../utils/comprovantes';
-import type { CandidatosDaNota, Comprovante, ComprovanteEnviado, ComprovanteSugestao, SugestoesDoComprovante } from '../../types';
+import type { Comprovante, ComprovanteEnviado, ComprovanteSugestao, SugestoesDoComprovante } from '../../types';
 
 // Comprovantes (P3, C1). O arquivo vai em base64 e é guardado no S3 pelo
 // back; para ver, o back devolve um link temporário (5 minutos).
@@ -61,12 +61,17 @@ export function definirPreferenciaDeComprovantes(casaId: number, visibilidade: '
 }
 
 /**
- * Lê a nota (OCR) e devolve candidatos para a pessoa conferir; não grava nada. A imagem vai à
- * Microsoft (Azure). Só quem enviou. Responde 503 com codigo "leitura_indisponivel" se o ambiente
- * não tem a leitura ligada.
+ * Lê a nota (OCR) e salva o que achou nos campos vazios; devolve o comprovante "a conferir". A imagem
+ * vai à Microsoft (Azure). Uma leitura por nota, só quem enviou. Responde 503 com codigo
+ * "leitura_indisponivel" se o ambiente não tem a leitura ligada.
  */
-export function lerNotaDoComprovante(id: number): Promise<{ candidatos: CandidatosDaNota }> {
-  return api.post<{ candidatos: CandidatosDaNota }>(`/comprovantes/${id}/ler`, {});
+export function lerNotaDoComprovante(id: number): Promise<Comprovante> {
+  return api.post<Comprovante>(`/comprovantes/${id}/ler`, {});
+}
+
+/** Apaga o que a leitura preencheu (antes de a pessoa conferir). */
+export function descartarLeituraDoComprovante(id: number): Promise<Comprovante> {
+  return api.delete<Comprovante>(`/comprovantes/${id}/leitura`);
 }
 
 /** As etiquetas que a pessoa já usou (só as dela), da mais usada para a menos. */

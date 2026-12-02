@@ -805,6 +805,9 @@ export type Comprovante = ComprovanteSugestao & {
   sha256: string;
   ativo: boolean;
   created_at: string;
+  /** Quando a leitura automática rodou (uma por nota), e se o que ela preencheu ainda não foi conferido. */
+  lido_em?: string | null;
+  leitura_a_conferir?: boolean;
   /** Palavras livres para separar as notas (ex.: Dedutível, Médico); até 5. */
   etiquetas?: string[];
   /** privado = só quem enviou vê o arquivo e os dados; casa = todos os membros. */
@@ -813,14 +816,6 @@ export type Comprovante = ComprovanteSugestao & {
   privado_de_outro: boolean;
   sou_dono: boolean;
   pode_editar: boolean;
-};
-
-// Leitura da nota (OCR, fase 4): candidatos que a pessoa confere; nada é gravado até ela salvar.
-export type CandidatosDaNota = {
-  estabelecimento: string | null;
-  data_documento: string | null; // AAAA-MM-DD
-  valor: number | null;
-  moeda: 'BRL' | MoedaEstrangeira | null;
 };
 
 export type ComprovanteEnviado = {
