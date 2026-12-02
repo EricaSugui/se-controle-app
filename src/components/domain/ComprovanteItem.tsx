@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { definirVisibilidadeDoComprovante, desarquivarComprovante, descartarComprovante, excluirComprovante, getLinkDoComprovante, lerNotaDoComprovante } from '@/src/services/api/comprovantes';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { useLeituraDisponivel } from '@/src/hooks/useLeituraDisponivel';
 import { EtiquetasDoComprovante } from '@/src/components/domain/EtiquetasDoComprovante';
 import { EditarDadosDaNotaSheet } from '@/src/components/domain/EditarDadosDaNotaSheet';
 import { SugestoesDoComprovanteSheet } from '@/src/components/domain/SugestoesDoComprovanteSheet';
@@ -31,6 +32,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, aoLiga
   const [lendo, setLendo] = useState(false);
   const [lidaAgora, setLidaAgora] = useState<Comprovante | null>(null);
   const [leituraIndisponivel, setLeituraIndisponivel] = useState(false);
+  const temLeitura = useLeituraDisponivel();
   const [sugerindo, setSugerindo] = useState(false);
   // privado de outra pessoa: só mostra que existe
   if (c.privado_de_outro) {
@@ -214,7 +216,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, aoLiga
             <Text style={styles.link}>{c.visibilidade === 'casa' ? 'Deixar privado' : 'Compartilhar com a casa'}</Text>
           </Pressable>
         )}
-        {!arquivado && c.sou_dono && !c.lido_em && !lidaAgora && !leituraIndisponivel && (
+        {!arquivado && c.sou_dono && !c.lido_em && !lidaAgora && temLeitura && !leituraIndisponivel && (
           <Pressable onPress={lerANota} disabled={lendo} accessibilityRole="link">
             {lendo ? <ActivityIndicator size="small" /> : <Text style={styles.link}>Ler a nota</Text>}
           </Pressable>

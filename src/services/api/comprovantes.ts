@@ -72,6 +72,11 @@ export function lerNotaDoComprovante(id: number): Promise<Comprovante> {
   return api.post<Comprovante>(`/comprovantes/${id}/ler`, {});
 }
 
+/** O que este ambiente oferece (hoje: a leitura da nota). */
+export function getRecursosDeComprovantes(): Promise<{ leitura: boolean }> {
+  return api.get('/comprovantes/recursos');
+}
+
 /** Apaga o que a leitura preencheu (antes de a pessoa conferir). */
 export function descartarLeituraDoComprovante(id: number): Promise<Comprovante> {
   return api.delete<Comprovante>(`/comprovantes/${id}/leitura`);
