@@ -28,6 +28,11 @@ export function tituloDoComprovante(c: Pick<Comprovante, 'estabelecimento' | 'no
   return c.estabelecimento?.trim() || c.nome_original?.trim() || (c.tipo_conteudo === 'application/pdf' ? 'Comprovante em PDF' : 'Foto do comprovante');
 }
 
+/** Em qual despesa o comprovante está: "Mercado · 29/11/2026". */
+export function legendaDaDespesa(c: Pick<Comprovante, 'despesa_descricao' | 'despesa_data'>): string {
+  return [c.despesa_descricao?.trim() || 'Despesa', c.despesa_data ? formatDate(c.despesa_data) : null].filter(Boolean).join(' · ');
+}
+
 /** "25/11/2026 · R$ 45,90 · 850 KB", só com o que existe. */
 export function detalheDoComprovante(c: Pick<Comprovante, 'data_documento' | 'valor' | 'moeda' | 'tamanho_bytes'>): string {
   return [

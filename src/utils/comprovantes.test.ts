@@ -7,6 +7,7 @@ import {
   deslocarCompetencia,
   detalheDoComprovante,
   erroDoPeriodo,
+  legendaDaDespesa,
   linhasDaSugestao,
   periodosRapidos,
   preValoresDeNota,
@@ -45,6 +46,11 @@ describe('comprovantes', () => {
     expect(detalheDoComprovante({ data_documento: null, valor: null, moeda: null, tamanho_bytes: 2048 })).toBe('2 KB');
     expect(nbsp(detalheDoComprovante({ data_documento: '2026-11-25', valor: 45.9, moeda: 'BRL', tamanho_bytes: 2048 }))).toBe('25/11/2026 · R$ 45,90 · 2 KB');
     expect(nbsp(detalheDoComprovante({ data_documento: null, valor: 20, moeda: 'USD', tamanho_bytes: 2048 }))).toBe('US$ 20,00 · 2 KB');
+  });
+
+  it('legenda da despesa ligada', () => {
+    expect(legendaDaDespesa({ despesa_descricao: 'Mercado', despesa_data: '2026-11-29' })).toBe('Mercado · 29/11/2026');
+    expect(legendaDaDespesa({ despesa_descricao: null, despesa_data: null })).toBe('Despesa');
   });
 
   it('linhas da sugestão: só as preenchidas', () => {

@@ -5,12 +5,13 @@ import type { Comprovante, ComprovanteEnviado, ComprovanteSugestao, SugestoesDoC
 // Comprovantes (P3, C1). O arquivo vai em base64 e é guardado no S3 pelo
 // back; para ver, o back devolve um link temporário (5 minutos).
 
-export type FiltroComprovantes = { casaId: number; compraId?: number; caixa?: boolean; inativos?: boolean; etiqueta?: string };
+export type FiltroComprovantes = { casaId: number; compraId?: number; caixa?: boolean; ligados?: boolean; inativos?: boolean; etiqueta?: string };
 
 export function getComprovantes(f: FiltroComprovantes): Promise<Comprovante[]> {
   const params = new URLSearchParams({ casa_id: String(f.casaId) });
   if (f.compraId !== undefined) params.set('compra_id', String(f.compraId));
   if (f.caixa) params.set('caixa', 'true');
+  if (f.ligados) params.set('ligados', 'true');
   if (f.inativos) params.set('inativos', 'true');
   if (f.etiqueta) params.set('etiqueta', f.etiqueta);
   return api.get<Comprovante[]>(`/comprovantes?${params}`);

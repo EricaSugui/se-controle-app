@@ -13,6 +13,7 @@ import { ComprovanteRepetidoSheet } from '@/src/components/domain/ComprovanteRep
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getComprovantes, getEtiquetasUsadas, ligarComprovante } from '@/src/services/api/comprovantes';
 import { casaInicial, soEspacoPessoal } from '@/src/utils/casas';
+import { legendaDaDespesa } from '@/src/utils/comprovantes';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
@@ -30,6 +31,8 @@ export default function ComprovantesScreen() {
   const [lista, setLista] = useState<Comprovante[] | null>(null);
   const [indisponivel, setIndisponivel] = useState(false);
   const [ligando, setLigando] = useState<number | null>(null);
+  const [ligados, setLigados] = useState<Comprovante[] | null>(null);
+  const [verLigados, setVerLigados] = useState(false);
   const [arquivados, setArquivados] = useState<Comprovante[] | null>(null);
   const [verArquivados, setVerArquivados] = useState(false);
   // por etiqueta: todas as notas da etiqueta escolhida, ligadas a uma despesa ou não
@@ -72,6 +75,12 @@ export default function ComprovantesScreen() {
     }, [casaId, carregar])
   );
 
+  const carregarLigados = useCallback((casa: number) => {
+    getComprovantes({ casaId: casa, ligados: true })
+      .then(setLigados)
+      .catch(() => setLigados([]));
+  }, []);
+
   const carregarArquivados = useCallback((casa: number) => {
     getComprovantes({ casaId: casa, inativos: true })
       .then((l) => setArquivados(l.filter((c) => !c.ativo && !c.privado_de_outro)))
@@ -86,9 +95,10 @@ export default function ComprovantesScreen() {
   const recarregar = useCallback(() => {
     if (casaId == null) return;
     carregar(casaId);
+    if (verLigados) carregarLigados(casaId);
     if (verArquivados) carregarArquivados(casaId);
     carregarEtiquetas(casaId, etiquetaEscolhida);
-  }, [casaId, carregar, carregarArquivados, verArquivados, carregarEtiquetas, etiquetaEscolhida]);
+  }, [casaId, carregar, carregarLigados, verLigados, carregarArquivados, verArquivados, carregarEtiquetas, etiquetaEscolhida]);
 
   useEffect(() => {
     if (casaId == null) return;
@@ -96,7 +106,12 @@ export default function ComprovantesScreen() {
     carregarEtiquetas(casaId, etiquetaEscolhida);
   }, [casaId, etiquetaEscolhida, carregarEtiquetas]);
 
-  // os arquivados só são buscados quando a seção é aberta
+  // ligados e arquivados só são buscados quando a seção é aberta; ao trocar de casa, nada da anterior fica na tela
+  useEffect(() => {
+    setLigados(null);
+    if (casaId != null && verLigados) carregarLigados(casaId);
+  }, [casaId, verLigados, carregarLigados]);
+
   useEffect(() => {
     if (casaId != null && verArquivados) carregarArquivados(casaId);
   }, [casaId, verArquivados, carregarArquivados]);
@@ -153,6 +168,24 @@ export default function ComprovantesScreen() {
         ))
       )}
 
+      <Pressable onPress={() => setVerLigados((v) => !v)} accessibilityRole="button">
+        <Text style={styles.titulo}>{verLigados ? '▾' : '▸'} Ligados a despesas{ligados != null && verLigados ? ` (${ligados.length})` : ''}</Text>
+      </Pressable>
+      {verLigados && (
+        ligados == null ? (
+          <ActivityIndicator />
+        ) : ligados.length === 0 ? (
+          <Text style={styles.vazio}>Nenhum comprovante ligado a uma despesa nesta casa.</Text>
+        ) : (
+          ligados.map((c) => (
+            <View key={c.id} style={styles.ligado}>
+              <Text style={styles.legenda}>{legendaDaDespesa(c)}</Text>
+              <ComprovanteLinha comprovante={c} aoMudar={recarregar} />
+            </View>
+          ))
+        )
+      )}
+
       {etiquetasUsadas.length > 0 && (
         <>
           <Text style={styles.titulo}>Por etiqueta</Text>
@@ -206,6 +239,8 @@ const styles = StyleSheet.create({
   intro:          { fontSize: 14, color: cores.textoMedio },
   titulo:         { fontSize: 14, fontWeight: '600', color: cores.textoMedio, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 8 },
   vazio:          { fontSize: 14, color: cores.textoSuave },
+  ligado:         { gap: 4 },
+  legenda:        { fontSize: 13, fontWeight: '600', color: cores.textoMedio },
   chips:          { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip:           { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 14 },
   chipAtivo:      { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },

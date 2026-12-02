@@ -799,6 +799,9 @@ export type Comprovante = ComprovanteSugestao & {
   casa_id: number;
   enviado_por_id: number | null;
   compra_id: number | null; // null = caixa de entrada
+  /** Só na lista dos ligados a despesas. */
+  despesa_descricao?: string | null;
+  despesa_data?: string | null; // AAAA-MM-DD
   nome_original: string | null;
   tipo_conteudo: string;
   tamanho_bytes: number;
