@@ -15,7 +15,7 @@ import { ComprovanteRepetidoSheet } from '@/src/components/domain/ComprovanteRep
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getComprovantes, getEtiquetasUsadas, ligarComprovante } from '@/src/services/api/comprovantes';
 import { casaInicial, soEspacoPessoal } from '@/src/utils/casas';
-import { legendaDaDespesa, primeiro, selosDaCaixa, selosDeLeitura } from '@/src/utils/comprovantes';
+import { comQuantidade, legendaDaDespesa, primeiro, selosDaCaixa, selosDeLeitura } from '@/src/utils/comprovantes';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
@@ -100,7 +100,7 @@ export default function ComprovantesScreen() {
   }, []);
 
   const carregarEtiquetas = useCallback((casa: number, escolhida: string | null) => {
-    getEtiquetasUsadas().then(setEtiquetasUsadas).catch(() => setEtiquetasUsadas([]));
+    getEtiquetasUsadas({ casaId: casa, soAtivos: true }).then(setEtiquetasUsadas).catch(() => setEtiquetasUsadas([]));
     if (escolhida) getComprovantes({ casaId: casa, etiqueta: escolhida }).then(setDasEtiquetas).catch(() => setDasEtiquetas([]));
   }, []);
 
@@ -108,9 +108,9 @@ export default function ComprovantesScreen() {
     if (casaId == null) return;
     carregar(casaId);
     carregarLigados(casaId);
-    if (verArquivados) carregarArquivados(casaId);
+    carregarArquivados(casaId);
     carregarEtiquetas(casaId, etiquetaEscolhida);
-  }, [casaId, carregar, carregarLigados, carregarArquivados, verArquivados, carregarEtiquetas, etiquetaEscolhida]);
+  }, [casaId, carregar, carregarLigados, carregarArquivados, carregarEtiquetas, etiquetaEscolhida]);
 
   useEffect(() => {
     if (casaId == null) return;
@@ -118,20 +118,20 @@ export default function ComprovantesScreen() {
     carregarEtiquetas(casaId, etiquetaEscolhida);
   }, [casaId, etiquetaEscolhida, carregarEtiquetas]);
 
-  // os ligados vêm junto com a tela (o selo "a conferir" aparece com a seção fechada);
+  // ligados e arquivados vêm junto com a tela (a quantidade e o selo aparecem com a seção fechada);
   // ao trocar de casa, nada da anterior fica na tela
-  useEffect(() => setLigados(null), [casaId]);
+  useEffect(() => {
+    setLigados(null);
+    setArquivados(null);
+    setEtiquetaEscolhida(null);
+  }, [casaId]);
   useFocusEffect(
     useCallback(() => {
-      if (casaId != null) carregarLigados(casaId);
-    }, [casaId, carregarLigados])
+      if (casaId == null) return;
+      carregarLigados(casaId);
+      carregarArquivados(casaId);
+    }, [casaId, carregarLigados, carregarArquivados])
   );
-
-  // os arquivados só são buscados quando a seção é aberta
-
-  useEffect(() => {
-    if (casaId != null && verArquivados) carregarArquivados(casaId);
-  }, [casaId, verArquivados, carregarArquivados]);
 
   // depois de um envio a caixa abre sozinha, para a pessoa ver que o arquivo entrou
   const aposEnvio = useCallback(() => {
@@ -196,7 +196,7 @@ export default function ComprovantesScreen() {
       <ComprovanteRepetidoSheet pergunta={pergunta} />
 
       <SecaoRecolhivel
-        titulo="Caixa de entrada"
+        titulo={comQuantidade('Caixa de entrada', lista?.length === 0 ? 0 : null)}
         selos={selosDaCaixa(lista)}
         recolhivel={compacto}
         aberta={verCaixa}
@@ -221,7 +221,7 @@ export default function ComprovantesScreen() {
 
       <View style={styles.bloco} onLayout={(e) => { alturaDosLigados.current = e.nativeEvent.layout.y; }}>
       <SecaoRecolhivel
-        titulo={ligados != null && verLigados ? `Ligados a despesas (${ligados.length})` : 'Ligados a despesas'}
+        titulo={comQuantidade('Ligados a despesas', ligados?.length)}
         selos={selosDeLeitura(ligados)}
         aberta={verLigados}
         onAlternar={() => setVerLigados((v) => !v)}
@@ -245,7 +245,7 @@ export default function ComprovantesScreen() {
       </View>
 
       {etiquetasUsadas.length > 0 && (
-        <SecaoRecolhivel titulo="Por etiqueta" recolhivel={compacto} aberta={verEtiquetas} onAlternar={() => setVerEtiquetas((v) => !v)}>
+        <SecaoRecolhivel titulo={comQuantidade('Por etiqueta', etiquetasUsadas.length)} recolhivel={compacto} aberta={verEtiquetas} onAlternar={() => setVerEtiquetas((v) => !v)}>
           <View style={styles.chips}>
             {etiquetasUsadas.map((u) => {
               const ativa = etiquetaEscolhida === u.etiqueta;
@@ -269,7 +269,7 @@ export default function ComprovantesScreen() {
       )}
 
       <SecaoRecolhivel
-        titulo={arquivados != null && verArquivados ? `Arquivados (${arquivados.length})` : 'Arquivados'}
+        titulo={comQuantidade('Arquivados', arquivados?.length)}
         aberta={verArquivados}
         onAlternar={() => setVerArquivados((v) => !v)}
       >

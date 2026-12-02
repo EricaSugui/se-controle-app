@@ -43,6 +43,11 @@ export function selosDaCaixa(lista: Pick<Comprovante, 'leitura_a_conferir' | 'po
   return [...semDespesa, ...selosDeLeitura(lista)];
 }
 
+/** "Arquivados (3)"; sem a quantidade (ainda carregando), só o título. */
+export function comQuantidade(titulo: string, quantidade: number | null | undefined): string {
+  return quantidade == null ? titulo : `${titulo} (${quantidade})`;
+}
+
 /** A mesma lista com o item de id dado no começo. */
 export function primeiro<T extends { id: number }>(lista: T[], id: number | null): T[] {
   return [...lista.filter((i) => i.id === id), ...lista.filter((i) => i.id !== id)];

@@ -77,9 +77,12 @@ export function descartarLeituraDoComprovante(id: number): Promise<Comprovante> 
   return api.delete<Comprovante>(`/comprovantes/${id}/leitura`);
 }
 
-/** As etiquetas que a pessoa já usou (só as dela), da mais usada para a menos. */
-export function getEtiquetasUsadas(): Promise<{ etiqueta: string; total: number }[]> {
-  return api.get('/comprovantes/etiquetas');
+/** As etiquetas que a pessoa já usou (só as dela), da mais usada para a menos. Sem casa: de todas. */
+export function getEtiquetasUsadas(f: { casaId?: number; soAtivos?: boolean } = {}): Promise<{ etiqueta: string; total: number }[]> {
+  const params = new URLSearchParams();
+  if (f.casaId !== undefined) params.set('casa_id', String(f.casaId));
+  if (f.soAtivos) params.set('ativos', 'true');
+  return api.get(`/comprovantes/etiquetas?${params}`);
 }
 
 /** Define as etiquetas do comprovante (a lista inteira; só quem enviou). */

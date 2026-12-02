@@ -27,8 +27,9 @@ export function ExportarComprovantes({ casaId, semTitulo = false }: { casaId: nu
   const [organizarEmPastas, setOrganizarEmPastas] = useState(true);
 
   useEffect(() => {
-    getEtiquetasUsadas().then(setUsadas).catch(() => setUsadas([]));
-  }, []);
+    setEscolhidas([]);
+    getEtiquetasUsadas({ casaId }).then(setUsadas).catch(() => setUsadas([]));
+  }, [casaId]);
   const erro = erroDoPeriodo(de, ate);
 
   async function baixar() {

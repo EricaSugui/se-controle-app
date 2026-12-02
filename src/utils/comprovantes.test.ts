@@ -3,6 +3,7 @@ import {
   bytesDoBase64,
   dadosDaNota,
   caminhoDaExportacao,
+  comQuantidade,
   dadosParaApi,
   deslocarCompetencia,
   detalheDoComprovante,
@@ -63,6 +64,12 @@ describe('comprovantes', () => {
     ]);
     expect(selosDeLeitura([solto])).toEqual([]);
     expect(selosDeLeitura([aConferir, aConferir])).toEqual([{ texto: '2 a conferir', tom: 'atencao' }]);
+  });
+
+  it('quantidade no título, inclusive zero; carregando, sem número', () => {
+    expect(comQuantidade('Arquivados', 3)).toBe('Arquivados (3)');
+    expect(comQuantidade('Arquivados', 0)).toBe('Arquivados (0)');
+    expect(comQuantidade('Arquivados', undefined)).toBe('Arquivados');
   });
 
   it('o que acabou de ser ligado vem primeiro; o resto mantém a ordem', () => {
