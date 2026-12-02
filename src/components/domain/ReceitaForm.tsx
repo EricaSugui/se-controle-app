@@ -118,7 +118,7 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
       {values.casaId != null && !semEscolhaDePessoa && membros.length > 0 && (
         <>
           <Text style={styles.label}>Quem recebeu</Text>
-          <SeletorDePessoa pessoas={membros.map((m) => ({ id: m.pessoa_id, nome: m.nome }))} valor={values.pessoaId} titulo="Quem recebeu" opcaoSemPessoa="Nenhuma" onChange={(id) => set('pessoaId', id)} />
+          <SeletorDePessoa pessoas={membros.map((m) => ({ id: m.pessoa_id, nome: m.nome }))} valor={values.pessoaId} titulo="Quem recebeu" opcaoSemPessoa="A casa" onChange={(id) => set('pessoaId', id)} />
         </>
       )}
 

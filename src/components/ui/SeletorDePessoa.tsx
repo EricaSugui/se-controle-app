@@ -25,6 +25,14 @@ type Props = {
 
 type Item = { id: number | null; nome: string; icone?: string };
 
+/** "A casa" ganha uma casinha; "Todas", duas pessoas; o resto ("Nenhuma"), um traço. */
+export function iconeDaOpcaoSemPessoa(texto: string): string {
+  const t = texto.toLowerCase();
+  if (t.startsWith('a casa')) return 'home';
+  if (t.startsWith('tod')) return 'account-multiple';
+  return 'minus-circle-outline';
+}
+
 /**
  * Escolha de pessoa. Até 3 (celular) ou 4 (computador) opções: botões sem borda com o
  * avatar redondo (a inicial, uma cor para cada pessoa) e o nome embaixo. Acima disso:
@@ -38,7 +46,7 @@ export function SeletorDePessoa({ pessoas, valor, onChange, titulo, rotulo, opca
 
   const itens: Item[] = [
     ...(opcaoSemPessoa
-      ? [{ id: null, nome: opcaoSemPessoa, icone: opcaoSemPessoa.toLowerCase().startsWith('tod') ? 'account-multiple' : 'minus-circle-outline' }]
+      ? [{ id: null, nome: opcaoSemPessoa, icone: iconeDaOpcaoSemPessoa(opcaoSemPessoa) }]
       : []),
     ...pessoas.map((p) => ({ id: p.id, nome: p.nome })),
   ];
