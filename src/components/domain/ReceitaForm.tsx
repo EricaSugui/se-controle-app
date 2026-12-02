@@ -55,13 +55,14 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
   const [seletorCompetenciaVisivel, setSeletorCompetenciaVisivel] = useState(false);
   const noEspacoPessoal = casas.find((c) => c.id === values.casaId)?.pessoal === true;
 
-  // No espaço pessoal quem recebeu é sempre a dona (o único membro): preenche
+  // No espaço pessoal, ou numa casa com uma só pessoa, quem recebeu é sempre ela: preenche
   // sozinho, já que o campo "Quem recebeu" não aparece.
+  const semEscolhaDePessoa = noEspacoPessoal || membros.length === 1;
   useEffect(() => {
-    if (noEspacoPessoal && membros.length === 1 && values.pessoaId !== membros[0].pessoa_id) {
+    if (semEscolhaDePessoa && membros.length === 1 && values.pessoaId !== membros[0].pessoa_id) {
       onChange({ ...values, pessoaId: membros[0].pessoa_id });
     }
-  }, [noEspacoPessoal, membros, values, onChange]);
+  }, [semEscolhaDePessoa, membros, values, onChange]);
 
   function set<K extends keyof ReceitaFormValues>(key: K, value: ReceitaFormValues[K]) {
     onChange({ ...values, [key]: value });
@@ -114,7 +115,7 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
         </>
       )}
 
-      {values.casaId != null && !noEspacoPessoal && membros.length > 0 && (
+      {values.casaId != null && !semEscolhaDePessoa && membros.length > 0 && (
         <>
           <Text style={styles.label}>Quem recebeu</Text>
           <SeletorDePessoa pessoas={membros.map((m) => ({ id: m.pessoa_id, nome: m.nome }))} valor={values.pessoaId} titulo="Quem recebeu" opcaoSemPessoa="Nenhuma" onChange={(id) => set('pessoaId', id)} />

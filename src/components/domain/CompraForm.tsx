@@ -116,13 +116,14 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
   const casaSelecionada = casas.find((casa) => casa.id === values.casaId);
   const noEspacoPessoal = casaSelecionada?.pessoal === true;
 
-  // No espaço pessoal a pessoa é sempre a dona (o único membro): preenche
+  // No espaço pessoal, ou numa casa com uma só pessoa, quem gastou é sempre ela: preenche
   // sozinho, já que o campo "Quem gastou" não aparece.
+  const semEscolhaDePessoa = noEspacoPessoal || membros.length === 1;
   useEffect(() => {
-    if (noEspacoPessoal && membros.length === 1 && values.pessoaId !== membros[0].pessoa_id) {
+    if (semEscolhaDePessoa && membros.length === 1 && values.pessoaId !== membros[0].pessoa_id) {
       onChange({ ...values, pessoaId: membros[0].pessoa_id });
     }
-  }, [noEspacoPessoal, membros, values, onChange]);
+  }, [semEscolhaDePessoa, membros, values, onChange]);
 
   function selecionarCartaoConta(id: number | null) {
     const cartao = cartoes.find((c) => c.id === id);
@@ -150,7 +151,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
       )}
 
       {/* No espaço pessoal não se pergunta quem gastou: é a própria pessoa. */}
-      {values.casaId != null && !noEspacoPessoal && membros.length > 0 && (
+      {values.casaId != null && !semEscolhaDePessoa && membros.length > 0 && (
         <>
           <Text style={styles.label}>Quem gastou</Text>
           <SeletorDePessoa pessoas={membros.map((m) => ({ id: m.pessoa_id, nome: m.nome }))} valor={values.pessoaId} titulo="Quem gastou" onChange={(id) => set('pessoaId', id)} />

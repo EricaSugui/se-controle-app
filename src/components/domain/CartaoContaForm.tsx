@@ -103,7 +103,7 @@ export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = 
         ))}
       </View>
 
-      {pessoas.length > 0 && podeTrocarTitular && (
+      {pessoas.length > 1 && podeTrocarTitular && (
         <>
           <Text style={styles.label}>Titular</Text>
           <SeletorDePessoa
