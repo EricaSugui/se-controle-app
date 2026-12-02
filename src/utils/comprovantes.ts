@@ -5,6 +5,7 @@ import type { Comprovante, ComprovanteSugestao, DespesaCandidataDaNota, MoedaEst
 import { formatDate } from './formatters';
 import { MESES_COMPETENCIA } from './competencia';
 import { formatarEmMoeda, type CamposMoeda } from './moeda';
+import { formatarChave } from './nfce';
 
 /** Foto ou PDF; o back confere o tipo pelos bytes e recusa o resto. */
 export const ACEITAR_COMPROVANTE = 'image/*,application/pdf,.heic,.heif';
@@ -27,6 +28,36 @@ export function tituloDoComprovante(c: Pick<Comprovante, 'estabelecimento' | 'no
   return c.estabelecimento?.trim() || c.nome_original?.trim() || (c.tipo_conteudo === 'application/pdf' ? 'Comprovante em PDF' : 'Foto do comprovante');
 }
 
+/** Pendência mostrada no título de uma seção: o texto diz tudo, a cor só reforça. */
+export type SeloDePendencia = { texto: string; tom: 'neutro' | 'atencao' };
+
+/** "1 a conferir": leituras salvas que ninguém confirmou, entre as que a pessoa pode editar. */
+export function selosDeLeitura(lista: Pick<Comprovante, 'leitura_a_conferir' | 'pode_editar'>[] | null): SeloDePendencia[] {
+  const n = lista?.filter((c) => c.leitura_a_conferir && c.pode_editar).length ?? 0;
+  return n > 0 ? [{ texto: `${n} a conferir`, tom: 'atencao' }] : [];
+}
+
+/** Na caixa de entrada, além das leituras a conferir, quantos esperam uma despesa. */
+export function selosDaCaixa(lista: Pick<Comprovante, 'leitura_a_conferir' | 'pode_editar'>[] | null): SeloDePendencia[] {
+  const semDespesa: SeloDePendencia[] = lista && lista.length > 0 ? [{ texto: `${lista.length} sem despesa`, tom: 'neutro' }] : [];
+  return [...semDespesa, ...selosDeLeitura(lista)];
+}
+
+/** "Arquivados (3)"; sem a quantidade (ainda carregando), só o título. */
+export function comQuantidade(titulo: string, quantidade: number | null | undefined): string {
+  return quantidade == null ? titulo : `${titulo} (${quantidade})`;
+}
+
+/** A mesma lista com o item de id dado no começo. */
+export function primeiro<T extends { id: number }>(lista: T[], id: number | null): T[] {
+  return [...lista.filter((i) => i.id === id), ...lista.filter((i) => i.id !== id)];
+}
+
+/** Em qual despesa o comprovante está: "Mercado · 29/11/2026". */
+export function legendaDaDespesa(c: Pick<Comprovante, 'despesa_descricao' | 'despesa_data'>): string {
+  return [c.despesa_descricao?.trim() || 'Despesa', c.despesa_data ? formatDate(c.despesa_data) : null].filter(Boolean).join(' · ');
+}
+
 /** "25/11/2026 · R$ 45,90 · 850 KB", só com o que existe. */
 export function detalheDoComprovante(c: Pick<Comprovante, 'data_documento' | 'valor' | 'moeda' | 'tamanho_bytes'>): string {
   return [
@@ -38,22 +69,14 @@ export function detalheDoComprovante(c: Pick<Comprovante, 'data_documento' | 'va
     .join(' · ');
 }
 
-/** CPF ou CNPJ com pontuação, para mostrar. */
-export function formatarDocumento(digitos: string | null | undefined): string {
-  if (!digitos) return '';
-  if (digitos.length === 11) return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-  if (digitos.length === 14) return digitos.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
-  return digitos;
-}
-
 /** O que a nota diz, em linhas de detalhe (só as preenchidas). */
 export function linhasDaSugestao(c: Comprovante): { rotulo: string; valor: string }[] {
   return [
     c.estabelecimento ? { rotulo: 'Estabelecimento', valor: c.estabelecimento } : null,
-    c.documento_emitente ? { rotulo: 'CPF/CNPJ do emitente', valor: formatarDocumento(c.documento_emitente) } : null,
     c.data_documento ? { rotulo: 'Data da nota', valor: formatDate(c.data_documento) } : null,
     c.valor != null ? { rotulo: 'Valor da nota', valor: formatarEmMoeda(Number(c.valor), c.moeda ?? 'BRL') } : null,
     c.observacao ? { rotulo: 'Observação', valor: c.observacao } : null,
+    c.chave_acesso ? { rotulo: 'Chave da NFC-e', valor: formatarChave(c.chave_acesso) } : null,
   ].filter((l): l is { rotulo: string; valor: string } => l !== null);
 }
 
@@ -93,17 +116,15 @@ export type MoedaDaNota = 'BRL' | MoedaEstrangeira;
 
 export type DadosDaNota = {
   estabelecimento: string;
-  documento: string; // CPF ou CNPJ, com ou sem pontuação
   dataDocumento: string; // AAAA-MM-DD ou ''
   valor: number | null;
   moeda: MoedaDaNota;
   observacao: string;
 };
 
-export function dadosDaNota(c: Pick<Comprovante, 'estabelecimento' | 'documento_emitente' | 'data_documento' | 'valor' | 'moeda' | 'observacao'>): DadosDaNota {
+export function dadosDaNota(c: Pick<Comprovante, 'estabelecimento' | 'data_documento' | 'valor' | 'moeda' | 'observacao'>): DadosDaNota {
   return {
     estabelecimento: c.estabelecimento ?? '',
-    documento: formatarDocumento(c.documento_emitente),
     dataDocumento: c.data_documento ? c.data_documento.slice(0, 10) : '',
     valor: c.valor != null ? Number(c.valor) : null,
     moeda: c.moeda ?? 'BRL',
@@ -111,20 +132,11 @@ export function dadosDaNota(c: Pick<Comprovante, 'estabelecimento' | 'documento_
   };
 }
 
-const soDigitos = (t: string) => t.replace(/\D/g, '');
-
-/** null se está certo (ou vazio); senão a mensagem. */
-export function erroDoDocumento(documento: string): string | null {
-  const n = soDigitos(documento).length;
-  return n === 0 || n === 11 || n === 14 ? null : 'Informe um CPF (11 dígitos) ou um CNPJ (14 dígitos).';
-}
-
 /** Corpo do PUT: tudo explícito, vazio vira null (limpa). Moeda só vale com valor. */
-export function dadosParaApi(d: DadosDaNota): Required<ComprovanteSugestao> {
-  const digitos = soDigitos(d.documento);
+// chave_acesso, url_consulta e documento_emitente ficam de fora de propósito: omitido mantém, e o formulário não os edita
+export function dadosParaApi(d: DadosDaNota): Required<Omit<ComprovanteSugestao, 'chave_acesso' | 'url_consulta' | 'documento_emitente'>> {
   return {
     estabelecimento: d.estabelecimento.trim() || null,
-    documento_emitente: digitos || null,
     data_documento: d.dataDocumento || null,
     valor: d.valor,
     moeda: d.valor != null ? d.moeda : null,
@@ -209,5 +221,6 @@ export function erroDoPeriodo(de: string, ate: string): string | null {
   return de > ate ? 'A data inicial não pode ser depois da final.' : null;
 }
 
-export const caminhoDaExportacao = (casaId: number, de: string, ate: string, incluirArquivados = false) =>
-  `/comprovantes/exportacao?casa_id=${casaId}&de=${de}&ate=${ate}${incluirArquivados ? '&arquivados=true' : ''}`;
+export const caminhoDaExportacao = (casaId: number, de: string, ate: string, incluirArquivados = false, etiquetas: string[] = [], pastas = false) =>
+  `/comprovantes/exportacao?casa_id=${casaId}&de=${de}&ate=${ate}${incluirArquivados ? '&arquivados=true' : ''}` +
+  `${etiquetas.length > 0 ? `&etiquetas=${encodeURIComponent(etiquetas.join(','))}` : ''}${pastas ? '&pastas=true' : ''}`;

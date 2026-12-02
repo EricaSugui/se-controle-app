@@ -31,7 +31,7 @@ export function EscolhaPaisEMoeda({ pais, moeda, onEscolherPais, onEscolherMoeda
           </Pressable>
         ))}
       </View>
-      <Text style={styles.ajuda}>Ajuda a ler as notas (data e moeda). "Várias" deixa a leitura decidir sozinha.</Text>
+      <Text style={styles.ajuda}>Serve para entender datas como 03/11 nas notas que não mostram a moeda. "Várias" se as notas vêm de países diferentes.</Text>
 
       <Text style={[styles.titulo, styles.espaco]}>Moeda desta casa</Text>
       <View style={styles.chips}>
