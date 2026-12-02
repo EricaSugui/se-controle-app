@@ -30,6 +30,15 @@ export function ComprovanteLinha({ comprovante: c, acaoDeLigacao, aoMudar, arqui
   }
 
   const etiquetas = c.etiquetas ?? [];
+  // a ação de ligação abre uma janela da tela (que ficaria por baixo desta): fecha esta antes
+  const acaoNaJanela = acaoDeLigacao && {
+    texto: acaoDeLigacao.texto,
+    aoPressionar: () => {
+      setAberto(false);
+      acaoDeLigacao.aoPressionar();
+    },
+  };
+
   return (
     <>
       <Pressable
@@ -54,7 +63,7 @@ export function ComprovanteLinha({ comprovante: c, acaoDeLigacao, aoMudar, arqui
 
       <Sheet visivel={aberto} titulo={tituloDoComprovante(c)} onFechar={() => setAberto(false)}>
         <ScrollView keyboardShouldPersistTaps="handled">
-          <ComprovanteItem comprovante={c} acaoDeLigacao={acaoDeLigacao} aoMudar={aoMudar} arquivado={arquivado} />
+          <ComprovanteItem comprovante={c} acaoDeLigacao={acaoNaJanela} aoMudar={aoMudar} arquivado={arquivado} />
         </ScrollView>
       </Sheet>
     </>
