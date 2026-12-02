@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { BotoesAnexarComprovante } from '@/src/components/domain/BotoesAnexarComprovante';
@@ -15,7 +15,7 @@ import { ComprovanteRepetidoSheet } from '@/src/components/domain/ComprovanteRep
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getComprovantes, getEtiquetasUsadas, ligarComprovante } from '@/src/services/api/comprovantes';
 import { casaInicial, soEspacoPessoal } from '@/src/utils/casas';
-import { legendaDaDespesa, selosDaCaixa, selosDeLeitura } from '@/src/utils/comprovantes';
+import { legendaDaDespesa, primeiro, selosDaCaixa, selosDeLeitura } from '@/src/utils/comprovantes';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
@@ -33,6 +33,11 @@ export default function ComprovantesScreen() {
   const [verCaixa, setVerCaixa] = useState(false);
   const [verEtiquetas, setVerEtiquetas] = useState(false);
   const [verExportar, setVerExportar] = useState(false);
+  // o que acabou de ser ligado a uma despesa: vai para o topo dos ligados, e a tela rola até lá
+  const [ligadoAgora, setLigadoAgora] = useState<number | null>(null);
+  const rolagem = useRef<ScrollView>(null);
+  const alturaDosLigados = useRef(0);
+  const faltaRolar = useRef(false);
   const [casas, setCasas] = useState<CasaDashboard[]>([]);
   const [casaId, setCasaId] = useState<number | null>(null);
   const [lista, setLista] = useState<Comprovante[] | null>(null);
@@ -136,13 +141,33 @@ export default function ComprovantesScreen() {
 
   const { enviando, anexar, pergunta } = useEnvioComprovante(casaId, null, aposEnvio);
 
+  const aposLigar = useCallback(
+    (id: number) => {
+      setLigadoAgora(id);
+      setVerLigados(true);
+      faltaRolar.current = true;
+      recarregar();
+    },
+    [recarregar]
+  );
+
+  useEffect(() => setLigadoAgora(null), [casaId]);
+
+  // só rola quando a lista nova já traz o que foi ligado
+  useEffect(() => {
+    if (!faltaRolar.current || !ligados?.some((c) => c.id === ligadoAgora)) return;
+    faltaRolar.current = false;
+    const espera = setTimeout(() => rolagem.current?.scrollTo({ y: alturaDosLigados.current, animated: true }), 150);
+    return () => clearTimeout(espera);
+  }, [ligados, ligadoAgora]);
+
   async function ligar(compraId: number) {
     const id = ligando;
     setLigando(null);
     if (id == null) return;
     try {
       await ligarComprovante(id, compraId);
-      recarregar();
+      aposLigar(id);
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
     }
@@ -157,7 +182,7 @@ export default function ComprovantesScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView ref={rolagem} contentContainerStyle={styles.container}>
       <Text style={styles.intro}>
         Guarde a nota (foto ou PDF) e ligue a uma despesa. Por padrão, só quem enviou vê o arquivo; você pode compartilhar com a casa.
         Os arquivos ficam guardados por até 5 anos depois do fim do ano da despesa e depois são apagados (a despesa continua). Você pode arquivar (sai da lista, o arquivo fica guardado) ou apagar para sempre, quando quiser.
@@ -188,11 +213,13 @@ export default function ComprovantesScreen() {
               comprovante={c}
               acaoDeLigacao={{ texto: 'Ligar a uma despesa', aoPressionar: () => setLigando(c.id) }}
               aoMudar={recarregar}
+              aoLigar={aposLigar}
             />
           ))
         )}
       </SecaoRecolhivel>
 
+      <View style={styles.bloco} onLayout={(e) => { alturaDosLigados.current = e.nativeEvent.layout.y; }}>
       <SecaoRecolhivel
         titulo={ligados != null && verLigados ? `Ligados a despesas (${ligados.length})` : 'Ligados a despesas'}
         selos={selosDeLeitura(ligados)}
@@ -204,14 +231,18 @@ export default function ComprovantesScreen() {
         ) : ligados.length === 0 ? (
           <Text style={styles.vazio}>Nenhum comprovante ligado a uma despesa nesta casa.</Text>
         ) : (
-          ligados.map((c) => (
+          primeiro(ligados, ligadoAgora).map((c) => (
             <View key={c.id} style={styles.ligado}>
-              <Text style={styles.legenda}>{legendaDaDespesa(c)}</Text>
+              <Text style={styles.legenda}>
+                {c.id === ligadoAgora && <Text style={styles.agora}>Ligado agora · </Text>}
+                {legendaDaDespesa(c)}
+              </Text>
               <ComprovanteLinha comprovante={c} aoMudar={recarregar} />
             </View>
           ))
         )}
       </SecaoRecolhivel>
+      </View>
 
       {etiquetasUsadas.length > 0 && (
         <SecaoRecolhivel titulo="Por etiqueta" recolhivel={compacto} aberta={verEtiquetas} onAlternar={() => setVerEtiquetas((v) => !v)}>
@@ -272,7 +303,9 @@ const styles = StyleSheet.create({
   intro:          { fontSize: 14, color: cores.textoMedio },
   titulo:         { fontSize: 14, fontWeight: '600', color: cores.textoMedio, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 8 },
   vazio:          { fontSize: 14, color: cores.textoSuave },
+  bloco:          { gap: 14 },
   ligado:         { gap: 4 },
+  agora:          { color: cores.primaria },
   legenda:        { fontSize: 13, fontWeight: '600', color: cores.textoMedio },
   chips:          { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip:           { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 14 },

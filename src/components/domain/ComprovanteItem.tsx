@@ -13,6 +13,8 @@ type Props = {
   comprovante: Comprovante;
   /** Texto e ação de ligar/desligar; some se não vier. */
   acaoDeLigacao?: { texto: string; aoPressionar: () => void };
+  /** Ligado a uma despesa por "Achar despesa" (existente ou nova). Sem isto, vale aoMudar. */
+  aoLigar?: (id: number) => void;
   /** Depois de editar os dados da nota ou arquivar: recarregar a lista. */
   aoMudar: () => void;
   /** Na seção Arquivados: só ver, desarquivar e apagar para sempre. */
@@ -23,7 +25,7 @@ type Props = {
  * Uma linha de comprovante: o que a nota diz, "Ver" (link temporário do
  * arquivo original) e "Excluir" (desativa; o arquivo original fica guardado).
  */
-export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquivado = false }: Props) {
+export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, aoLigar, arquivado = false }: Props) {
   const [abrindo, setAbrindo] = useState(false);
   const [editando, setEditando] = useState(false);
   const [lendo, setLendo] = useState(false);
@@ -258,7 +260,8 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, arquiv
           comprovante={c}
           onLigado={() => {
             setSugerindo(false);
-            aoMudar();
+            if (aoLigar) aoLigar(c.id);
+            else aoMudar();
           }}
           onFechar={() => setSugerindo(false)}
           onPreencherDados={() => {

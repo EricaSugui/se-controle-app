@@ -43,6 +43,11 @@ export function selosDaCaixa(lista: Pick<Comprovante, 'leitura_a_conferir' | 'po
   return [...semDespesa, ...selosDeLeitura(lista)];
 }
 
+/** A mesma lista com o item de id dado no começo. */
+export function primeiro<T extends { id: number }>(lista: T[], id: number | null): T[] {
+  return [...lista.filter((i) => i.id === id), ...lista.filter((i) => i.id !== id)];
+}
+
 /** Em qual despesa o comprovante está: "Mercado · 29/11/2026". */
 export function legendaDaDespesa(c: Pick<Comprovante, 'despesa_descricao' | 'despesa_data'>): string {
   return [c.despesa_descricao?.trim() || 'Despesa', c.despesa_data ? formatDate(c.despesa_data) : null].filter(Boolean).join(' · ');

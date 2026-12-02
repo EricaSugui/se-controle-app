@@ -12,6 +12,7 @@ type Props = {
   comprovante: Comprovante;
   acaoDeLigacao?: { texto: string; aoPressionar: () => void };
   aoMudar: () => void;
+  aoLigar?: (id: number) => void;
   arquivado?: boolean;
 };
 
@@ -20,13 +21,13 @@ type Props = {
  * celular é uma linha compacta com a seta ›, como em Despesas e Receitas: o
  * toque abre uma janela com os detalhes e todas as ações.
  */
-export function ComprovanteLinha({ comprovante: c, acaoDeLigacao, aoMudar, arquivado = false }: Props) {
+export function ComprovanteLinha({ comprovante: c, acaoDeLigacao, aoMudar, aoLigar, arquivado = false }: Props) {
   const { compacto } = useBreakpoint();
   const [aberto, setAberto] = useState(false);
 
   // o "comprovante privado" de outro membro já é uma linha pequena, sem ações
   if (!compacto || c.privado_de_outro) {
-    return <ComprovanteItem comprovante={c} acaoDeLigacao={acaoDeLigacao} aoMudar={aoMudar} arquivado={arquivado} />;
+    return <ComprovanteItem comprovante={c} acaoDeLigacao={acaoDeLigacao} aoMudar={aoMudar} aoLigar={aoLigar} arquivado={arquivado} />;
   }
 
   const etiquetas = c.etiquetas ?? [];
@@ -63,7 +64,7 @@ export function ComprovanteLinha({ comprovante: c, acaoDeLigacao, aoMudar, arqui
 
       <Sheet visivel={aberto} titulo={tituloDoComprovante(c)} onFechar={() => setAberto(false)}>
         <ScrollView keyboardShouldPersistTaps="handled">
-          <ComprovanteItem comprovante={c} acaoDeLigacao={acaoNaJanela} aoMudar={aoMudar} arquivado={arquivado} />
+          <ComprovanteItem comprovante={c} acaoDeLigacao={acaoNaJanela} aoMudar={aoMudar} aoLigar={aoLigar} arquivado={arquivado} />
         </ScrollView>
       </Sheet>
     </>

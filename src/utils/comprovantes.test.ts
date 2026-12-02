@@ -8,6 +8,7 @@ import {
   detalheDoComprovante,
   erroDoPeriodo,
   legendaDaDespesa,
+  primeiro,
   selosDaCaixa,
   selosDeLeitura,
   linhasDaSugestao,
@@ -62,6 +63,12 @@ describe('comprovantes', () => {
     ]);
     expect(selosDeLeitura([solto])).toEqual([]);
     expect(selosDeLeitura([aConferir, aConferir])).toEqual([{ texto: '2 a conferir', tom: 'atencao' }]);
+  });
+
+  it('o que acabou de ser ligado vem primeiro; o resto mantém a ordem', () => {
+    const lista = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    expect(primeiro(lista, 3).map((i) => i.id)).toEqual([3, 1, 2]);
+    expect(primeiro(lista, null).map((i) => i.id)).toEqual([1, 2, 3]);
   });
 
   it('legenda da despesa ligada', () => {
