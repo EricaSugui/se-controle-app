@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import type { CasaDashboard } from '@/src/types';
 import { espacoPessoal, nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
+import { SeletorDeLista } from '@/src/components/ui/SeletorDeLista';
 
 export type MetaFormValues = {
   // exatamente um entre pessoaId e casaId (escopo imutável após a criação)
@@ -45,27 +46,17 @@ export function MetaForm({ values, onChange, casas, usuarioPessoaId, mostrarEsco
       {mostrarEscopo && !soEspacoPessoal(casas) && (
         <>
           <Text style={styles.label}>Meta de quem?</Text>
-          <View style={styles.opcoesContainer}>
-            {!temEspacoPessoal && (
-              <Pressable
-                style={[styles.opcao, escopoPessoal && styles.opcaoAtiva]}
-                onPress={() => onChange({ ...values, pessoaId: usuarioPessoaId, casaId: null })}
-              >
-                <Text style={[styles.opcaoTexto, escopoPessoal && styles.opcaoTextoAtivo]}>Pessoal</Text>
-              </Pressable>
-            )}
-            {ordenarCasas(casas).map((casa) => (
-              <Pressable
-                key={casa.id}
-                style={[styles.opcao, values.casaId === casa.id && styles.opcaoAtiva]}
-                onPress={() => onChange({ ...values, casaId: casa.id, pessoaId: null })}
-              >
-                <Text style={[styles.opcaoTexto, values.casaId === casa.id && styles.opcaoTextoAtivo]}>
-                  {nomeCasa(casa)}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <SeletorDeLista
+            titulo="Meta de quem?"
+            opcoes={[
+              ...(!temEspacoPessoal ? [{ id: -1, rotulo: 'Pessoal' }] : []),
+              ...ordenarCasas(casas).map((c) => ({ id: c.id, rotulo: nomeCasa(c) })),
+            ]}
+            valor={escopoPessoal ? -1 : values.casaId}
+            onChange={(id) =>
+              id === -1 ? onChange({ ...values, pessoaId: usuarioPessoaId, casaId: null }) : onChange({ ...values, casaId: id, pessoaId: null })
+            }
+          />
         </>
       )}
 

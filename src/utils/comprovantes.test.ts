@@ -3,12 +3,15 @@ import {
   bytesDoBase64,
   dadosDaNota,
   caminhoDaExportacao,
+  comQuantidade,
   dadosParaApi,
   deslocarCompetencia,
   detalheDoComprovante,
-  erroDoDocumento,
   erroDoPeriodo,
-  formatarDocumento,
+  legendaDaDespesa,
+  primeiro,
+  selosDaCaixa,
+  selosDeLeitura,
   linhasDaSugestao,
   periodosRapidos,
   preValoresDeNota,
@@ -49,16 +52,41 @@ describe('comprovantes', () => {
     expect(nbsp(detalheDoComprovante({ data_documento: null, valor: 20, moeda: 'USD', tamanho_bytes: 2048 }))).toBe('US$ 20,00 · 2 KB');
   });
 
-  it('CPF e CNPJ com pontuação', () => {
-    expect(formatarDocumento('12345678901')).toBe('123.456.789-01');
-    expect(formatarDocumento('12345678000190')).toBe('12.345.678/0001-90');
-    expect(formatarDocumento(null)).toBe('');
+  it('selos de pendência: sem despesa e leitura a conferir; sem pendência, nenhum', () => {
+    const solto = { pode_editar: true, leitura_a_conferir: false };
+    const aConferir = { pode_editar: true, leitura_a_conferir: true };
+    const deOutro = { pode_editar: false, leitura_a_conferir: true };
+    expect(selosDaCaixa(null)).toEqual([]);
+    expect(selosDaCaixa([])).toEqual([]);
+    expect(selosDaCaixa([solto, aConferir, deOutro])).toEqual([
+      { texto: '3 sem despesa', tom: 'neutro' },
+      { texto: '1 a conferir', tom: 'atencao' },
+    ]);
+    expect(selosDeLeitura([solto])).toEqual([]);
+    expect(selosDeLeitura([aConferir, aConferir])).toEqual([{ texto: '2 a conferir', tom: 'atencao' }]);
+  });
+
+  it('quantidade no título, inclusive zero; carregando, sem número', () => {
+    expect(comQuantidade('Arquivados', 3)).toBe('Arquivados (3)');
+    expect(comQuantidade('Arquivados', 0)).toBe('Arquivados (0)');
+    expect(comQuantidade('Arquivados', undefined)).toBe('Arquivados');
+  });
+
+  it('o que acabou de ser ligado vem primeiro; o resto mantém a ordem', () => {
+    const lista = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    expect(primeiro(lista, 3).map((i) => i.id)).toEqual([3, 1, 2]);
+    expect(primeiro(lista, null).map((i) => i.id)).toEqual([1, 2, 3]);
+  });
+
+  it('legenda da despesa ligada', () => {
+    expect(legendaDaDespesa({ despesa_descricao: 'Mercado', despesa_data: '2026-11-29' })).toBe('Mercado · 29/11/2026');
+    expect(legendaDaDespesa({ despesa_descricao: null, despesa_data: null })).toBe('Despesa');
   });
 
   it('linhas da sugestão: só as preenchidas', () => {
     expect(linhasDaSugestao(base)).toEqual([]);
     const linhas = linhasDaSugestao({ ...base, estabelecimento: 'Padaria Sol', documento_emitente: '12345678000190', observacao: 'pão' });
-    expect(linhas.map((l) => l.rotulo)).toEqual(['Estabelecimento', 'CPF/CNPJ do emitente', 'Observação']);
+    expect(linhas.map((l) => l.rotulo)).toEqual(['Estabelecimento', 'Observação']); // o CPF/CNPJ não aparece mais
   });
 
   it('tamanho do base64 sem decodificar', () => {
@@ -79,25 +107,20 @@ describe('deslocarCompetencia', () => {
 });
 
 describe('dados da nota (formulário)', () => {
-  it('parte do que está guardado, com o documento pontuado', () => {
-    expect(dadosDaNota(base)).toEqual({ estabelecimento: '', documento: '', dataDocumento: '', valor: null, moeda: 'BRL', observacao: '' });
-    const d = dadosDaNota({ ...base, estabelecimento: 'Padaria', documento_emitente: '12345678000190', data_documento: '2026-11-25', valor: 45.9, moeda: 'USD', observacao: 'pão' });
-    expect(d).toMatchObject({ documento: '12.345.678/0001-90', dataDocumento: '2026-11-25', valor: 45.9, moeda: 'USD' });
+  it('parte do que está guardado; o CPF/CNPJ não faz parte do formulário', () => {
+    expect(dadosDaNota(base)).toEqual({ estabelecimento: '', dataDocumento: '', valor: null, moeda: 'BRL', observacao: '' });
+    const comCnpjGuardado: Comprovante = { ...base, estabelecimento: 'Padaria', documento_emitente: '12345678000190', data_documento: '2026-11-25', valor: 45.9, moeda: 'USD', observacao: 'pão' };
+    const d = dadosDaNota(comCnpjGuardado);
+    expect(d).toEqual({ estabelecimento: 'Padaria', dataDocumento: '2026-11-25', valor: 45.9, moeda: 'USD', observacao: 'pão' });
   });
 
-  it('documento: vazio, CPF ou CNPJ passam; o resto, não', () => {
-    expect(erroDoDocumento('')).toBeNull();
-    expect(erroDoDocumento('123.456.789-01')).toBeNull();
-    expect(erroDoDocumento('12.345.678/0001-90')).toBeNull();
-    expect(erroDoDocumento('1234')).toMatch(/CPF/);
-  });
-
-  it('corpo do PUT: tudo explícito, vazio limpa, moeda só com valor', () => {
-    const vazio = { estabelecimento: '', documento: '', dataDocumento: '', valor: null, moeda: 'USD' as const, observacao: '  ' };
-    expect(dadosParaApi(vazio)).toEqual({ estabelecimento: null, documento_emitente: null, data_documento: null, valor: null, moeda: null, observacao: null });
-    expect(dadosParaApi({ ...vazio, estabelecimento: ' Padaria ', documento: '12.345.678/0001-90', valor: 20, dataDocumento: '2026-11-25' })).toEqual({
-      estabelecimento: 'Padaria', documento_emitente: '12345678000190', data_documento: '2026-11-25', valor: 20, moeda: 'USD', observacao: null,
+  it('corpo do PUT: tudo explícito, vazio limpa, moeda só com valor; o CPF/CNPJ guardado não é mexido', () => {
+    const vazio = { estabelecimento: '', dataDocumento: '', valor: null, moeda: 'USD' as const, observacao: '  ' };
+    expect(dadosParaApi(vazio)).toEqual({ estabelecimento: null, data_documento: null, valor: null, moeda: null, observacao: null });
+    expect(dadosParaApi({ ...vazio, estabelecimento: ' Padaria ', valor: 20, dataDocumento: '2026-11-25' })).toEqual({
+      estabelecimento: 'Padaria', data_documento: '2026-11-25', valor: 20, moeda: 'USD', observacao: null,
     });
+    expect(dadosParaApi(vazio)).not.toHaveProperty('documento_emitente');
   });
 
   it('sabe se a nota já tem algum dado', () => {
@@ -164,5 +187,8 @@ describe('pacote para o contador (C3)', () => {
   it('caminho da exportação', () => {
     expect(caminhoDaExportacao(7, '2026-01-01', '2026-12-31')).toBe('/comprovantes/exportacao?casa_id=7&de=2026-01-01&ate=2026-12-31');
     expect(caminhoDaExportacao(7, '2026-01-01', '2026-12-31', true)).toBe('/comprovantes/exportacao?casa_id=7&de=2026-01-01&ate=2026-12-31&arquivados=true');
+    expect(caminhoDaExportacao(7, '2026-01-01', '2026-12-31', false, ['Médico', 'Doações'], true)).toBe(
+      '/comprovantes/exportacao?casa_id=7&de=2026-01-01&ate=2026-12-31&etiquetas=M%C3%A9dico%2CDoa%C3%A7%C3%B5es&pastas=true'
+    );
   });
 });

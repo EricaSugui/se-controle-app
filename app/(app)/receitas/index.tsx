@@ -192,7 +192,7 @@ export default function ReceitasScreen() {
               <LinhaLancamento
                 moeda={moedaEmFoco}
                 titulo={item.observacao || item.origem_nome || 'Sem descrição'}
-                subtitulo={[item.observacao ? item.origem_nome : null, item.pessoa_nome, rotuloMoedaDaApi(item)].filter(Boolean).join(' · ')}
+                subtitulo={[item.observacao ? item.origem_nome : null, item.pessoa_nome ?? 'A casa', rotuloMoedaDaApi(item)].filter(Boolean).join(' · ')}
                 valor={item.valor_liquido}
                 cor={cores.positivo}
                 recorrente={item.receita_fixa_id != null}
@@ -270,7 +270,7 @@ export default function ReceitasScreen() {
           linhas={[
             { rotulo: 'Data', valor: detalhe.data ? formatDate(detalhe.data) : '—' },
             { rotulo: 'Origem', valor: detalhe.origem_nome || '—' },
-            { rotulo: 'Quem recebeu', valor: detalhe.pessoa_nome || '—' },
+            { rotulo: 'Quem recebeu', valor: detalhe.pessoa_nome || 'A casa' },
             ...(detalhe.valor_bruto != null
               ? [{ rotulo: 'Valor bruto', valor: formatCurrency(detalhe.valor_bruto, moedaEmFoco) }]
               : []),
@@ -419,7 +419,7 @@ function LinhaTabela({
         {item.origem_nome || '—'}
       </Text>
       <Text style={[styles.td, COL.pessoa]} numberOfLines={1}>
-        {item.pessoa_nome || '—'}
+        {item.pessoa_nome || 'A casa'}
       </Text>
 
       <View style={COL.valor}>

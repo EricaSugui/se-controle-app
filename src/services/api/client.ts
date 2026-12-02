@@ -1,12 +1,13 @@
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
 // Erro da API com o status e o código que o backend manda (ex.: pdf_com_senha)
-export type ErroApi = Error & { status?: number; codigo?: string };
+export type ErroApi = Error & { status?: number; codigo?: string; titulo?: string };
 
-function erroDaApi(mensagem: string, status: number, codigo?: string): ErroApi {
+function erroDaApi(mensagem: string, status: number, codigo?: string, titulo?: string): ErroApi {
   const erro: ErroApi = new Error(mensagem);
   erro.status = status;
   if (codigo) erro.codigo = codigo;
+  if (titulo) erro.titulo = titulo;
   return erro;
 }
 
@@ -34,8 +35,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!response.ok) {
     if (response.status === 401) onUnauthorized?.();
     
-    const corpo = await response.json().catch(() => null) as { erro?: string; codigo?: string } | null;
-    throw erroDaApi(corpo?.erro ?? `${response.status} ${response.statusText} — ${path}`, response.status, corpo?.codigo);
+    const corpo = await response.json().catch(() => null) as { erro?: string; codigo?: string; titulo?: string } | null;
+    throw erroDaApi(corpo?.erro ?? `${response.status} ${response.statusText} — ${path}`, response.status, corpo?.codigo, corpo?.titulo);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
@@ -49,8 +50,8 @@ async function requestBinary(path: string): Promise<{ data: ArrayBuffer; filenam
   if (!response.ok) {
     if (response.status === 401) onUnauthorized?.();
     
-    const corpo = await response.json().catch(() => null) as { erro?: string; codigo?: string } | null;
-    throw erroDaApi(corpo?.erro ?? `${response.status} ${response.statusText} — ${path}`, response.status, corpo?.codigo);
+    const corpo = await response.json().catch(() => null) as { erro?: string; codigo?: string; titulo?: string } | null;
+    throw erroDaApi(corpo?.erro ?? `${response.status} ${response.statusText} — ${path}`, response.status, corpo?.codigo, corpo?.titulo);
   }
 
   const disposition = response.headers.get('Content-Disposition');

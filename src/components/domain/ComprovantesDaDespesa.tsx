@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BotoesAnexarComprovante } from '@/src/components/domain/BotoesAnexarComprovante';
-import { ComprovanteItem } from '@/src/components/domain/ComprovanteItem';
+import { ComprovanteLinha } from '@/src/components/domain/ComprovanteLinha';
 import { Sheet } from '@/src/components/ui/Sheet';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
+import { ComprovanteRepetidoSheet } from '@/src/components/domain/ComprovanteRepetidoSheet';
 import { getComprovantes, ligarComprovante } from '@/src/services/api/comprovantes';
 import { notificar } from '@/src/utils/confirmar';
 import { detalheDoComprovante, tituloDoComprovante } from '@/src/utils/comprovantes';
@@ -43,7 +44,7 @@ export function ComprovantesDaDespesa({ compraId, casaId }: Props) {
     carregar();
   }, [carregar]);
 
-  const { enviando, anexar } = useEnvioComprovante(casaId, compraId, carregar);
+  const { enviando, anexar, pergunta } = useEnvioComprovante(casaId, compraId, carregar);
 
   async function abrirCaixa() {
     setEscolhendo(true);
@@ -87,7 +88,7 @@ export function ComprovantesDaDespesa({ compraId, casaId }: Props) {
         <Text style={styles.vazio}>Nenhum comprovante nesta despesa.</Text>
       ) : (
         lista.map((c) => (
-          <ComprovanteItem
+          <ComprovanteLinha
             key={c.id}
             comprovante={c}
             acaoDeLigacao={{ texto: 'Tirar da despesa', aoPressionar: () => tirarDaDespesa(c.id) }}
@@ -97,6 +98,7 @@ export function ComprovantesDaDespesa({ compraId, casaId }: Props) {
       )}
 
       <BotoesAnexarComprovante enviando={enviando} onAnexar={anexar} />
+      <ComprovanteRepetidoSheet pergunta={pergunta} />
       <Pressable onPress={abrirCaixa} accessibilityRole="link">
         <Text style={styles.link}>Ligar um comprovante da caixa de entrada</Text>
       </Pressable>

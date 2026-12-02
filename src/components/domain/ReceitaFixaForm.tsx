@@ -12,11 +12,12 @@ import type {
   ReceitaFixaInput,
   TipoConfiabilidadeReceitaFixa,
 } from '@/src/types';
-import { ROTULO_PESSOAL, nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
+import { ROTULO_PESSOAL, nomeCasa, soEspacoPessoal } from '@/src/utils/casas';
 import { formatDate } from '@/src/utils/formatters';
 import { converter, nomeDaMoeda, opcoesDeMoeda, simboloDaMoeda, textoFonteCotacao } from '@/src/utils/moeda';
 import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
+import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
 
 export type ReceitaFixaFormValues = {
   escopo: 'casa' | 'pessoal';
@@ -139,19 +140,12 @@ export function ReceitaFixaForm({ values, onChange, casas, origens, contas, esco
           {values.casaId == null ? ROTULO_PESSOAL : casaAtual ? nomeCasa(casaAtual) : 'Casa'}
         </Text>
       ) : (
-        <View style={styles.opcoesContainer}>
-          {ordenarCasas(casas).map((casa) => (
-            <Pressable
-              key={casa.id}
-              style={[styles.opcao, values.casaId === casa.id && styles.opcaoAtiva]}
-              onPress={() => onChange({ ...values, escopo: casa.pessoal ? 'pessoal' : 'casa', casaId: casa.id })}
-            >
-              <Text style={[styles.opcaoTexto, values.casaId === casa.id && styles.opcaoTextoAtivo]}>
-                {nomeCasa(casa)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <SeletorDeCasa
+          casas={casas}
+          valor={values.casaId}
+          titulo="Pertence a"
+          onChange={(id) => onChange({ ...values, escopo: casas.find((c) => c.id === id)?.pessoal ? 'pessoal' : 'casa', casaId: id })}
+        />
       )}
 
       {origens.length > 0 && (

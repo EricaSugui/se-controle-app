@@ -9,8 +9,9 @@ import { getDashboard } from '@/src/services/api/dashboard';
 import { formatCurrency } from '@/src/utils/formatters';
 import { competenciaAtual } from '@/src/utils/competencia';
 import type { CasaDashboard, EixoAcerto, LinhaRelatorioGastos, RelatorioGastos } from '@/src/types';
-import { nomeCasa, ordenarCasas } from '@/src/utils/casas';
 import { useMoedas } from '@/src/context/MoedasContext';
+import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
+import { SeletorDePessoa } from '@/src/components/ui/SeletorDePessoa';
 
 const EIXOS: { valor: EixoAcerto; label: string }[] = [
   { valor: 'competencia', label: 'Competência' },
@@ -137,17 +138,7 @@ export default function RelatorioGastosScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       {casas.length > 1 && (
-        <View style={styles.chipsRow}>
-          {ordenarCasas(casas).map((c) => (
-            <Pressable
-              key={c.id}
-              style={[styles.chip, casaId === c.id && styles.chipAtivo]}
-              onPress={() => setCasaId(c.id)}
-            >
-              <Text style={[styles.chipTexto, casaId === c.id && styles.chipTextoAtivo]}>{nomeCasa(c)}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <SeletorDeCasa casas={casas} valor={casaId} rotulo="Casa" onChange={setCasaId} />
       )}
 
       <View style={styles.periodoRow}>
@@ -191,25 +182,7 @@ export default function RelatorioGastosScreen() {
       ) : (
         <>
           {pessoas.length > 1 && (
-            <View style={styles.chipsRow}>
-              <Pressable
-                style={[styles.chip, pessoaFiltroId === null && styles.chipAtivo]}
-                onPress={() => setPessoaFiltroId(null)}
-              >
-                <Text style={[styles.chipTexto, pessoaFiltroId === null && styles.chipTextoAtivo]}>Todas</Text>
-              </Pressable>
-              {pessoas.map((p) => (
-                <Pressable
-                  key={p.id}
-                  style={[styles.chip, pessoaFiltroId === p.id && styles.chipAtivo]}
-                  onPress={() => setPessoaFiltroId(pessoaFiltroId === p.id ? null : p.id)}
-                >
-                  <Text style={[styles.chipTexto, pessoaFiltroId === p.id && styles.chipTextoAtivo]}>
-                    {p.nome}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            <SeletorDePessoa pessoas={pessoas.map((p) => ({ id: p.id, nome: p.nome }))} valor={pessoaFiltroId} rotulo="Pessoa" titulo="Filtrar por pessoa" opcaoSemPessoa="Todas" onChange={setPessoaFiltroId} />
           )}
 
           <Text style={styles.totalValor}>{formatCurrency(totalVisivel, moedaDaCasa(casaId))}</Text>

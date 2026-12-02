@@ -789,6 +789,9 @@ export type ComprovanteSugestao = {
   estabelecimento?: string | null;
   documento_emitente?: string | null; // CPF (11) ou CNPJ (14), só dígitos
   observacao?: string | null;
+  // NFC-e lida do QR code (fase 3): chave de acesso (44 dígitos) e link de consulta do portal da Fazenda
+  chave_acesso?: string | null;
+  url_consulta?: string | null;
 };
 
 export type Comprovante = ComprovanteSugestao & {
@@ -796,12 +799,20 @@ export type Comprovante = ComprovanteSugestao & {
   casa_id: number;
   enviado_por_id: number | null;
   compra_id: number | null; // null = caixa de entrada
+  /** Só na lista dos ligados a despesas. */
+  despesa_descricao?: string | null;
+  despesa_data?: string | null; // AAAA-MM-DD
   nome_original: string | null;
   tipo_conteudo: string;
   tamanho_bytes: number;
   sha256: string;
   ativo: boolean;
   created_at: string;
+  /** Quando a leitura automática rodou (uma por nota), e se o que ela preencheu ainda não foi conferido. */
+  lido_em?: string | null;
+  leitura_a_conferir?: boolean;
+  /** Palavras livres para separar as notas (ex.: Dedutível, Médico); até 5. */
+  etiquetas?: string[];
   /** privado = só quem enviou vê o arquivo e os dados; casa = todos os membros. */
   visibilidade: 'privado' | 'casa';
   /** Privado de outra pessoa: só vem que existe (sem arquivo nem dados). */

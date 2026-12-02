@@ -26,6 +26,7 @@ import { criarChaveIdempotencia } from '@/src/utils/acertoRelatorio';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { AcertoContas, AvisoAcerto, EixoAcerto, MembroCasa, PagamentoAcerto, SaldoAcertoPessoa } from '@/src/types';
 import { useMoedas } from '@/src/context/MoedasContext';
+import { SeletorDePessoa } from '@/src/components/ui/SeletorDePessoa';
 
 const EIXOS: { valor: EixoAcerto; label: string }[] = [
   { valor: 'competencia', label: 'Mês da despesa' },
@@ -301,34 +302,10 @@ export default function AcertoContasScreen() {
         </Text>
 
         <Text style={styles.label}>Quem pagou</Text>
-        <View style={styles.opcoesContainer}>
-          {membros.map((m) => (
-            <Pressable
-              key={m.pessoa_id}
-              style={[styles.opcao, dePessoaId === m.pessoa_id && styles.opcaoAtiva]}
-              onPress={() => setDePessoaId(m.pessoa_id)}
-            >
-              <Text style={[styles.opcaoTexto, dePessoaId === m.pessoa_id && styles.opcaoTextoAtivo]}>
-                {m.nome}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <SeletorDePessoa pessoas={membros.map((m) => ({ id: m.pessoa_id, nome: m.nome }))} valor={dePessoaId} titulo="Quem pagou" onChange={setDePessoaId} />
 
         <Text style={styles.label}>Quem recebeu</Text>
-        <View style={styles.opcoesContainer}>
-          {membros.map((m) => (
-            <Pressable
-              key={m.pessoa_id}
-              style={[styles.opcao, paraPessoaId === m.pessoa_id && styles.opcaoAtiva]}
-              onPress={() => setParaPessoaId(m.pessoa_id)}
-            >
-              <Text style={[styles.opcaoTexto, paraPessoaId === m.pessoa_id && styles.opcaoTextoAtivo]}>
-                {m.nome}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <SeletorDePessoa pessoas={membros.map((m) => ({ id: m.pessoa_id, nome: m.nome }))} valor={paraPessoaId} titulo="Quem recebeu" onChange={setParaPessoaId} />
         {dePessoaId != null && dePessoaId === paraPessoaId && (
           <Text style={styles.alerta}>Quem pagou e quem recebeu devem ser pessoas diferentes.</Text>
         )}
