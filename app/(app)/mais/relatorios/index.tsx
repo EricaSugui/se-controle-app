@@ -8,6 +8,7 @@ import { SeletorMoedaEmFoco } from '@/src/components/ui/SeletorMoedaEmFoco';
 import { useMoedaEmFoco } from '@/src/context/MoedasContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import type { Dashboard } from '@/src/types';
+import { SeletorDeLista } from '@/src/components/ui/SeletorDeLista';
 
 function competenciaMesesAtras(n: number): string {
   const hoje = new Date();
@@ -71,27 +72,13 @@ export default function RelatoriosScreen() {
       <SeletorMoedaEmFoco />
 
       {casas.length > 1 && (
-        <View style={styles.casasRow}>
-          <Pressable
-            style={[styles.chip, casaFiltroId === null && styles.chipAtivo]}
-            onPress={() => setCasaFiltroId(null)}
-          >
-            <Text style={[styles.chipTexto, casaFiltroId === null && styles.chipTextoAtivo]}>
-              Todas as casas
-            </Text>
-          </Pressable>
-          {casas.map((c) => (
-            <Pressable
-              key={c.id}
-              style={[styles.chip, casaFiltroId === c.id && styles.chipAtivo]}
-              onPress={() => setCasaFiltroId(c.id)}
-            >
-              <Text style={[styles.chipTexto, casaFiltroId === c.id && styles.chipTextoAtivo]}>
-                {c.nome}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <SeletorDeLista
+          titulo="Escolher a casa"
+          rotulo="Casa"
+          opcoes={[{ id: null, rotulo: 'Todas as casas' }, ...casas.map((c) => ({ id: c.id, rotulo: c.nome }))]}
+          valor={casaFiltroId}
+          onChange={setCasaFiltroId}
+        />
       )}
 
       <View style={styles.periodoRow}>

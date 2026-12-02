@@ -10,7 +10,7 @@ import { FormaPagamentoSelector } from '@/src/components/ui/FormaPagamentoSelect
 import { ContextualHelp } from '@/src/components/ui/ContextualHelp';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaDaData } from '@/src/utils/competencia';
-import { nomeCasa, ordenarCasas, soEspacoPessoal } from '@/src/utils/casas';
+import { soEspacoPessoal } from '@/src/utils/casas';
 import {
   aplicarSugestao,
   confirmarManual,
@@ -23,6 +23,8 @@ import {
 } from '@/src/utils/moeda';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 import type { CartaoConta, CasaDashboard, Categoria, EixoAcerto, FormaPagamento, MembroCasa, MoedaEstrangeira } from '@/src/types';
+import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
+import { SeletorDePessoa } from '@/src/components/ui/SeletorDePessoa';
 
 // Campos de moeda (P2b): moeda e valor original, estado e fonte da conversão.
 export type CompraFormValues = CamposMoeda & {
@@ -143,19 +145,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
       {!soEspacoPessoal(casas) && (
         <>
           <Text style={styles.label}>Lançar em</Text>
-          <View style={styles.opcoesContainer}>
-            {ordenarCasas(casas).map((casa) => (
-              <Pressable
-                key={casa.id}
-                style={[styles.opcao, values.casaId === casa.id && styles.opcaoAtiva]}
-                onPress={() => onChange({ ...values, casaId: casa.id, pessoaId: null })}
-              >
-                <Text style={[styles.opcaoTexto, values.casaId === casa.id && styles.opcaoTextoAtivo]}>
-                  {nomeCasa(casa)}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <SeletorDeCasa casas={casas} valor={values.casaId} titulo="Lançar em" onChange={(id) => onChange({ ...values, casaId: id, pessoaId: null })} />
         </>
       )}
 
@@ -163,19 +153,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
       {values.casaId != null && !noEspacoPessoal && membros.length > 0 && (
         <>
           <Text style={styles.label}>Quem gastou</Text>
-          <View style={styles.opcoesContainer}>
-            {membros.map((m) => (
-              <Pressable
-                key={m.pessoa_id}
-                style={[styles.opcao, values.pessoaId === m.pessoa_id && styles.opcaoAtiva]}
-                onPress={() => set('pessoaId', m.pessoa_id)}
-              >
-                <Text style={[styles.opcaoTexto, values.pessoaId === m.pessoa_id && styles.opcaoTextoAtivo]}>
-                  {m.nome}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <SeletorDePessoa pessoas={membros.map((m) => ({ id: m.pessoa_id, nome: m.nome }))} valor={values.pessoaId} titulo="Quem gastou" onChange={(id) => set('pessoaId', id)} />
         </>
       )}
 

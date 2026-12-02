@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import type { CartaoConta, CartaoContaInput, Pessoa, TipoCartaoConta } from '@/src/types';
+import { SeletorDePessoa } from '@/src/components/ui/SeletorDePessoa';
 
 export type CartaoContaFormValues = {
   nome: string;
@@ -105,21 +106,13 @@ export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = 
       {pessoas.length > 0 && podeTrocarTitular && (
         <>
           <Text style={styles.label}>Titular</Text>
-          <View style={styles.opcoesContainer}>
-            {pessoas.map((p) => (
-              <Pressable
-                key={p.id}
-                style={[styles.opcao, values.titularId === p.id && styles.opcaoAtiva]}
-                // A conta de débito deve ser do mesmo titular — trocar o
-                // titular invalida a seleção anterior.
-                onPress={() => onChange({ ...values, titularId: p.id, contaDebitoId: null })}
-              >
-                <Text style={[styles.opcaoTexto, values.titularId === p.id && styles.opcaoTextoAtivo]}>
-                  {p.nome}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <SeletorDePessoa
+            pessoas={pessoas.map((p) => ({ id: p.id, nome: p.nome }))}
+            valor={values.titularId}
+            titulo="Titular"
+            // a conta de débito deve ser do mesmo titular: trocar o titular invalida a seleção anterior
+            onChange={(id) => id != null && onChange({ ...values, titularId: id, contaDebitoId: null })}
+          />
         </>
       )}
 

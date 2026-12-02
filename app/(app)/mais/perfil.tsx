@@ -9,6 +9,7 @@ import { competenciaAtual } from '@/src/utils/competencia';
 import { PaisEMoedaDaCasa } from '@/src/components/domain/PaisEMoedaDaCasa';
 import type { CasaDashboard } from '@/src/types';
 import { nomeCasa, ordenarCasas } from '@/src/utils/casas';
+import { SeletorDeLista } from '@/src/components/ui/SeletorDeLista';
 
 const FUSOS_BR = [
   { valor: 'America/Sao_Paulo', label: 'São Paulo (Brasília)' },
@@ -131,27 +132,12 @@ export default function PerfilScreen() {
       <Text style={styles.hint}>
         Usada como contexto padrão do dashboard. Você continuará podendo acessar as outras casas.
       </Text>
-      <View style={styles.opcoesContainer}>
-        <Pressable
-          style={[styles.opcao, casaPrincipalId === null && styles.opcaoAtiva]}
-          onPress={() => setCasaPrincipalId(null)}
-        >
-          <Text style={[styles.opcaoTexto, casaPrincipalId === null && styles.opcaoTextoAtivo]}>
-            Nenhuma
-          </Text>
-        </Pressable>
-        {ordenarCasas(casas).map((casa) => (
-          <Pressable
-            key={casa.id}
-            style={[styles.opcao, casaPrincipalId === casa.id && styles.opcaoAtiva]}
-            onPress={() => setCasaPrincipalId(casa.id)}
-          >
-            <Text style={[styles.opcaoTexto, casaPrincipalId === casa.id && styles.opcaoTextoAtivo]}>
-              {nomeCasa(casa)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <SeletorDeLista
+        titulo="Casa principal"
+        opcoes={[{ id: null, rotulo: 'Nenhuma' }, ...ordenarCasas(casas).map((c) => ({ id: c.id, rotulo: nomeCasa(c) }))]}
+        valor={casaPrincipalId}
+        onChange={setCasaPrincipalId}
+      />
 
       <PaisEMoedaDaCasa pessoal podeEditar />
 
