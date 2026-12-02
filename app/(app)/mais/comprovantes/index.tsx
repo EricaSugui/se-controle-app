@@ -15,7 +15,7 @@ import { ComprovanteRepetidoSheet } from '@/src/components/domain/ComprovanteRep
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getComprovantes, getEtiquetasUsadas, ligarComprovante } from '@/src/services/api/comprovantes';
 import { casaInicial, soEspacoPessoal } from '@/src/utils/casas';
-import { legendaDaDespesa } from '@/src/utils/comprovantes';
+import { legendaDaDespesa, selosDaCaixa, selosDeLeitura } from '@/src/utils/comprovantes';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
@@ -102,10 +102,10 @@ export default function ComprovantesScreen() {
   const recarregar = useCallback(() => {
     if (casaId == null) return;
     carregar(casaId);
-    if (verLigados) carregarLigados(casaId);
+    carregarLigados(casaId);
     if (verArquivados) carregarArquivados(casaId);
     carregarEtiquetas(casaId, etiquetaEscolhida);
-  }, [casaId, carregar, carregarLigados, verLigados, carregarArquivados, verArquivados, carregarEtiquetas, etiquetaEscolhida]);
+  }, [casaId, carregar, carregarLigados, carregarArquivados, verArquivados, carregarEtiquetas, etiquetaEscolhida]);
 
   useEffect(() => {
     if (casaId == null) return;
@@ -113,11 +113,16 @@ export default function ComprovantesScreen() {
     carregarEtiquetas(casaId, etiquetaEscolhida);
   }, [casaId, etiquetaEscolhida, carregarEtiquetas]);
 
-  // ligados e arquivados só são buscados quando a seção é aberta; ao trocar de casa, nada da anterior fica na tela
-  useEffect(() => {
-    setLigados(null);
-    if (casaId != null && verLigados) carregarLigados(casaId);
-  }, [casaId, verLigados, carregarLigados]);
+  // os ligados vêm junto com a tela (o selo "a conferir" aparece com a seção fechada);
+  // ao trocar de casa, nada da anterior fica na tela
+  useEffect(() => setLigados(null), [casaId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (casaId != null) carregarLigados(casaId);
+    }, [casaId, carregarLigados])
+  );
+
+  // os arquivados só são buscados quando a seção é aberta
 
   useEffect(() => {
     if (casaId != null && verArquivados) carregarArquivados(casaId);
@@ -166,7 +171,8 @@ export default function ComprovantesScreen() {
       <ComprovanteRepetidoSheet pergunta={pergunta} />
 
       <SecaoRecolhivel
-        titulo={compacto && lista != null ? `Caixa de entrada (${lista.length})` : 'Caixa de entrada'}
+        titulo="Caixa de entrada"
+        selos={selosDaCaixa(lista)}
         recolhivel={compacto}
         aberta={verCaixa}
         onAlternar={() => setVerCaixa((v) => !v)}
@@ -189,6 +195,7 @@ export default function ComprovantesScreen() {
 
       <SecaoRecolhivel
         titulo={ligados != null && verLigados ? `Ligados a despesas (${ligados.length})` : 'Ligados a despesas'}
+        selos={selosDeLeitura(ligados)}
         aberta={verLigados}
         onAlternar={() => setVerLigados((v) => !v)}
       >

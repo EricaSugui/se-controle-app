@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   textos:         { flex: 1 },
   titulo:         { fontSize: 15, fontWeight: '600', color: cores.textoForte },
   detalhe:        { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
-  selo:           { alignSelf: 'flex-start', marginTop: 4, fontSize: 12, fontWeight: '600', color: cores.primaria, backgroundColor: cores.primariaSuave, borderRadius: raio.md, paddingVertical: 2, paddingHorizontal: 8 },
+  selo:           { alignSelf: 'flex-start', marginTop: 4, fontSize: 12, fontWeight: '600', color: cores.alerta, backgroundColor: cores.alertaSuave, borderRadius: raio.md, paddingVertical: 2, paddingHorizontal: 8 },
   sugestao:       { fontSize: 12, color: cores.textoMedio },
   sugestaoRotulo: { fontWeight: '600' },
   acoes:          { flexDirection: 'row', gap: 18, marginTop: 4, alignItems: 'center', flexWrap: 'wrap' },

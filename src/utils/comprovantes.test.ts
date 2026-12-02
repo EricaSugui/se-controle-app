@@ -8,6 +8,8 @@ import {
   detalheDoComprovante,
   erroDoPeriodo,
   legendaDaDespesa,
+  selosDaCaixa,
+  selosDeLeitura,
   linhasDaSugestao,
   periodosRapidos,
   preValoresDeNota,
@@ -46,6 +48,20 @@ describe('comprovantes', () => {
     expect(detalheDoComprovante({ data_documento: null, valor: null, moeda: null, tamanho_bytes: 2048 })).toBe('2 KB');
     expect(nbsp(detalheDoComprovante({ data_documento: '2026-11-25', valor: 45.9, moeda: 'BRL', tamanho_bytes: 2048 }))).toBe('25/11/2026 · R$ 45,90 · 2 KB');
     expect(nbsp(detalheDoComprovante({ data_documento: null, valor: 20, moeda: 'USD', tamanho_bytes: 2048 }))).toBe('US$ 20,00 · 2 KB');
+  });
+
+  it('selos de pendência: sem despesa e leitura a conferir; sem pendência, nenhum', () => {
+    const solto = { pode_editar: true, leitura_a_conferir: false };
+    const aConferir = { pode_editar: true, leitura_a_conferir: true };
+    const deOutro = { pode_editar: false, leitura_a_conferir: true };
+    expect(selosDaCaixa(null)).toEqual([]);
+    expect(selosDaCaixa([])).toEqual([]);
+    expect(selosDaCaixa([solto, aConferir, deOutro])).toEqual([
+      { texto: '3 sem despesa', tom: 'neutro' },
+      { texto: '1 a conferir', tom: 'atencao' },
+    ]);
+    expect(selosDeLeitura([solto])).toEqual([]);
+    expect(selosDeLeitura([aConferir, aConferir])).toEqual([{ texto: '2 a conferir', tom: 'atencao' }]);
   });
 
   it('legenda da despesa ligada', () => {

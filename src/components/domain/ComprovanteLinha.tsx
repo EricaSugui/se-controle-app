@@ -44,7 +44,7 @@ export function ComprovanteLinha({ comprovante: c, acaoDeLigacao, aoMudar, arqui
           <Text style={styles.detalhe} numberOfLines={1}>
             {[detalheDoComprovante(c), c.visibilidade === 'casa' ? '👥' : '🔒'].filter(Boolean).join(' · ')}
           </Text>
-          {c.leitura_a_conferir && <Text style={styles.etiquetas}>Leitura a conferir</Text>}
+          {c.leitura_a_conferir && <Text style={[styles.etiquetas, styles.aConferir]}>Leitura a conferir</Text>}
           {etiquetas.length > 0 && (
             <Text style={styles.etiquetas} numberOfLines={1}>{`🏷 ${etiquetas.join(', ')}`}</Text>
           )}
@@ -69,4 +69,5 @@ const styles = StyleSheet.create({
   titulo:      { fontSize: 15, fontWeight: '600', color: cores.textoForte },
   detalhe:     { fontSize: 12, color: cores.textoSuave },
   etiquetas:   { fontSize: 12, color: cores.primaria },
+  aConferir: { color: cores.alerta, fontWeight: '600' },
 });

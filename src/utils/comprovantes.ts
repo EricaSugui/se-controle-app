@@ -28,6 +28,21 @@ export function tituloDoComprovante(c: Pick<Comprovante, 'estabelecimento' | 'no
   return c.estabelecimento?.trim() || c.nome_original?.trim() || (c.tipo_conteudo === 'application/pdf' ? 'Comprovante em PDF' : 'Foto do comprovante');
 }
 
+/** Pendência mostrada no título de uma seção: o texto diz tudo, a cor só reforça. */
+export type SeloDePendencia = { texto: string; tom: 'neutro' | 'atencao' };
+
+/** "1 a conferir": leituras salvas que ninguém confirmou, entre as que a pessoa pode editar. */
+export function selosDeLeitura(lista: Pick<Comprovante, 'leitura_a_conferir' | 'pode_editar'>[] | null): SeloDePendencia[] {
+  const n = lista?.filter((c) => c.leitura_a_conferir && c.pode_editar).length ?? 0;
+  return n > 0 ? [{ texto: `${n} a conferir`, tom: 'atencao' }] : [];
+}
+
+/** Na caixa de entrada, além das leituras a conferir, quantos esperam uma despesa. */
+export function selosDaCaixa(lista: Pick<Comprovante, 'leitura_a_conferir' | 'pode_editar'>[] | null): SeloDePendencia[] {
+  const semDespesa: SeloDePendencia[] = lista && lista.length > 0 ? [{ texto: `${lista.length} sem despesa`, tom: 'neutro' }] : [];
+  return [...semDespesa, ...selosDeLeitura(lista)];
+}
+
 /** Em qual despesa o comprovante está: "Mercado · 29/11/2026". */
 export function legendaDaDespesa(c: Pick<Comprovante, 'despesa_descricao' | 'despesa_data'>): string {
   return [c.despesa_descricao?.trim() || 'Despesa', c.despesa_data ? formatDate(c.despesa_data) : null].filter(Boolean).join(' · ');
