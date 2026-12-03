@@ -215,6 +215,36 @@ export function resumoDoLote(i: Pick<ImportacaoExtrato, 'total_novas' | 'total_j
   return partes.join(' · ');
 }
 
+type LoteDaLista = Pick<ImportacaoExtrato, 'total_novas' | 'cartao_conta_id' | 'fatura_vencimento'>;
+
+/**
+ * Importações que a pessoa vê. Um reenvio sem nada novo não pede ação: fica só
+ * no sistema (é ele que permite reconhecer duplicados). Exceção: se for o único
+ * registro de uma fatura, continua, porque é o caminho para a conferência.
+ */
+export function lotesVisiveis<T extends LoteDaLista>(lotes: T[]): T[] {
+  const fatura = (l: T) => (l.fatura_vencimento ? `${l.cartao_conta_id}|${l.fatura_vencimento}` : null);
+  const comLinhaNova = new Set(lotes.filter((l) => l.total_novas > 0).map(fatura));
+  const mostradas = new Set<string>();
+  return lotes.filter((l) => {
+    if (l.total_novas > 0) return true;
+    const chave = fatura(l);
+    if (!chave || comLinhaNova.has(chave) || mostradas.has(chave)) return false;
+    mostradas.add(chave);
+    return true;
+  });
+}
+
+/** Título e botão do quadro logo depois do envio. */
+export function textoDoResultado(i: Pick<ImportacaoExtrato, 'total_novas' | 'total_lidas' | 'total_ja_resolvidas'>): { titulo: string; botao: string } {
+  if (i.total_novas > 0) return { titulo: 'Extrato importado', botao: 'Revisar movimentos' };
+  const pendentes = i.total_lidas - i.total_ja_resolvidas;
+  return {
+    titulo: 'Nada novo neste arquivo',
+    botao: pendentes > 0 ? `Revisar ${pendentes} ${pendentes === 1 ? 'pendente' : 'pendentes'}` : 'Ver movimentos',
+  };
+}
+
 /** Tira o prefixo "data:...;base64," que o FileReader do navegador põe. */
 export function base64DoDataUrl(dataUrl: string): string {
   const virgula = dataUrl.indexOf(',');
