@@ -11,7 +11,7 @@ import type { ComprovanteEnviado } from '@/src/types';
 
 /**
  * Escolher (ou fotografar) e enviar um comprovante. Foto grande é reduzida no
- * navegador antes de ir. Se parecer repetido (ou já apagado), nada é guardado
+ * aparelho antes de ir. Se parecer repetido (ou já apagado), nada é guardado
  * até a pessoa responder `pergunta` (mostrar com ComprovanteRepetidoSheet).
  * `anexar` precisa ser chamado direto do toque (o navegador só abre o
  * seletor de arquivos a partir de um gesto da pessoa).
@@ -24,11 +24,13 @@ export function useEnvioComprovante(casaId: number | null, compraId: number | nu
     async (capturar: boolean) => {
       if (casaId == null) return;
       try {
-        const escolhido = await escolherArquivo(ACEITAR_COMPROVANTE, { capturar });
+        const escolhido = await escolherArquivo(ACEITAR_COMPROVANTE, { capturar, prepararFoto: true, aoEscolher: () => setEnviando(true) });
         if (!escolhido) return;
         setEnviando(true);
         // QR da NFC-e: lido na foto original (a reduzida pode borrar o código), no aparelho
-        const nfce = escolhido.dataUrl.startsWith('data:image/') ? lerQrDaNfce((await lerQrDaImagem(escolhido.dataUrl)) ?? '') : null;
+        // (no app, a escolha já devolve o QR achado na foto original)
+        const textoQr = escolhido.qr !== undefined ? escolhido.qr : await lerQrDaImagem(escolhido.dataUrl);
+        const nfce = textoQr ? lerQrDaNfce(textoQr) : null;
         const arquivo = await reduzirFoto(escolhido);
         const base64 = base64DoDataUrl(arquivo.dataUrl);
         if (!tamanhoCabe(bytesDoBase64(base64))) {

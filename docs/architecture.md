@@ -88,7 +88,7 @@ src/
 │   │                            NotificationBell, selectors (Categoria/CartaoConta/
 │   │                            FormaPagamento — chip + bottom sheet, usam
 │   │                            icone/cor do banco), escolherArquivo (input
-│   │                            file na web; expo-document-picker no app)
+│   │                            file na web; expo-document-picker e câmera no app, ver fotoNoAparelho)
 │   └── domain/                ← conhece o domínio: forms de compra/receita/
 │                                contratos/meta/cartão, OnboardingChecklist,
 │                                charts (projeção, gastos) e PainelMovimento

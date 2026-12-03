@@ -1,5 +1,4 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { podeFotografar } from '@/src/components/ui/escolherArquivo';
 import { cores, raio } from '@/src/theme/tokens';
 
 type Props = {
@@ -7,21 +6,16 @@ type Props = {
   onAnexar: (capturar: boolean) => void;
 };
 
-/**
- * "Anexar arquivo" e "Tirar foto". No app Android, por enquanto, a foto é
- * tirada pela câmera do aparelho e depois anexada.
- */
+/** "Anexar arquivo" e "Tirar foto", na web e no app. */
 export function BotoesAnexarComprovante({ enviando, onAnexar }: Props) {
   return (
     <View style={styles.linha}>
       <Pressable style={[styles.botao, enviando && styles.desabilitado]} onPress={() => onAnexar(false)} disabled={enviando}>
         {enviando ? <ActivityIndicator size="small" color={cores.primaria} /> : <Text style={styles.texto}>Anexar arquivo</Text>}
       </Pressable>
-      {podeFotografar ? (
-        <Pressable style={[styles.botao, enviando && styles.desabilitado]} onPress={() => onAnexar(true)} disabled={enviando}>
-          <Text style={styles.texto}>Tirar foto</Text>
-        </Pressable>
-      ) : null}
+      <Pressable style={[styles.botao, enviando && styles.desabilitado]} onPress={() => onAnexar(true)} disabled={enviando}>
+        <Text style={styles.texto}>Tirar foto</Text>
+      </Pressable>
     </View>
   );
 }

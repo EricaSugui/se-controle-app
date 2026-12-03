@@ -20,8 +20,8 @@
   App Distribution. Ao reabrir o app, a pessoa continua logada.
 - Não há app nativo iOS; no iPhone o caminho é a PWA.
 - **Escolher arquivo** (importar extrato e anexar comprovante) funciona na
-  web e no app Android (este a partir da versão 1.2.0). No app, ainda não há
-  "Tirar foto", e a foto anexada não é reduzida nem tem o QR lido.
+  web e no app Android (este a partir da versão 1.2.0), assim como "Tirar
+  foto". Nos dois, a foto é reduzida e o QR da NFC-e é lido no aparelho.
 - Em **homologação**, uma faixa no topo avisa "Ambiente de homologação".
 
 ## Moldura
