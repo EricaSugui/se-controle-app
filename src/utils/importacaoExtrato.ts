@@ -215,6 +215,21 @@ export function resumoDoLote(i: Pick<ImportacaoExtrato, 'total_novas' | 'total_j
   return partes.join(' · ');
 }
 
+/** Reenvios sem nada novo ficam numa seção à parte, para a lista não parecer duplicada. */
+export function separarLotes<T extends Pick<ImportacaoExtrato, 'total_novas'>>(lotes: T[]): { comNovidade: T[]; reenvios: T[] } {
+  return { comNovidade: lotes.filter((l) => l.total_novas > 0), reenvios: lotes.filter((l) => l.total_novas === 0) };
+}
+
+/** Título e botão do quadro logo depois do envio. */
+export function textoDoResultado(i: Pick<ImportacaoExtrato, 'total_novas' | 'total_lidas' | 'total_ja_resolvidas'>): { titulo: string; botao: string } {
+  if (i.total_novas > 0) return { titulo: 'Extrato importado', botao: 'Revisar movimentos' };
+  const pendentes = i.total_lidas - i.total_ja_resolvidas;
+  return {
+    titulo: 'Nada novo neste arquivo',
+    botao: pendentes > 0 ? `Revisar ${pendentes} ${pendentes === 1 ? 'pendente' : 'pendentes'}` : 'Ver movimentos',
+  };
+}
+
 /** Tira o prefixo "data:...;base64," que o FileReader do navegador põe. */
 export function base64DoDataUrl(dataUrl: string): string {
   const virgula = dataUrl.indexOf(',');

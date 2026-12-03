@@ -11,6 +11,8 @@ import {
   preValoresReceita,
   proximoPendente,
   resumoDoLote,
+  separarLotes,
+  textoDoResultado,
   textoSugestao,
   tituloDoMovimento,
 } from './importacaoExtrato';
@@ -258,5 +260,31 @@ describe('base64DoDataUrl', () => {
     expect(base64DoDataUrl('data:text/plain;base64,QUJD')).toBe('QUJD');
     expect(base64DoDataUrl('data:;base64,QUJD')).toBe('QUJD');
     expect(base64DoDataUrl('QUJD')).toBe('QUJD');
+  });
+});
+
+describe('separarLotes', () => {
+  it('reenvios sem novidade saem da lista principal, mantendo a ordem', () => {
+    const lotes = [{ id: 3, total_novas: 0 }, { id: 2, total_novas: 5 }, { id: 1, total_novas: 0 }];
+    const { comNovidade, reenvios } = separarLotes(lotes);
+    expect(comNovidade.map((l) => l.id)).toEqual([2]);
+    expect(reenvios.map((l) => l.id)).toEqual([3, 1]);
+  });
+});
+
+describe('textoDoResultado', () => {
+  const r = (total_novas: number, total_lidas: number, total_ja_resolvidas: number) => textoDoResultado({ total_novas, total_lidas, total_ja_resolvidas });
+
+  it('com linhas novas', () => {
+    expect(r(10, 51, 0)).toEqual({ titulo: 'Extrato importado', botao: 'Revisar movimentos' });
+  });
+
+  it('nada novo, com pendências no arquivo', () => {
+    expect(r(0, 41, 40)).toEqual({ titulo: 'Nada novo neste arquivo', botao: 'Revisar 1 pendente' });
+    expect(r(0, 41, 0).botao).toBe('Revisar 41 pendentes');
+  });
+
+  it('nada novo e tudo resolvido', () => {
+    expect(r(0, 41, 41).botao).toBe('Ver movimentos');
   });
 });
