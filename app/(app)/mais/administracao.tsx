@@ -33,6 +33,7 @@ import {
 } from '@/src/services/api/origensReceita';
 import { useAuth } from '@/src/context/AuthContext';
 import { Button } from '@/src/components/ui/Button';
+import { PainelDaLeitura } from '@/src/components/domain/PainelDaLeitura';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 
 type ItemCatalogo = {
@@ -90,6 +91,7 @@ export default function AdministracaoScreen() {
   const { user } = useAuth();
 
   const [catalogo, setCatalogo] = useState<CatalogoConfig>(CATALOGOS[0]);
+  const [naLeitura, setNaLeitura] = useState(false);
   const [itens, setItens] = useState<ItemCatalogo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -173,17 +175,25 @@ export default function AdministracaoScreen() {
         {CATALOGOS.map((c) => (
           <Pressable
             key={c.key}
-            style={[styles.opcao, catalogo.key === c.key && styles.opcaoAtiva]}
-            onPress={() => setCatalogo(c)}
+            style={[styles.opcao, !naLeitura && catalogo.key === c.key && styles.opcaoAtiva]}
+            onPress={() => {
+              setNaLeitura(false);
+              setCatalogo(c);
+            }}
           >
-            <Text style={[styles.opcaoTexto, catalogo.key === c.key && styles.opcaoTextoAtivo]}>
+            <Text style={[styles.opcaoTexto, !naLeitura && catalogo.key === c.key && styles.opcaoTextoAtivo]}>
               {c.label}
             </Text>
           </Pressable>
         ))}
+        <Pressable style={[styles.opcao, naLeitura && styles.opcaoAtiva]} onPress={() => setNaLeitura(true)}>
+          <Text style={[styles.opcaoTexto, naLeitura && styles.opcaoTextoAtivo]}>Leitura da nota</Text>
+        </Pressable>
       </View>
 
-      {loading ? (
+      {naLeitura ? (
+        <PainelDaLeitura />
+      ) : loading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" />
         </View>
@@ -225,9 +235,11 @@ export default function AdministracaoScreen() {
         />
       )}
 
-      <Pressable style={styles.botaoNovo} onPress={abrirCriar}>
-        <Text style={styles.botaoNovoTexto}>+ Nova {catalogo.labelSingular}</Text>
-      </Pressable>
+      {!naLeitura && (
+        <Pressable style={styles.botaoNovo} onPress={abrirCriar}>
+          <Text style={styles.botaoNovoTexto}>+ Nova {catalogo.labelSingular}</Text>
+        </Pressable>
+      )}
 
       <Modal
         visible={modalVisivel}

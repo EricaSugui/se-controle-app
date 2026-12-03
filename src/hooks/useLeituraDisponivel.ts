@@ -5,6 +5,11 @@ import { getRecursosDeComprovantes } from '@/src/services/api/comprovantes';
 // uma pergunta só por pessoa e sessão, para todas as linhas da lista (a leitura é liberada por conta)
 let guardada: { pessoa: string; resposta: Promise<boolean> } | null = null;
 
+/** Depois de liberar ou revogar no painel: a próxima tela pergunta de novo. */
+export function esquecerLeituraDisponivel() {
+  guardada = null;
+}
+
 function perguntar(pessoa: string): Promise<boolean> {
   if (guardada?.pessoa !== pessoa) {
     const resposta = getRecursosDeComprovantes()
