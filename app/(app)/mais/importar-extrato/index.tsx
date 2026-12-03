@@ -17,7 +17,7 @@ import type { CartaoConta, ImportacaoExtratoListada, ResumoImportacaoExtrato } f
 
 const ACEITAR = '.ofx,.txt,.csv,.xls,.xlsx,.ods,.pdf,application/pdf,application/vnd.oasis.opendocument.spreadsheet,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx';
 
-const FORMATOS = 'Conta: Itaú em TXT (melhor), OFX ou PDF · Nubank em CSV ou OFX · BTG em Excel (.xls) · Mercado Pago em PDF. Cartão: fatura do Itaú (.xlsx ou PDF), do BTG (.xlsx ou .ods, salva sem senha) e do Mercado Pago (PDF, com ou sem senha).';
+const FORMATOS = 'Conta: Itaú em TXT (melhor), OFX ou PDF · Nubank em CSV ou OFX · BTG em Excel (.xls) · Mercado Pago em PDF. Cartão: fatura do Itaú (.xlsx ou PDF), do BTG (.xlsx ou .ods, salva sem senha), do Nubank (CSV) e do Mercado Pago (PDF, com ou sem senha).';
 
 function periodo(i: { periodo_inicio: string | null; periodo_fim: string | null }): string {
   if (!i.periodo_inicio || !i.periodo_fim) return '';

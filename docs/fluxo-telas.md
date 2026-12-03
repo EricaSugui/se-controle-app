@@ -126,7 +126,7 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   titular, não compartilha nem ativa/desativa.
 - **Importar extrato** — escolher a conta corrente ou o cartão e o arquivo
   do banco (extrato: Itaú TXT, OFX ou PDF, Nubank CSV ou OFX, BTG Excel, Mercado Pago PDF; fatura:
-  Itaú `.xlsx` ou PDF, BTG `.xlsx`/`.ods` sem senha, Mercado Pago PDF, pedindo a
+  Itaú `.xlsx` ou PDF, BTG `.xlsx`/`.ods` sem senha, Nubank CSV, Mercado Pago PDF, pedindo a
   senha quando o PDF tem). Mostra o resumo (novas, já vistas, saldos
   ignorados, avisos) e a lista de importações com quantos faltam revisar.
   **Revisão**: filtros Para revisar / Resolvidos / Todos, sugestão na
