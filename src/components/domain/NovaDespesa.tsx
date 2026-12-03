@@ -16,6 +16,7 @@ import type { PreValoresDespesa } from '@/src/utils/importacaoExtrato';
 import type { PreValoresDeNota } from '@/src/utils/comprovantes';
 import { moedaParaApi, SEM_MOEDA } from '@/src/utils/moeda';
 import { notificar } from '@/src/utils/confirmar';
+import { PADRAO_DA_CASA, pagadoresParaApi } from '@/src/utils/quemPaga';
 import { ajusteDeEscopo, moedaDoContrato, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa } from '@/src/types';
 
@@ -48,6 +49,7 @@ function valoresIniciais(pre?: PreValoresDespesa | PreValoresDeNota | null): Com
     totalParcelas: '1',
     valorParcela: null,
     acertoEixo: null,
+    quemPaga: PADRAO_DA_CASA,
     ...SEM_MOEDA,
   };
   if (!pre) return base;
@@ -149,7 +151,13 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
     }
   }, [vinculo, values.pessoaId]);
 
+  // undefined = escolha de quem paga incompleta
+  const casaAtual = casas.find((c) => c.id === values.casaId);
+  const usaRateio = casaAtual?.usa_custeio !== false && casaAtual?.pessoal !== true;
+  const pagadores = pagadoresParaApi(values.quemPaga, membros.map((m) => m.pessoa_id));
+
   const podeSalvar =
+    (!usaRateio || pagadores !== undefined) &&
     values.casaId != null &&
     values.pessoaId != null &&
     values.categoriaId != null &&
@@ -177,6 +185,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
         total_parcelas: Number(values.totalParcelas) || 1,
         valor_parcela: values.valorParcela,
         acerto_eixo: values.acertoEixo,
+        ...(usaRateio && pagadores ? { pagadores } : {}),
         ...moedaParaApi(values),
         ...(vinculo ? { despesa_fixa_id: vinculo.id, competencia_referencia: vinculo.competencia } : {}),
       });

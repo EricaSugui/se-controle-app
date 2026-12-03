@@ -25,6 +25,8 @@ import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 import type { CartaoConta, CasaDashboard, Categoria, EixoAcerto, FormaPagamento, MembroCasa, MoedaEstrangeira } from '@/src/types';
 import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
 import { SeletorDePessoa } from '@/src/components/ui/SeletorDePessoa';
+import { QuemPagaDaDespesa } from '@/src/components/domain/QuemPagaDaDespesa';
+import { PADRAO_DA_CASA, type QuemPaga } from '@/src/utils/quemPaga';
 
 // Campos de moeda (P2b): moeda e valor original, estado e fonte da conversão.
 export type CompraFormValues = CamposMoeda & {
@@ -39,6 +41,7 @@ export type CompraFormValues = CamposMoeda & {
   totalParcelas: string;
   valorParcela: number | null;
   acertoEixo: EixoAcerto | null; // null = padrão da casa
+  quemPaga: QuemPaga;
 };
 
 const OPCOES_ACERTO_EIXO: { valor: EixoAcerto | null; label: string }[] = [
@@ -146,7 +149,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
       {!soEspacoPessoal(casas) && (
         <>
           <Text style={styles.label}>Lançar em</Text>
-          <SeletorDeCasa casas={casas} valor={values.casaId} titulo="Lançar em" onChange={(id) => onChange({ ...values, casaId: id, pessoaId: null })} />
+          <SeletorDeCasa casas={casas} valor={values.casaId} titulo="Lançar em" onChange={(id) => onChange({ ...values, casaId: id, pessoaId: null, quemPaga: PADRAO_DA_CASA })} />
         </>
       )}
 
@@ -286,7 +289,11 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
 
       {casaSelecionada?.usa_custeio !== false && (
         <>
-          <Text style={styles.label}>Acerto de contas</Text>
+          {!noEspacoPessoal && membros.length > 1 && (
+            <QuemPagaDaDespesa valor={values.quemPaga} onChange={(v) => set('quemPaga', v)} membros={membros} />
+          )}
+
+          <Text style={styles.label}>Quando entra no acerto</Text>
           <View style={styles.opcoesContainer}>
             {OPCOES_ACERTO_EIXO.map((o) => (
               <Pressable
