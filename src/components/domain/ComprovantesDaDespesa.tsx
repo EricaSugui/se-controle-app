@@ -5,6 +5,7 @@ import { ComprovanteLinha } from '@/src/components/domain/ComprovanteLinha';
 import { Sheet } from '@/src/components/ui/Sheet';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
 import { ComprovanteRepetidoSheet } from '@/src/components/domain/ComprovanteRepetidoSheet';
+import { RecorteDaFoto } from '@/src/components/domain/RecorteDaFoto';
 import { getComprovantes, ligarComprovante } from '@/src/services/api/comprovantes';
 import { notificar } from '@/src/utils/confirmar';
 import { detalheDoComprovante, tituloDoComprovante } from '@/src/utils/comprovantes';
@@ -44,7 +45,7 @@ export function ComprovantesDaDespesa({ compraId, casaId }: Props) {
     carregar();
   }, [carregar]);
 
-  const { enviando, anexar, pergunta } = useEnvioComprovante(casaId, compraId, carregar);
+  const { enviando, anexar, pergunta, recorte } = useEnvioComprovante(casaId, compraId, carregar);
 
   async function abrirCaixa() {
     setEscolhendo(true);
@@ -98,6 +99,7 @@ export function ComprovantesDaDespesa({ compraId, casaId }: Props) {
       )}
 
       <BotoesAnexarComprovante enviando={enviando} onAnexar={anexar} />
+      <RecorteDaFoto pedido={recorte} />
       <ComprovanteRepetidoSheet pergunta={pergunta} />
       <Pressable onPress={abrirCaixa} accessibilityRole="link">
         <Text style={styles.link}>Ligar um comprovante da caixa de entrada</Text>

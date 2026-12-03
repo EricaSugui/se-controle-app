@@ -141,9 +141,10 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   **conferência** do total do banco com o da fatura do Tenência.
 - **Comprovantes** — a **caixa de entrada**: notas (foto ou PDF) guardadas
   que ainda não têm despesa. Escolhe a casa, **anexa um arquivo** ou **tira
-  uma foto** (no celular abre a câmera; no app Android vem em seguida o
-  **recorte** da nota, e só o recorte é enviado; foto grande é reduzida antes
-  de enviar), vê o original (link temporário), **preenche os dados da nota**
+  uma foto** (no celular abre a câmera). Imagem, da câmera ou escolhida,
+  mostra antes **Enviar assim mesmo** ou **Recortar** (retângulo que começa na
+  foto inteira), além de **Girar** para a que saiu de lado; só o recorte é enviado, e foto grande é reduzida antes de ir), vê o original
+  (link temporário), **preenche os dados da nota**
   (estabelecimento, CPF/CNPJ do emitente, data, valor e moeda, observação:
   o que a nota diz, separado da despesa), **acha a despesa que combina**
   ("Achar despesa": mesmo valor, até 5 dias da data da nota, nome parecido
