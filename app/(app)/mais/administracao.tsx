@@ -33,6 +33,7 @@ import {
 } from '@/src/services/api/origensReceita';
 import { useAuth } from '@/src/context/AuthContext';
 import { Button } from '@/src/components/ui/Button';
+import { PainelDeGrupos } from '@/src/components/domain/PainelDeGrupos';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 
 type ItemCatalogo = {
@@ -90,6 +91,7 @@ export default function AdministracaoScreen() {
   const { user } = useAuth();
 
   const [catalogo, setCatalogo] = useState<CatalogoConfig>(CATALOGOS[0]);
+  const [nosGrupos, setNosGrupos] = useState(false);
   const [itens, setItens] = useState<ItemCatalogo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -173,17 +175,25 @@ export default function AdministracaoScreen() {
         {CATALOGOS.map((c) => (
           <Pressable
             key={c.key}
-            style={[styles.opcao, catalogo.key === c.key && styles.opcaoAtiva]}
-            onPress={() => setCatalogo(c)}
+            style={[styles.opcao, !nosGrupos && catalogo.key === c.key && styles.opcaoAtiva]}
+            onPress={() => {
+              setNosGrupos(false);
+              setCatalogo(c);
+            }}
           >
-            <Text style={[styles.opcaoTexto, catalogo.key === c.key && styles.opcaoTextoAtivo]}>
+            <Text style={[styles.opcaoTexto, !nosGrupos && catalogo.key === c.key && styles.opcaoTextoAtivo]}>
               {c.label}
             </Text>
           </Pressable>
         ))}
+        <Pressable style={[styles.opcao, nosGrupos && styles.opcaoAtiva]} onPress={() => setNosGrupos(true)}>
+          <Text style={[styles.opcaoTexto, nosGrupos && styles.opcaoTextoAtivo]}>Grupos</Text>
+        </Pressable>
       </View>
 
-      {loading ? (
+      {nosGrupos ? (
+        <PainelDeGrupos />
+      ) : loading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" />
         </View>
@@ -225,9 +235,11 @@ export default function AdministracaoScreen() {
         />
       )}
 
-      <Pressable style={styles.botaoNovo} onPress={abrirCriar}>
-        <Text style={styles.botaoNovoTexto}>+ Nova {catalogo.labelSingular}</Text>
-      </Pressable>
+      {!nosGrupos && (
+        <Pressable style={styles.botaoNovo} onPress={abrirCriar}>
+          <Text style={styles.botaoNovoTexto}>+ Nova {catalogo.labelSingular}</Text>
+        </Pressable>
+      )}
 
       <Modal
         visible={modalVisivel}

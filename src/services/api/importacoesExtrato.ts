@@ -14,6 +14,8 @@ export function importarExtrato(input: {
   conteudo_base64: string;
   // só para PDF protegido; vai neste envio e não fica guardada
   senha?: string | null;
+  // a pessoa já respondeu que o arquivo é desta conta, apesar do nome diferente
+  confirmar_titular?: boolean;
 }): Promise<ResumoImportacaoExtrato> {
   return api.post<ResumoImportacaoExtrato>('/importacoes-extrato', input);
 }
