@@ -80,7 +80,9 @@ async function fotografar(opcoes: Opcoes): Promise<ArquivoEscolhido | null> {
   if (!permissao.granted) {
     throw new Error('Para fotografar a nota, permita o uso da câmera nas configurações do aparelho.');
   }
-  const resultado = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false });
+  // allowsEditing: depois da foto vem o recorte (retângulo livre). Só o recorte é
+  // enviado, e o que estava em volta da nota não sai do aparelho.
+  const resultado = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1, exif: false, allowsEditing: true });
   if (resultado.canceled) return null;
   const a = resultado.assets[0];
   return lerEApagar(a.uri, 'foto.jpg', a.mimeType ?? 'image/jpeg', a.fileSize, opcoes);
