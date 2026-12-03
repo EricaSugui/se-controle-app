@@ -320,10 +320,11 @@ do Firebase e App Distribution, assinatura).
 
   O `versionCode` precisa subir a cada APK distribuído: o Android não
   instala por cima um APK com `versionCode` igual ou menor.
-- **Aviso de versão nova** (a partir da 1.2.0): depois de distribuir, atualizar no back do ambiente
-  `APP_ANDROID_VERSAO_CODIGO`, `APP_ANDROID_VERSAO` e `APP_ANDROID_URL` (https, onde baixar). O app
-  compara com o próprio `versionCode` (`GET /app/android`). Sem as variáveis, não há aviso. APKs
-  anteriores à 1.2.0 não avisam.
+- **Aviso de versão nova** (a partir da 1.2.0): depois de distribuir, publicar no Remote Config o
+  parâmetro `android_versao_publicada`, com condição por app (`prod` e `dev`), no formato
+  `{"versao":"1.2.0","versao_codigo":3,"url":"https://..."}`; o script de distribuição imprime a
+  linha pronta. O app compara com o próprio `versionCode`; no PROD consulta no máximo de hora em
+  hora. Sem o parâmetro, não há aviso. O TCC não consulta. APKs anteriores à 1.2.0 não avisam.
 - Assinatura release: keystore e senhas vêm das propriedades Gradle
   `TENENCIA_UPLOAD_STORE_FILE`, `TENENCIA_UPLOAD_STORE_PASSWORD`,
   `TENENCIA_UPLOAD_KEY_ALIAS` e `TENENCIA_UPLOAD_KEY_PASSWORD`
@@ -348,17 +349,16 @@ do Firebase e App Distribution, assinatura).
   (`git checkout -- android/app/build.gradle` ou `git restore -p`).
   Gerar um APK e conferir o ícone no aparelho antes de distribuir.
   Fora isso, o prebuild não faz parte do fluxo de release.
-- Firebase: `@react-native-firebase/app`, `crashlytics`, `analytics` e
-  `remote-config`. O Gradle lê o `google-services.json` de
+- Firebase: `@react-native-firebase/app`, `crashlytics` e
+  `remote-config` (o Analytics saiu na 1.2.0). O Gradle lê o `google-services.json` de
   `android/app/src/<flavor>/`. O da raiz (`front/google-services.json`,
   referenciado pelo `app.json`) só é usado pelo prebuild e deve ser igual
   ao de `src/prod/`.
 
-  **Coleta automática desligada** (`front/firebase.json`, 02/12/2026): Analytics, identificadores de
-  publicidade e do aparelho e Crashlytics. Só religar com política de privacidade e escolha da pessoa
+  **Coleta automática do Crashlytics desligada** (`front/firebase.json`). Só religar com política de privacidade e escolha da pessoa
   (achado A1 da investigação de LGPD). Vale a partir da APK 1.1.0.
 
-  Remote Config e Analytics são por **projeto** Firebase. A divisão é:
+  O Remote Config é por **projeto** Firebase. A divisão é:
 
   | Projeto | Apps | Remote Config |
   |---|---|---|
@@ -370,8 +370,7 @@ do Firebase e App Distribution, assinatura).
   só o app do próprio flavor.** O console do Firebase baixa um arquivo com
   todos os apps do projeto. Ao atualizar um deles, remova as entradas
   (`client`) dos outros packages, para nenhum flavor carregar
-  configuração de outro ambiente. No Analytics de produção, os eventos do app DEV aparecem
-  separados por app e devem ser filtrados nas análises.
+  configuração de outro ambiente.
 - Build release local, por ambiente (`prod`, `tcc` ou `dev`):
 
   ```bash

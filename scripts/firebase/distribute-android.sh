@@ -84,3 +84,9 @@ npx firebase appdistribution:distribute "$APK_PATH" \
   --app "$FIREBASE_APP_ID" \
   --groups "$GROUP_ALIAS" \
   --release-notes "$NOTES"
+
+if [ "$AMBIENTE" != "tcc" ]; then
+  echo
+  echo "Para o app avisar da versão nova, publique no Remote Config (condição do app $PACKAGE):"
+  echo "  android_versao_publicada = {\"versao\":\"${VERSION_NAME}\",\"versao_codigo\":${VERSION_CODE},\"url\":\"ENDERECO_HTTPS_DE_DOWNLOAD\"}"
+fi

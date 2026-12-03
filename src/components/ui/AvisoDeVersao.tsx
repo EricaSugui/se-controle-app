@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
-import { getVersaoAndroid } from '@/src/services/api/versaoApp';
+import { lerVersaoPublicada } from '@/src/services/versaoPublicada';
 import { cores } from '@/src/theme/tokens';
 import { notificar } from '@/src/utils/confirmar';
 import { temVersaoNova, type VersaoPublicada } from '@/src/utils/versaoApp';
@@ -20,8 +20,8 @@ export function AvisoDeVersao() {
     const instalada = Constants.expoConfig?.android?.versionCode;
     let ativo = true;
     const conferir = () => {
-      getVersaoAndroid()
-        .then(({ publicada }) => {
+      lerVersaoPublicada()
+        .then((publicada) => {
           if (ativo) setNova(temVersaoNova(instalada, publicada) ? publicada : null);
         })
         .catch(() => {});
