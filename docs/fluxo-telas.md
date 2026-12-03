@@ -125,7 +125,7 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   a gerenciá-la. Quem gerencia vê "você gerencia" na lista e não troca o
   titular, não compartilha nem ativa/desativa.
 - **Importar extrato** — escolher a conta corrente ou o cartão e o arquivo
-  do banco (extrato: Itaú TXT ou OFX, Nubank CSV ou OFX, BTG Excel; fatura:
+  do banco (extrato: Itaú TXT ou OFX, Nubank CSV ou OFX, BTG Excel, Mercado Pago PDF; fatura:
   Itaú `.xlsx`, BTG `.xlsx`/`.ods` sem senha, Mercado Pago PDF, pedindo a
   senha quando o PDF tem). Mostra o resumo (novas, já vistas, saldos
   ignorados, avisos) e a lista de importações com quantos faltam revisar.
