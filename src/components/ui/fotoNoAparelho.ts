@@ -26,12 +26,12 @@ export async function medirNoAparelho(uri: string) {
   return { largura: imagem.width, altura: imagem.height };
 }
 
-export async function prepararFotoNoAparelho(uri: string, recorte: Recorte): Promise<FotoPreparada> {
+export async function prepararFotoNoAparelho(uri: string, recorte: Recorte, procurarQr: boolean): Promise<FotoPreparada> {
   const original = await ImageManipulator.manipulate(uri).renderAsync();
 
   const inicio = Date.now();
   // o QR é procurado na foto original (vale mesmo que o recorte o deixe de fora), por um leitor nativo; falha na leitura não impede o envio
-  const qr = await lerQrNoAparelho(uri).catch((erro) => {
+  const qr = !procurarQr ? null : await lerQrNoAparelho(uri).catch((erro) => {
     if (process.env.EXPO_PUBLIC_APP_ENV === 'desenvolvimento') console.log(`leitor de QR falhou: ${erro}`);
     return null;
   });
@@ -48,7 +48,7 @@ export async function prepararFotoNoAparelho(uri: string, recorte: Recorte): Pro
   const reduzida = await imagem.saveAsync({ format: SaveFormat.JPEG, compress: QUALIDADE, base64: true });
   // só no DEV: tempos, para medir no aparelho (sem o conteúdo do QR)
   if (process.env.EXPO_PUBLIC_APP_ENV === 'desenvolvimento') {
-    console.log(`foto ${original.width}x${original.height} -> ${imagem.width}x${imagem.height}: QR ${qr ? 'lido' : 'não achado'} em ${leitura} ms; total ${Date.now() - inicio} ms`);
+    console.log(`foto ${original.width}x${original.height} -> ${imagem.width}x${imagem.height}: QR ${!procurarQr ? 'não procurado' : qr ? 'lido' : 'não achado'} em ${leitura} ms; total ${Date.now() - inicio} ms`);
   }
 
   apagar(reduzida.uri);

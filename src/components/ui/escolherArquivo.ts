@@ -31,6 +31,8 @@ type Opcoes = {
   capturar?: boolean;
   /** no app: se for imagem, procura o QR e reduz antes de devolver */
   prepararFoto?: boolean;
+  /** no app, com prepararFoto: false pula a procura do QR (padrão: procura) */
+  procurarQr?: boolean;
   /** no app, com prepararFoto: pergunta o recorte da imagem antes de prepará-la */
   pedirRecorte?: PedirRecorte;
   /** no app: chamado depois da escolha, antes da preparação (que demora) */
@@ -70,7 +72,7 @@ async function lerEApagar(uri: string, nome: string, tipo: string, tamanhoInform
     opcoes.aoEscolher?.();
     if (imagem) {
       try {
-        const foto = await prepararFotoNoAparelho(uri, recorte);
+        const foto = await prepararFotoNoAparelho(uri, recorte, opcoes.procurarQr ?? true);
         return { nome: nome.replace(/\.[^.]+$/, '') + '.jpg', ...foto };
       } catch (erro) {
         // quem recortou não pode ter a foto inteira enviada por engano
