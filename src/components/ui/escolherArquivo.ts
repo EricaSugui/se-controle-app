@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 import { prepararFotoNoAparelho } from '@/src/components/ui/fotoNoAparelho';
 import { tipoDoArquivo, tiposDoSeletor } from '@/src/utils/seletorArquivo';
+import { escalaDaFoto } from '@/src/utils/reducaoFoto';
 
 // Escolha de arquivo: na web (computador e PWA no iPhone) usa um
 // <input type="file">; no app Android, o seletor de arquivos do aparelho
@@ -112,12 +113,11 @@ function escolherNoNavegador(aceitar: string, capturar?: boolean): Promise<Arqui
   });
 }
 
-const LADO_MAXIMO = 2000;
 const QUALIDADE = 0.85;
 const LIMITE_SEM_REDUZIR = 1.5 * 1024 * 1024;
 
 /**
- * Reduz foto grande antes de enviar: lado maior de 2000 px, JPEG a 85%. Foto
+ * Reduz foto grande antes de enviar (escalaDaFoto), JPEG a 85%. Foto
  * de celular costuma passar de 5 MB e nota legível não precisa disso. Só no
  * navegador; PDF, foto já pequena, formato que o navegador não decodifica
  * (HEIC fora do Safari) ou qualquer falha devolvem o arquivo como veio.
@@ -133,9 +133,8 @@ export async function reduzirFoto(arquivo: ArquivoEscolhido): Promise<ArquivoEsc
       img.onerror = () => reject(new Error('imagem não decodificada'));
       img.src = arquivo.dataUrl;
     });
-    const lado = Math.max(imagem.naturalWidth, imagem.naturalHeight);
-    if (lado <= LADO_MAXIMO && arquivo.tamanho <= LIMITE_SEM_REDUZIR && tipo === 'image/jpeg') return arquivo;
-    const escala = Math.min(1, LADO_MAXIMO / lado);
+    const escala = escalaDaFoto(imagem.naturalWidth, imagem.naturalHeight);
+    if (escala === 1 && arquivo.tamanho <= LIMITE_SEM_REDUZIR && tipo === 'image/jpeg') return arquivo;
     const canvas = doc.createElement('canvas');
     canvas.width = Math.round(imagem.naturalWidth * escala);
     canvas.height = Math.round(imagem.naturalHeight * escala);

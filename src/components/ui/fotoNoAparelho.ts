@@ -1,12 +1,12 @@
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { lerQrNoAparelho } from '@/modules/leitor-qr';
+import { escalaDaFoto } from '@/src/utils/reducaoFoto';
 
 // Foto no app Android, antes do envio: procura o QR na foto original e reduz
-// como na web (lado maior de 2000 px, JPEG a 85%). Regravar também descarta os
+// como na web (escalaDaFoto, JPEG a 85%). Regravar também descarta os
 // metadados da foto (local, aparelho). Os temporários são apagados na hora.
 
-const LADO_MAXIMO = 2000;
 const QUALIDADE = 0.85;
 
 export type FotoPreparada = { dataUrl: string; tamanho: number; qr: string | null };
@@ -21,7 +21,6 @@ function apagar(uri: string) {
 
 export async function prepararFotoNoAparelho(uri: string): Promise<FotoPreparada> {
   const original = await ImageManipulator.manipulate(uri).renderAsync();
-  const maior = Math.max(original.width, original.height);
 
   const inicio = Date.now();
   // o QR é procurado na foto original, por um leitor nativo; falha na leitura não impede o envio
@@ -32,12 +31,13 @@ export async function prepararFotoNoAparelho(uri: string): Promise<FotoPreparada
   const leitura = Date.now() - inicio;
 
   const contexto = ImageManipulator.manipulate(original);
-  if (maior > LADO_MAXIMO) contexto.resize(original.width >= original.height ? { width: LADO_MAXIMO } : { height: LADO_MAXIMO });
+  const escala = escalaDaFoto(original.width, original.height);
+  if (escala < 1) contexto.resize({ width: Math.round(original.width * escala) });
   const imagem = await contexto.renderAsync();
   const reduzida = await imagem.saveAsync({ format: SaveFormat.JPEG, compress: QUALIDADE, base64: true });
   // só no DEV: tempos, para medir no aparelho (sem o conteúdo do QR)
   if (process.env.EXPO_PUBLIC_APP_ENV === 'desenvolvimento') {
-    console.log(`foto ${original.width}x${original.height}: QR ${qr ? 'lido' : 'não achado'} em ${leitura} ms; total ${Date.now() - inicio} ms`);
+    console.log(`foto ${original.width}x${original.height} -> ${imagem.width}x${imagem.height}: QR ${qr ? 'lido' : 'não achado'} em ${leitura} ms; total ${Date.now() - inicio} ms`);
   }
 
   apagar(reduzida.uri);
