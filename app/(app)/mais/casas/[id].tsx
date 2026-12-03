@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useNavigation, useFocusEffect } from 'expo-router';
-import { getMembros, convidarMembro, removerMembro } from '@/src/services/api/casas';
+import { adicionarPessoaSemLogin, getMembros, convidarMembro, removerMembro } from '@/src/services/api/casas';
 import { useAuth } from '@/src/context/AuthContext';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { PaisEMoedaDaCasa } from '@/src/components/domain/PaisEMoedaDaCasa';
@@ -37,6 +37,9 @@ export default function CasaDetalhesScreen() {
 
   const casaId = Number(id);
 
+  const [nomeSemLogin, setNomeSemLogin] = useState('');
+  const [adicionando, setAdicionando] = useState(false);
+
   const carregar = useCallback(() => {
     if (!casaId) return;
     setLoading(true);
@@ -55,6 +58,21 @@ export default function CasaDetalhesScreen() {
       if (nome) navigation.setOptions({ title: nome });
     }, [nome, navigation])
   );
+
+  async function adicionarSemLogin() {
+    const novo = nomeSemLogin.trim();
+    if (!novo) return;
+    setAdicionando(true);
+    try {
+      await adicionarPessoaSemLogin(casaId, novo);
+      setNomeSemLogin('');
+      carregar();
+    } catch (e: unknown) {
+      notificar('Erro', (e as Error).message);
+    } finally {
+      setAdicionando(false);
+    }
+  }
 
   const souAdmin = membros.some((m) => m.pessoa_id === Number(user?.id) && m.papel === 'admin');
 
@@ -127,7 +145,7 @@ export default function CasaDetalhesScreen() {
               <View>
                 <Text style={styles.membroNome}>{item.nome}</Text>
                 <Text style={styles.membroEmail}>
-                  E-mail: {item.email || 'não informado'}
+                  {item.sem_login && !item.email ? 'Sem acesso ao app' : `E-mail: ${item.email || 'não informado'}`}
                 </Text>
               </View>
               <View style={styles.membroAcoes}>
@@ -184,6 +202,26 @@ export default function CasaDetalhesScreen() {
             }
           </Pressable>
         </View>
+
+        {souAdmin && (
+          <>
+            <View style={styles.divider} />
+            <Text style={styles.secaoTitulo}>Pessoa sem acesso ao app</Text>
+            <View style={styles.form}>
+              <Text style={styles.membroEmail}>
+                Só o nome. Pode ser quem paga uma despesa e aparece no acerto; não entra no app nem recebe convite.
+              </Text>
+              <TextInput style={styles.input} placeholder="Nome" value={nomeSemLogin} onChangeText={setNomeSemLogin} maxLength={80} />
+              <Pressable
+                style={[styles.botao, (!nomeSemLogin.trim() || adicionando) && styles.botaoDesabilitado]}
+                onPress={adicionarSemLogin}
+                disabled={!nomeSemLogin.trim() || adicionando}
+              >
+                {adicionando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Adicionar à casa</Text>}
+              </Pressable>
+            </View>
+          </>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

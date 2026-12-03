@@ -29,6 +29,10 @@ export function getMembros(casaId: number): Promise<MembroCasa[]> {
   return api.get<MembroCasa[]>(`/casas/${casaId}/pessoas`);
 }
 
+export function adicionarPessoaSemLogin(casaId: number, nome: string): Promise<void> {
+  return api.post<void>(`/casas/${casaId}/pessoas/sem-login`, { nome });
+}
+
 export function removerMembro(casaId: number, pessoaId: number): Promise<void> {
   return api.delete<void>(`/casas/${casaId}/pessoas/${pessoaId}`);
 }
