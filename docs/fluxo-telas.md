@@ -129,7 +129,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   Itaú `.xlsx` ou PDF, BTG `.xlsx`/`.ods` sem senha, Nubank CSV, Mercado Pago PDF, pedindo a
   senha quando o PDF tem). Se o nome no cabeçalho do arquivo não for o do
   titular da conta, pergunta antes de gravar (Importar mesmo assim / Não
-  importar). Reenvios sem nada novo ficam numa seção recolhida, e cada
+  importar). Reenvios sem nada novo não aparecem na lista (salvo se forem o
+  único registro de uma fatura), e cada
   pendência conta só na importação que a trouxe. Mostra o resumo (novas, já vistas, saldos
   ignorados, avisos) e a lista de importações com quantos faltam revisar.
   **Revisão**: filtros Para revisar / Resolvidos / Todos, sugestão na

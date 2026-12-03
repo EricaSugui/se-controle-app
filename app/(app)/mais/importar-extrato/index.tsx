@@ -8,7 +8,7 @@ import { getCartoesContas } from '@/src/services/api/cartoesContas';
 import { getImportacoesExtrato, importarExtrato } from '@/src/services/api/importacoesExtrato';
 import { notificar } from '@/src/utils/confirmar';
 import { formatDate } from '@/src/utils/formatters';
-import { base64DoDataUrl, resumoDoLote, separarLotes, textoDoResultado, TAMANHO_MAXIMO_EXTRATO } from '@/src/utils/importacaoExtrato';
+import { base64DoDataUrl, lotesVisiveis, resumoDoLote, textoDoResultado, TAMANHO_MAXIMO_EXTRATO } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
 import type { CartaoConta, ImportacaoExtratoListada, ResumoImportacaoExtrato } from '@/src/types';
 
@@ -37,7 +37,6 @@ export default function ImportarExtratoScreen() {
   const [senha, setSenha] = useState('');
   // nome do arquivo diferente do titular: o envio espera a resposta
   const [aguardandoTitular, setAguardandoTitular] = useState<{ arquivo: ArquivoEscolhido; senha: string | null; titulo: string; mensagem: string } | null>(null);
-  const [verReenvios, setVerReenvios] = useState(false);
 
   const carregar = useCallback(() => {
     setCarregando(true);
@@ -123,30 +122,7 @@ export default function ImportarExtratoScreen() {
     );
   }
 
-  const { comNovidade, reenvios } = separarLotes(lotes);
-
-  function linhaDoLote(item: ImportacaoExtratoListada, semNovidade: boolean) {
-    return (
-      <Pressable style={styles.lote} onPress={() => revisar(item.id)}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.loteNome}>
-            {item.conta_nome}
-            {item.fatura_vencimento
-              ? ` · fatura com vencimento em ${formatDate(item.fatura_vencimento)}`
-              : periodo(item) ? ` · ${periodo(item)}` : ''}
-          </Text>
-          <Text style={styles.loteDetalhe}>{resumoDoLote(item)}</Text>
-        </View>
-        {semNovidade ? (
-          <Text style={styles.nadaNovo}>Nada novo</Text>
-        ) : (
-          <Text style={item.pendentes > 0 ? styles.pendentes : styles.tudoCerto}>
-            {item.pendentes > 0 ? `${item.pendentes} para revisar` : 'Tudo revisado'}
-          </Text>
-        )}
-      </Pressable>
-    );
-  }
+  const visiveis = lotesVisiveis(lotes);
 
   const cabecalho = (
     <View style={styles.cabecalho}>
@@ -257,32 +233,35 @@ export default function ImportarExtratoScreen() {
         </View>
       )}
 
-      {comNovidade.length > 0 && <Text style={styles.secao}>Importações</Text>}
+      {visiveis.length > 0 && <Text style={styles.secao}>Importações</Text>}
     </View>
   );
 
   return (
     <FlatList
-      data={comNovidade}
+      data={visiveis}
       keyExtractor={(l) => String(l.id)}
       contentContainerStyle={styles.lista}
       ListHeaderComponent={cabecalho}
       ListEmptyComponent={
-        lotes.length === 0 ? <EmptyState titulo="Nenhuma importação ainda" descricao="Escolha a conta e o arquivo exportado do banco." /> : null
+        visiveis.length === 0 ? <EmptyState titulo="Nenhuma importação ainda" descricao="Escolha a conta e o arquivo exportado do banco." /> : null
       }
-      renderItem={({ item }) => linhaDoLote(item, false)}
-      ListFooterComponent={
-        reenvios.length > 0 ? (
-          <View style={styles.reenvios}>
-            <Pressable onPress={() => setVerReenvios((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: verReenvios }}>
-              <Text style={styles.secao}>
-                {verReenvios ? '▾' : '▸'} Reenvios sem novidade ({reenvios.length})
-              </Text>
-            </Pressable>
-            {verReenvios ? reenvios.map((l) => <View key={l.id}>{linhaDoLote(l, true)}</View>) : null}
+      renderItem={({ item }) => (
+        <Pressable style={styles.lote} onPress={() => revisar(item.id)}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.loteNome}>
+              {item.conta_nome}
+              {item.fatura_vencimento
+                ? ` · fatura com vencimento em ${formatDate(item.fatura_vencimento)}`
+                : periodo(item) ? ` · ${periodo(item)}` : ''}
+            </Text>
+            <Text style={styles.loteDetalhe}>{resumoDoLote(item)}</Text>
           </View>
-        ) : null
-      }
+          <Text style={item.pendentes > 0 ? styles.pendentes : styles.tudoCerto}>
+            {item.pendentes > 0 ? `${item.pendentes} para revisar` : 'Tudo revisado'}
+          </Text>
+        </Pressable>
+      )}
     />
   );
 }
@@ -317,6 +296,4 @@ const styles = StyleSheet.create({
   loteDetalhe:       { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
   pendentes:         { fontSize: 13, color: cores.primaria, fontWeight: '600' },
   tudoCerto:         { fontSize: 13, color: cores.positivo },
-  nadaNovo:          { fontSize: 13, color: cores.textoSuave },
-  reenvios:          { gap: 8 },
 });

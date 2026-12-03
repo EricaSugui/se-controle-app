@@ -11,7 +11,7 @@ import {
   preValoresReceita,
   proximoPendente,
   resumoDoLote,
-  separarLotes,
+  lotesVisiveis,
   textoDoResultado,
   textoSugestao,
   tituloDoMovimento,
@@ -263,12 +263,17 @@ describe('base64DoDataUrl', () => {
   });
 });
 
-describe('separarLotes', () => {
-  it('reenvios sem novidade saem da lista principal, mantendo a ordem', () => {
-    const lotes = [{ id: 3, total_novas: 0 }, { id: 2, total_novas: 5 }, { id: 1, total_novas: 0 }];
-    const { comNovidade, reenvios } = separarLotes(lotes);
-    expect(comNovidade.map((l) => l.id)).toEqual([2]);
-    expect(reenvios.map((l) => l.id)).toEqual([3, 1]);
+describe('lotesVisiveis', () => {
+  const l = (id: number, total_novas: number, fatura_vencimento: string | null = null) => ({ id, total_novas, fatura_vencimento, cartao_conta_id: 3 });
+  const ids = (lotes: ReturnType<typeof l>[]) => lotesVisiveis(lotes).map((x) => x.id);
+
+  it('reenvio sem nada novo não aparece', () => {
+    expect(ids([l(3, 0), l(2, 5), l(1, 0)])).toEqual([2]);
+    expect(ids([l(2, 0, '2026-12-06'), l(1, 7, '2026-12-06')])).toEqual([1]);
+  });
+
+  it('se for o único registro de uma fatura, aparece uma vez', () => {
+    expect(ids([l(3, 0, '2026-12-06'), l(2, 0, '2026-12-06'), l(1, 7, '2026-11-06')])).toEqual([3, 1]);
   });
 });
 
