@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.ericasugui.secontrole'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.leitorqr"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // ZXing (Apache-2.0): lê o QR no aparelho, sem serviço nem telemetria de terceiros
+  implementation "com.google.zxing:core:3.5.3"
+}
