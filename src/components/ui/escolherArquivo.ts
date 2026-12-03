@@ -1,26 +1,69 @@
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
+import { tipoDoArquivo, tiposDoSeletor } from '@/src/utils/seletorArquivo';
 
-// Escolha de arquivo sem dependência nativa: na web (computador e PWA no
-// iPhone) usa um <input type="file">. No app Android ainda não há seletor:
-// ele pediria um módulo nativo (expo-document-picker) e um build novo.
+// Escolha de arquivo: na web (computador e PWA no iPhone) usa um
+// <input type="file">; no app Android, o seletor de arquivos do aparelho
+// (Downloads, Drive, galeria), sem pedir permissão de armazenamento.
 
-export const podeEscolherArquivo = Platform.OS === 'web';
+/** No app ainda não há câmera: "Tirar foto" só existe no navegador. */
+export const podeFotografar = Platform.OS === 'web';
 
 export type ArquivoEscolhido = { nome: string; tamanho: number; dataUrl: string };
 
+// bem acima de qualquer limite de envio; só evita carregar na memória um vídeo escolhido por engano
+const LIMITE_DE_LEITURA = 25 * 1024 * 1024;
+
+type Opcoes = {
+  /** no celular (navegador), abre direto a câmera traseira (foto da nota) */
+  capturar?: boolean;
+  /** tipos MIME do seletor do app, quando os do `aceitar` não servem */
+  tiposNoApp?: string[];
+};
+
+export function escolherArquivo(aceitar: string, opcoes: Opcoes = {}): Promise<ArquivoEscolhido | null> {
+  if (Platform.OS !== 'web') return escolherNoAparelho(opcoes.tiposNoApp ?? tiposDoSeletor(aceitar));
+  return escolherNoNavegador(aceitar, opcoes.capturar);
+}
+
 /**
- * capturar: no celular, abre direto a câmera traseira (foto da nota). No
- * computador o atributo é ignorado e abre o seletor de arquivos.
+ * O seletor copia o arquivo para o cache do app. Extrato e nota são dados
+ * sensíveis: o conteúdo é lido para a memória e a cópia é apagada na hora,
+ * qualquer que seja o resultado.
  */
-export function escolherArquivo(aceitar: string, opcoes: { capturar?: boolean } = {}): Promise<ArquivoEscolhido | null> {
+async function escolherNoAparelho(tipos: string[]): Promise<ArquivoEscolhido | null> {
+  const resultado = await DocumentPicker.getDocumentAsync({ type: tipos, copyToCacheDirectory: true });
+  if (resultado.canceled) return null;
+  const escolhido = resultado.assets[0];
+  const copia = new File(escolhido.uri);
+  try {
+    const tamanho = escolhido.size ?? copia.size ?? 0;
+    if (tamanho > LIMITE_DE_LEITURA) throw new Error('Arquivo grande demais para enviar.');
+    const base64 = await copia.base64();
+    return {
+      nome: escolhido.name,
+      tamanho,
+      dataUrl: `data:${tipoDoArquivo(escolhido.name, escolhido.mimeType)};base64,${base64}`,
+    };
+  } finally {
+    try {
+      copia.delete();
+    } catch {
+      // cópia já removida: nada a fazer
+    }
+  }
+}
+
+function escolherNoNavegador(aceitar: string, capturar?: boolean): Promise<ArquivoEscolhido | null> {
   const doc = (globalThis as { document?: any }).document;
-  if (!podeEscolherArquivo || !doc) return Promise.resolve(null);
+  if (!doc) return Promise.resolve(null);
 
   return new Promise((resolve, reject) => {
     const input = doc.createElement('input');
     input.type = 'file';
     input.accept = aceitar;
-    if (opcoes.capturar) input.setAttribute('capture', 'environment');
+    if (capturar) input.setAttribute('capture', 'environment');
     input.onchange = () => {
       const arquivo = input.files?.[0];
       if (!arquivo) {

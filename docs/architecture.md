@@ -50,7 +50,7 @@ app/
         ├── metas/             ← index, novo, [id]
         ├── cartoes-contas/    ← index, novo, [id], faturas, fatura, visibilidade
         ├── importar-extrato/  ← index (importar + lotes), [id] (revisão, com
-        │                         PainelMovimento; só web escolhe arquivo)
+        │                         PainelMovimento)
         ├── despesas-fixas/    ← index (status), contratos, novo, [id], pagamento (→ NovaDespesa), justificar, reajuste
         ├── receitas-fixas/    ← index (status), contratos, novo, [id], recebimento (→ NovaReceita), justificar, reajuste
         ├── relatorios/        ← index (fechamento mensal), despesas (matriz categoria×pessoa)
@@ -88,7 +88,7 @@ src/
 │   │                            NotificationBell, selectors (Categoria/CartaoConta/
 │   │                            FormaPagamento — chip + bottom sheet, usam
 │   │                            icone/cor do banco), escolherArquivo (input
-│   │                            file na web; sem módulo nativo)
+│   │                            file na web; expo-document-picker no app)
 │   └── domain/                ← conhece o domínio: forms de compra/receita/
 │                                contratos/meta/cartão, OnboardingChecklist,
 │                                charts (projeção, gastos) e PainelMovimento

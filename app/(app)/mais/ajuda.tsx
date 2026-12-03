@@ -27,7 +27,7 @@ const SECOES = [
   },
   {
     titulo: 'Importar extrato e fatura',
-    texto: 'Em Mais → Importar extrato, escolha a conta ou o cartão e o arquivo do banco. Você revisa cada movimento: criar a despesa ou a receita (o formulário já vem preenchido), ligar ao que já lançou ou marcar que não é gasto nem receita, como pagamento de fatura ou transferência entre suas contas. Nada é lançado sem você confirmar, importar o mesmo período de novo não duplica nada, e você pode parar e continuar depois. Por enquanto, a importação é feita pelo navegador.',
+    texto: 'Em Mais → Importar extrato, escolha a conta ou o cartão e o arquivo do banco. Você revisa cada movimento: criar a despesa ou a receita (o formulário já vem preenchido), ligar ao que já lançou ou marcar que não é gasto nem receita, como pagamento de fatura ou transferência entre suas contas. Nada é lançado sem você confirmar, importar o mesmo período de novo não duplica nada, e você pode parar e continuar depois.',
   },
   {
     titulo: 'Relatórios',

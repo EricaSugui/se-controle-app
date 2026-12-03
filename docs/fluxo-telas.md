@@ -19,9 +19,9 @@
 - **App Android** (APK) distribuído para grupos de testadores pelo Firebase
   App Distribution. Ao reabrir o app, a pessoa continua logada.
 - Não há app nativo iOS; no iPhone o caminho é a PWA.
-- **Importar extrato** só funciona na web (computador ou PWA): a escolha de
-  arquivo usa o navegador. No app Android, a tela avisa para importar pela
-  web.
+- **Escolher arquivo** (importar extrato e anexar comprovante) funciona na
+  web e no app Android (este a partir da versão 1.2.0). No app, ainda não há
+  "Tirar foto", e a foto anexada não é reduzida nem tem o QR lido.
 - Em **homologação**, uma faixa no topo avisa "Ambiente de homologação".
 
 ## Moldura
@@ -157,8 +157,7 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   ou datas livres) e "Baixar pacote (ZIP)": os arquivos originais mais uma
   planilha (indice.csv, para abrir no Excel) que liga cada arquivo à
   despesa, com a conferência de que nenhum arquivo foi alterado. O período
-  vale pela data da despesa; sem comprovantes no período, avisa. No app Android ainda não anexa
-  (só no navegador); em ambiente sem armazenamento (TCC) a seção some.
+  vale pela data da despesa; sem comprovantes no período, avisa. Em ambiente sem armazenamento (TCC) a seção some.
 - **Imposto de renda** — revisão das despesas **dedutíveis** do ano (hoje o
   Brasil: saúde e educação). A categoria só **sugere**; aqui você decide,
   despesa por despesa: **dedutível** (com a natureza e o **beneficiário**, a
