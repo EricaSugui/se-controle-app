@@ -78,12 +78,15 @@ export type Casa = {
   created_at: string;
 };
 
+export type Pagador = { pessoa_id: number; percentual: number | null; nome?: string };
+
 export type MembroCasa = {
   id: number;
   pessoa_id: number;
   nome: string;
   email: string;
   papel: 'admin' | 'membro';
+  sem_login?: boolean; // pessoa que não usa o app (contrato 3.22.0)
 };
 
 export type CasaDashboard = {
@@ -199,6 +202,7 @@ export type CompraInput = {
   despesa_fixa_id?: number | null;
   competencia_referencia?: string | null; // MES-AA; exige despesa_fixa_id
   acerto_eixo?: EixoAcerto | null; // null/omitido segue o padrão da casa
+  pagadores?: Pagador[] | null; // quem paga no acerto; omitido mantém, null = padrão da casa
   // P2b, contrato 3.15.0: compra em outra moeda (só à vista). O valor oficial
   // continua sendo valor_parcela, na moeda da casa. No PUT, omitido mantém e
   // null limpa.

@@ -17,6 +17,7 @@ import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
 import { moedaParaApi } from '@/src/utils/moeda';
+import { pagadoresParaApi, quemPagaDaCompra } from '@/src/utils/quemPaga';
 import { cores, raio } from '@/src/theme/tokens';
 import { jornadaFiscalAtiva } from '@/src/utils/recursos';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa, Parcela } from '@/src/types';
@@ -82,6 +83,7 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
           totalParcelas: String(compra.total_parcelas ?? 1),
           valorParcela: compra.valor_parcela,
           acertoEixo: compra.acerto_eixo ?? null,
+          quemPaga: quemPagaDaCompra(compra.pagadores),
           // outra moeda (P2b)
           moedaOriginal: compra.moeda_original ?? null,
           valorOriginal: compra.valor_original ?? null,
@@ -167,7 +169,13 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
     }
   }, [ocorrencia, values]);
 
+  // undefined = escolha de quem paga incompleta
+  const casaAtual = casas.find((c) => c.id === values?.casaId);
+  const usaRateio = casaAtual?.usa_custeio !== false && casaAtual?.pessoal !== true;
+  const pagadores = values == null ? undefined : pagadoresParaApi(values.quemPaga, membros.map((m) => m.pessoa_id));
+
   const podeSalvar =
+    (!usaRateio || pagadores !== undefined) &&
     values != null &&
     values.casaId != null &&
     values.pessoaId != null &&
@@ -196,6 +204,8 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
         despesa_fixa_id: vinculo.despesa_fixa_id,
         competencia_referencia: vinculo.competencia_referencia,
         acerto_eixo: values.acertoEixo,
+        // casa sem rateio: não mexe no que houver
+        ...(usaRateio ? { pagadores } : {}),
         // sempre explícito aqui: este app conhece os campos (null limpa)
         ...moedaParaApi(values),
       });
