@@ -320,6 +320,10 @@ do Firebase e App Distribution, assinatura).
 
   O `versionCode` precisa subir a cada APK distribuído: o Android não
   instala por cima um APK com `versionCode` igual ou menor.
+- **Aviso de versão nova** (a partir da 1.2.0): depois de distribuir, atualizar no back do ambiente
+  `APP_ANDROID_VERSAO_CODIGO`, `APP_ANDROID_VERSAO` e `APP_ANDROID_URL` (https, onde baixar). O app
+  compara com o próprio `versionCode` (`GET /app/android`). Sem as variáveis, não há aviso. APKs
+  anteriores à 1.2.0 não avisam.
 - Assinatura release: keystore e senhas vêm das propriedades Gradle
   `TENENCIA_UPLOAD_STORE_FILE`, `TENENCIA_UPLOAD_STORE_PASSWORD`,
   `TENENCIA_UPLOAD_KEY_ALIAS` e `TENENCIA_UPLOAD_KEY_PASSWORD`

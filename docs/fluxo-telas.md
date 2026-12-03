@@ -32,6 +32,9 @@
   e-mail, recuperação de senha e entrada por **convite** (link que já
   vincula a pessoa à casa). Pessoa criada sem login (ex.: Karina) entra
   depois vinculando a conta.
+- No app Android, quando há versão nova publicada, uma faixa no topo oferece
+  **Atualizar** (abre o endereço de download) ou **Agora não** (volta na
+  próxima vez que o app for aberto do zero).
 - Usuários já cadastrados recebem convites de casa no **sino** de
   notificações; novos usuários recebem o convite por e-mail.
 - Toda pessoa com login tem um **espaço pessoal** ("Pessoal"): o lugar do
