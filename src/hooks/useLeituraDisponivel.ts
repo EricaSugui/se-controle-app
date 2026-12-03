@@ -1,28 +1,34 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/src/context/AuthContext';
 import { getRecursosDeComprovantes } from '@/src/services/api/comprovantes';
 
-// uma pergunta só por sessão, para todas as linhas da lista
-let resposta: Promise<boolean> | null = null;
+// uma pergunta só por pessoa e sessão, para todas as linhas da lista (a leitura é liberada por conta)
+let guardada: { pessoa: string; resposta: Promise<boolean> } | null = null;
 
-function perguntar(): Promise<boolean> {
-  resposta ??= getRecursosDeComprovantes()
-    .then((r) => r.leitura === true)
-    .catch(() => {
-      resposta = null; // falhou (sem rede, back antigo): esconde agora e pergunta de novo depois
-      return false;
-    });
-  return resposta;
+function perguntar(pessoa: string): Promise<boolean> {
+  if (guardada?.pessoa !== pessoa) {
+    const resposta = getRecursosDeComprovantes()
+      .then((r) => r.leitura === true)
+      .catch(() => {
+        guardada = null; // falhou (sem rede, back antigo): esconde agora e pergunta de novo depois
+        return false;
+      });
+    guardada = { pessoa, resposta };
+  }
+  return guardada.resposta;
 }
 
-/** Se o ambiente lê notas (OCR). Começa em false: o botão só aparece com a confirmação do servidor. */
+/** Se a leitura da nota (OCR) vale para quem está usando. Começa em false: o botão só aparece com a confirmação do servidor. */
 export function useLeituraDisponivel(): boolean {
+  const pessoa = useAuth().user?.id;
   const [disponivel, setDisponivel] = useState(false);
   useEffect(() => {
     let ativo = true;
-    perguntar().then((d) => ativo && setDisponivel(d));
+    setDisponivel(false);
+    if (pessoa != null) perguntar(pessoa).then((d) => ativo && setDisponivel(d));
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [pessoa]);
   return disponivel;
 }
