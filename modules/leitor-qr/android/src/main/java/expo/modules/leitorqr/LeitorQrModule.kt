@@ -2,6 +2,8 @@ package expo.modules.leitorqr
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
@@ -21,7 +23,10 @@ import kotlin.math.roundToInt
 private const val LADO_MAXIMO = 4096
 
 /** Tamanhos (lado maior) tentados na foto inteira: cada um acerta em casos diferentes. */
-private val LADOS = intArrayOf(1600, 2400, 1000)
+private val LADOS = intArrayOf(1600, 2400, 800, 1000)
+
+/** Lado maior de cada pedaço na busca por partes: reduzido, o QR fica mais limpo. */
+private const val LADO_DO_PEDACO = 800
 
 private val DICAS = mapOf(
   DecodeHintType.TRY_HARDER to true,
@@ -50,37 +55,70 @@ class LeitorQrModule : Module() {
       inSampleSize = amostra
       inPreferredConfig = Bitmap.Config.ARGB_8888
     }
-    return resolvedor.openInputStream(endereco)?.use { BitmapFactory.decodeStream(it, null, opcoes) }
+    val gravada = resolvedor.openInputStream(endereco)?.use { BitmapFactory.decodeStream(it, null, opcoes) } ?: return null
+    val orientacao = resolvedor.openInputStream(endereco)?.use {
+      ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+    }
+    return endireitar(gravada, orientacao)
   }
 
-  private fun procurar(foto: Bitmap): String? {
-    val maior = max(foto.width, foto.height)
-    for (lado in LADOS) {
-      val escala = min(1f, lado.toFloat() / maior)
-      val menor = if (escala < 1f) {
-        Bitmap.createScaledBitmap(foto, (foto.width * escala).roundToInt(), (foto.height * escala).roundToInt(), true)
-      } else foto
-      val achado = ler(menor, 0, 0, menor.width, menor.height)
-      if (menor !== foto) menor.recycle()
-      if (achado != null) return achado
+  /**
+   * A câmera costuma gravar a foto deitada e anotar o giro nos metadados. Sem
+   * girar, o "de baixo para cima" da busca começaria pelo lado da nota.
+   */
+  private fun endireitar(foto: Bitmap, orientacao: Int?): Bitmap {
+    val graus = when (orientacao) {
+      ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+      ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+      ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+      else -> return foto
     }
-    // nota comprida: o QR é pequeno diante da foto. Procura por pedaços que se
-    // sobrepõem, no tamanho original.
-    val largura = foto.width * 2 / 3
-    val altura = foto.height * 2 / 5
-    for (linha in 3 downTo 0) {
-      for (coluna in 0..1) {
-        val x = coluna * (foto.width - largura)
-        val y = linha * (foto.height - altura) / 3
-        ler(foto, x, y, largura, altura)?.let { return it }
+    return girar(foto, graus).also { if (it !== foto) foto.recycle() }
+  }
+
+  private fun girar(imagem: Bitmap, graus: Float): Bitmap =
+    Bitmap.createBitmap(imagem, 0, 0, imagem.width, imagem.height, Matrix().apply { postRotate(graus) }, true)
+
+  private fun procurar(foto: Bitmap): String? {
+    for (lado in LADOS) {
+      reduzir(foto, lado) { ler(it) }?.let { return it }
+    }
+    // a localização do QR varia com o giro da imagem: vale tentar de lado
+    for (graus in floatArrayOf(90f, 270f)) {
+      reduzir(foto, LADOS[0]) { menor ->
+        val girada = girar(menor, graus)
+        ler(girada).also { girada.recycle() }
+      }?.let { return it }
+    }
+    // nota comprida ou fundo com textura: o QR é pequeno diante da foto. Procura em
+    // pedaços de meia largura por um terço da altura, com metade de sobreposição,
+    // começando de baixo (onde o QR costuma estar).
+    val largura = foto.width / 2
+    val altura = foto.height / 3
+    for (linha in 4 downTo 0) {
+      for (coluna in 0..2) {
+        val pedaco = Bitmap.createBitmap(foto, coluna * (foto.width - largura) / 2, linha * (foto.height - altura) / 4, largura, altura)
+        val achado = reduzir(pedaco, LADO_DO_PEDACO) { ler(it) } ?: ler(pedaco)
+        if (pedaco !== foto) pedaco.recycle()
+        if (achado != null) return achado
       }
     }
     return null
   }
 
-  private fun ler(foto: Bitmap, x: Int, y: Int, largura: Int, altura: Int): String? {
+  /** Aplica a leitura a uma cópia reduzida (ou à própria imagem, se já couber). */
+  private fun reduzir(imagem: Bitmap, lado: Int, leitura: (Bitmap) -> String?): String? {
+    val escala = min(1f, lado.toFloat() / max(imagem.width, imagem.height))
+    if (escala >= 1f) return leitura(imagem)
+    val menor = Bitmap.createScaledBitmap(imagem, (imagem.width * escala).roundToInt(), (imagem.height * escala).roundToInt(), true)
+    return leitura(menor).also { if (menor !== imagem) menor.recycle() }
+  }
+
+  private fun ler(imagem: Bitmap): String? {
+    val largura = imagem.width
+    val altura = imagem.height
     val pontos = IntArray(largura * altura)
-    foto.getPixels(pontos, 0, largura, x, y, largura, altura)
+    imagem.getPixels(pontos, 0, largura, 0, 0, largura, altura)
     val luz = RGBLuminanceSource(largura, altura, pontos)
     for (binario in listOf(HybridBinarizer(luz), GlobalHistogramBinarizer(luz))) {
       try {

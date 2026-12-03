@@ -25,7 +25,10 @@ export async function prepararFotoNoAparelho(uri: string): Promise<FotoPreparada
 
   const inicio = Date.now();
   // o QR é procurado na foto original, por um leitor nativo; falha na leitura não impede o envio
-  const qr = await lerQrNoAparelho(uri).catch(() => null);
+  const qr = await lerQrNoAparelho(uri).catch((erro) => {
+    if (process.env.EXPO_PUBLIC_APP_ENV === 'desenvolvimento') console.log(`leitor de QR falhou: ${erro}`);
+    return null;
+  });
   const leitura = Date.now() - inicio;
 
   const contexto = ImageManipulator.manipulate(original);
