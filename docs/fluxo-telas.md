@@ -212,7 +212,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 - **Gerenciar casas** — só as casas compartilhadas (o espaço pessoal não aparece aqui);
   lista, nova, detalhe (membros com e-mail e
   papéis), **combinado de custeio** (percentuais por mês) e **acerto de
-  contas** (saldo corrente entre as pessoas, extrato mensal, registrar
+  contas** (saldo corrente entre as pessoas, quadro **quem paga quem** com a sugestão
+  de transferências para zerar, que preenche o registro ao tocar, extrato mensal, registrar
   pagamento/adiantamento; despesas excluídas depois de um acerto aparecem à
   parte, sem contar como pagamento), histórico de acertos confirmados e detalhe do
   relatório persistente. O usuário pode exportar o snapshot em PDF ou CSV.

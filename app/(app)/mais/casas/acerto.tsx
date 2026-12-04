@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -24,6 +24,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { criarChaveIdempotencia } from '@/src/utils/acertoRelatorio';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { quemPagaQuem, type Transferencia } from '@/src/utils/quemPagaQuem';
 import type { AcertoContas, AvisoAcerto, EixoAcerto, MembroCasa, PagamentoAcerto, SaldoAcertoPessoa } from '@/src/types';
 import { useMoedas } from '@/src/context/MoedasContext';
 import { SeletorDePessoa } from '@/src/components/ui/SeletorDePessoa';
@@ -96,6 +97,17 @@ export default function AcertoContasScreen() {
       setParaPessoaId(credores[0].pessoa_id);
     }
   }, [acerto, dePessoaId, paraPessoaId]);
+
+  const rolagem = useRef<ScrollView>(null);
+  const inicioDoPagamento = useRef(0);
+
+  // leva a sugestão para o formulário; só grava quando a pessoa registrar
+  function preencherPagamento(t: Transferencia) {
+    setDePessoaId(t.de_pessoa_id);
+    setParaPessoaId(t.para_pessoa_id);
+    setValor(t.valor);
+    rolagem.current?.scrollTo({ y: inicioDoPagamento.current, animated: true });
+  }
 
   const souAdmin = membros.some((m) => m.pessoa_id === Number(user?.id) && m.papel === 'admin');
 
@@ -225,18 +237,11 @@ export default function AcertoContasScreen() {
 
   // os avisos de despesa cancelada vêm junto, mas não são dinheiro pago
   const pagamentos = acerto.pagamentos.filter((pg) => pg.tipo !== 'estorno');
-  const devedores = acerto.saldos.filter((s) => s.saldo < -ZERO);
-  const credores = acerto.saldos.filter((s) => s.saldo > ZERO);
-  const resumo =
-    devedores.length === 1 && credores.length === 1
-      ? `${devedores[0].nome} deve ${formatCurrency(-devedores[0].saldo, moedaDaCasa(casaId))} para ${credores[0].nome}`
-      : devedores.length === 0 && credores.length === 0 && acerto.saldos.length > 0
-        ? 'Contas em dia — ninguém deve nada.'
-        : null;
+  const transferencias = quemPagaQuem(acerto.saldos);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={rolagem} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {acerto.avisos.map((aviso) => (
           <Pressable key={aviso.tipo} style={styles.aviso} onPress={() => abrirAviso(aviso)}>
             <Text style={styles.avisoTexto}>
@@ -246,7 +251,25 @@ export default function AcertoContasScreen() {
           </Pressable>
         ))}
 
-        {resumo && <Text style={styles.resumo}>{resumo}</Text>}
+        {transferencias.length === 0 && acerto.saldos.length > 0 && (
+          <Text style={styles.resumo}>Contas em dia — ninguém deve nada.</Text>
+        )}
+        {transferencias.length > 0 && (
+          <>
+            <Text style={styles.secaoTitulo}>Quem paga quem</Text>
+            <Text style={styles.hint}>
+              Sugestão para zerar as contas. Toque em uma linha para preencher o registro do pagamento.
+            </Text>
+            {transferencias.map((t) => (
+              <Pressable key={`${t.de_pessoa_id}-${t.para_pessoa_id}`} style={styles.card} onPress={() => preencherPagamento(t)}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.pessoaNome}>{t.de_nome} → {t.para_nome}</Text>
+                  <Text style={styles.pessoaSaldo}>{formatCurrency(t.valor, moedaDaCasa(casaId))} ›</Text>
+                </View>
+              </Pressable>
+            ))}
+          </>
+        )}
 
         <View style={styles.confirmacaoCard}>
           <Text style={styles.confirmacaoTitulo}>Salvar este acerto</Text>
@@ -298,7 +321,7 @@ export default function AcertoContasScreen() {
           );
         })}
 
-        <Text style={styles.secaoTitulo}>Registrar pagamento</Text>
+        <Text style={styles.secaoTitulo} onLayout={(e) => { inicioDoPagamento.current = e.nativeEvent.layout.y; }}>Registrar pagamento</Text>
         <Text style={styles.hint}>
           Reembolso ou adiantamento — a transferência vira crédito que os gastos vão consumindo.
         </Text>
