@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tenência",
     "slug": "se-controle",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "secontrolern",
@@ -13,14 +13,20 @@
     "android": {
       "package": "com.ericasugui.secontrole",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#FDF6EF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.ACCESS_ADSERVICES_AD_ID",
+        "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -44,8 +50,7 @@
       "expo-secure-store",
       "expo-sqlite",
       "@react-native-firebase/app",
-      "@react-native-firebase/crashlytics",
-      "@react-native-firebase/analytics"
+      "@react-native-firebase/crashlytics"
     ],
     "experiments": {
       "typedRoutes": true

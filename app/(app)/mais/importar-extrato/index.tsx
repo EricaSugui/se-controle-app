@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { EmptyState } from '@/src/components/ui/EmptyState';
-import { escolherArquivo, podeEscolherArquivo, type ArquivoEscolhido } from '@/src/components/ui/escolherArquivo';
+import { escolherArquivo, type ArquivoEscolhido } from '@/src/components/ui/escolherArquivo';
 import type { ErroApi } from '@/src/services/api/client';
 import { getCartoesContas } from '@/src/services/api/cartoesContas';
 import { getImportacoesExtrato, importarExtrato } from '@/src/services/api/importacoesExtrato';
@@ -63,7 +63,8 @@ export default function ImportarExtratoScreen() {
 
   async function importar() {
     if (contaId == null) return;
-    const arquivo = await escolherArquivo(ACEITAR).catch((e: Error) => {
+    // no app, qualquer arquivo: o Android não reconhece o tipo de um .ofx; o back detecta pelo conteúdo
+    const arquivo = await escolherArquivo(ACEITAR, { tiposNoApp: ['*/*'] }).catch((e: Error) => {
       notificar('Erro', e.message);
       return null;
     });
@@ -132,11 +133,7 @@ export default function ImportarExtratoScreen() {
         e importar de novo um período não duplica nada.
       </Text>
 
-      {!podeEscolherArquivo ? (
-        <Text style={styles.aviso}>
-          Por enquanto, a importação é pelo navegador (computador ou celular). Abra o Tenência na web para importar.
-        </Text>
-      ) : contas.length === 0 ? (
+      {contas.length === 0 ? (
         <Text style={styles.aviso}>
           Cadastre a conta corrente em Mais → Cartões e contas. Dá para importar das contas em que você é titular ou
           que gerencia.
