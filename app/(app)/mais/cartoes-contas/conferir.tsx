@@ -65,7 +65,7 @@ export default function ConferirSaldoScreen() {
         {carregando ? <ActivityIndicator color={cores.textoInverso} /> : <Text style={styles.botaoTexto}>Conferir</Text>}
       </Pressable>
 
-      {conferencia && <ConferenciaDeSaldo conferencia={conferencia} />}
+      {conferencia && <ConferenciaDeSaldo conferencia={conferencia} onMudou={conferir} />}
     </ScrollView>
   );
 }

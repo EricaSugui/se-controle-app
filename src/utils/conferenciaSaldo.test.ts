@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import { avisosDaConferencia, comSinal, confere, gruposDaConferencia, motivoSemComparacao, quantidadeDoGrupo } from './conferenciaSaldo';
+import {
+  avisosDaConferencia, comSinal, confere, gruposDaConferencia, motivoSemComparacao, quantidadeDoGrupo, textoDaCorrecao, textoDaOpcao, textoSaldoDePartida,
+} from './conferenciaSaldo';
 import type { ConferenciaSaldo } from '../types';
 
 const base: ConferenciaSaldo = {
@@ -19,6 +21,9 @@ const base: ConferenciaSaldo = {
   dias_sao_pista: false,
   sem_extrato: [],
   dia_em_aberto: false,
+  no_inicio: null,
+  opcoes_de_acerto: [],
+  ultimo_ajuste: null,
 };
 const item = { tipo: 'linha' as const, id: 1, data: '2026-09-02', valor: -10, descricao: 'x' };
 
@@ -57,5 +62,30 @@ describe('conferência de saldo', () => {
   it('explica por que não há comparação', () => {
     expect(motivoSemComparacao(base)).toBeNull();
     expect(motivoSemComparacao({ ...base, situacao: 'antes_do_saldo_base' })).toContain('31/08/2026');
+  });
+
+  it('quando a diferença já existe no começo do extrato, diz isso em vez do primeiro dia', () => {
+    const avisos = avisosDaConferencia({
+      ...base,
+      diferenca: 900,
+      primeiro_dia_diferente: '2026-09-01',
+      no_inicio: { data: '2026-09-01', banco: 1000, tenencia: 100, diferenca: 900 },
+    });
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toContain('já vinha de antes');
+  });
+
+  it('descreve o saldo de partida, as opções e a correção feita', () => {
+    expect(textoSaldoDePartida(base)).toContain('31/08/2026');
+    const opcao = textoDaOpcao({ opcao: 'inicio_extrato', data: '2026-09-01', saldo: 1000, diferenca_depois: 48 }, '2026-09-30');
+    expect(opcao.titulo).toBe('Começar pelo início deste extrato');
+    expect(opcao.depois).toContain('+ R$');
+    expect(textoDaCorrecao(base)).toBeNull();
+    expect(
+      textoDaCorrecao({
+        ...base,
+        ultimo_ajuste: { id: 1, saldo_anterior: null, data_anterior: null, saldo_novo: 1, data_nova: '2026-09-01', feito_por_nome: 'Ana', criado_em: '2026-09-02T10:00:00Z', pode_desfazer: true },
+      })
+    ).toContain('antes: não havia');
   });
 });

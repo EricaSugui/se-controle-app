@@ -195,7 +195,7 @@ export default function RevisaoImportacaoScreen() {
             </View>
           )}
 
-          {saldo?.conferencia && <ConferenciaDeSaldo conferencia={saldo.conferencia} />}
+          {saldo?.conferencia && <ConferenciaDeSaldo conferencia={saldo.conferencia} onMudou={carregar} />}
           {saldo?.motivo === 'arquivo_sem_saldo' && (
             <Pressable
               onPress={() => router.push({ pathname: '/(app)/mais/cartoes-contas/conferir', params: { cartaoId: saldo.cartao_conta_id, nome: importacao.conta_nome } })}

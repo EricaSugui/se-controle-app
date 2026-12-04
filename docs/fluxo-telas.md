@@ -266,9 +266,11 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 Na revisão de um extrato de conta, o quadro **Conferência** compara o saldo que
 o arquivo informa no último dia com o saldo do Tenência e separa a diferença:
 linhas sem efeito, faturas, lançamentos sem linha, datas ou valores diferentes e
-o que fica sem explicação. Se o arquivo não traz saldo, e também em Cartões e
+o que fica sem explicação. O quadro mostra o saldo de partida usado e oferece
+**Corrigir saldo de partida**: começar pelo primeiro saldo do extrato ou acertar
+pelo dia conferido, com o resultado antes de confirmar e desfazer depois. Se o arquivo não traz saldo, e também em Cartões e
 contas → **Conferir saldo**, a pessoa digita o saldo e o dia. Só o titular e
-quem gerencia a conta. Nada é alterado.
+quem gerencia a conta. Nenhum lançamento é criado ou alterado.
 
 ## O que a tela NÃO faz (por design)
 

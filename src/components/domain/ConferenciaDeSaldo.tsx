@@ -2,22 +2,56 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Dica } from '@/src/components/ui/Dica';
+import { corrigirSaldoDePartida, desfazerCorrecaoDeSaldo } from '@/src/services/api/importacoesExtrato';
+import { confirmar, notificar } from '@/src/utils/confirmar';
 import {
-  avisosDaConferencia, comSinal, confere, gruposDaConferencia, motivoSemComparacao, quantidadeDoGrupo, textoSituacao,
+  avisosDaConferencia, comSinal, confere, gruposDaConferencia, motivoSemComparacao, quantidadeDoGrupo, textoDaCorrecao, textoDaOpcao,
+  textoSaldoDePartida, textoSituacao,
 } from '@/src/utils/conferenciaSaldo';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { cores, raio } from '@/src/theme/tokens';
-import type { ConferenciaSaldo, ItemConferencia } from '@/src/types';
+import type { ConferenciaSaldo, ItemConferencia, OpcaoDeAcerto } from '@/src/types';
 
 const COMO_CALCULA = [
   'Saldo do Tenência: o saldo de partida da conta mais o que foi lançado depois dele (receitas, despesas no débito e faturas no vencimento).',
   'Despesas e receitas fixas previstas, ainda não registradas, não entram aqui.',
-  'A conferência só mostra: nenhum saldo ou lançamento é alterado.',
+  'A conferência não cria nem altera lançamentos. O saldo de partida só muda se você pedir, e dá para desfazer.',
 ];
 
 // Banco x Tenência no fim de um dia, e de onde vem a diferença.
-export function ConferenciaDeSaldo({ conferencia: c }: { conferencia: ConferenciaSaldo }) {
+export function ConferenciaDeSaldo({ conferencia: c, onMudou }: { conferencia: ConferenciaSaldo; onMudou: () => void }) {
   const [aberto, setAberto] = useState<string | null>(null);
+  const [corrigindo, setCorrigindo] = useState(false);
+  const correcao = textoDaCorrecao(c);
+
+  function gravar(acao: () => Promise<void>) {
+    acao()
+      .then(() => {
+        setCorrigindo(false);
+        onMudou();
+      })
+      .catch((e: Error) => notificar('Não deu para salvar', e.message));
+  }
+
+  function usar(o: OpcaoDeAcerto) {
+    const t = textoDaOpcao(o, c.data);
+    confirmar(
+      {
+        titulo: 'Corrigir saldo de partida',
+        mensagem: `${t.botao}. ${t.depois} A projeção de saldo também muda. Nenhuma despesa ou receita é alterada.${c.dia_em_aberto && o.data === c.data ? ' Atenção: esse dia ainda não acabou.' : ''}`,
+        textoConfirmar: 'Corrigir',
+        destrutivo: false,
+      },
+      () => gravar(() => corrigirSaldoDePartida(c.conta.id, o))
+    );
+  }
+
+  function desfazer(id: number) {
+    confirmar(
+      { titulo: 'Desfazer correção', mensagem: 'O saldo de partida volta ao que era antes.', textoConfirmar: 'Desfazer', destrutivo: false },
+      () => gravar(() => desfazerCorrecaoDeSaldo(c.conta.id, id))
+    );
+  }
   const semComparacao = motivoSemComparacao(c);
   const grupos = semComparacao ? [] : gruposDaConferencia(c);
 
@@ -70,6 +104,39 @@ export function ConferenciaDeSaldo({ conferencia: c }: { conferencia: Conferenci
           )}
         </>
       )}
+      <Text style={styles.aviso}>{textoSaldoDePartida(c)}</Text>
+      {correcao && (
+        <View>
+          <Text style={styles.ajuda}>{correcao}</Text>
+          {c.ultimo_ajuste?.pode_desfazer && (
+            <Pressable onPress={() => desfazer(c.ultimo_ajuste!.id)}>
+              <Text style={styles.acao}>Desfazer correção</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+      {c.opcoes_de_acerto.length > 0 && (
+        <Pressable onPress={() => setCorrigindo(!corrigindo)}>
+          <Text style={styles.acao}>
+            {`${corrigindo ? '▾' : '▸'} ${c.situacao === 'sem_saldo_base' ? 'Definir' : 'Corrigir'} saldo de partida`}
+          </Text>
+        </Pressable>
+      )}
+      {corrigindo &&
+        c.opcoes_de_acerto.map((o) => {
+          const t = textoDaOpcao(o, c.data);
+          return (
+            <View key={o.opcao} style={styles.opcao}>
+              <Text style={styles.subtitulo}>{t.titulo}</Text>
+              <Text style={styles.ajuda}>{t.quando}</Text>
+              <Text style={styles.itemTexto}>{t.depois}</Text>
+              <Pressable style={styles.botao} onPress={() => usar(o)}>
+                <Text style={styles.botaoTexto}>{t.botao}</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+
       <Dica rotulo="Como o Tenência calcula?" titulo="Conferência de saldo" paragrafos={COMO_CALCULA} />
     </View>
   );
@@ -119,5 +186,9 @@ const styles = StyleSheet.create({
   item:           { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   itemTexto:      { fontSize: 13, color: cores.textoForte },
   link:           { color: cores.primaria },
+  acao:           { color: cores.primaria, fontSize: 14, paddingVertical: 4 },
+  opcao:          { backgroundColor: cores.fundo, borderRadius: raio.md, padding: 10, gap: 4 },
+  botao:          { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 10, alignItems: 'center', marginTop: 4 },
+  botaoTexto:     { color: cores.textoInverso, fontWeight: '600', fontSize: 14 },
   ajuda:          { fontSize: 12, color: cores.textoSuave },
 });

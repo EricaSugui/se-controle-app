@@ -988,6 +988,22 @@ export type ConferenciaSaldo = {
   dias_sao_pista: boolean;
   sem_extrato: { de: string; ate: string }[];
   dia_em_aberto: boolean;
+  no_inicio: { data: string; banco: number; tenencia: number; diferenca: number } | null;
+  opcoes_de_acerto: OpcaoDeAcerto[];
+  ultimo_ajuste: AjusteDeSaldo | null;
+};
+
+export type OpcaoDeAcerto = { opcao: 'inicio_extrato' | 'dia_conferido'; data: string; saldo: number; diferenca_depois: number };
+
+export type AjusteDeSaldo = {
+  id: number;
+  saldo_anterior: number | null;
+  data_anterior: string | null;
+  saldo_novo: number;
+  data_nova: string;
+  feito_por_nome: string | null;
+  criado_em: string;
+  pode_desfazer: boolean;
 };
 
 export type ConferenciaDaImportacao = {
