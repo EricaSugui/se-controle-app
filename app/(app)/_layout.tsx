@@ -10,6 +10,7 @@ import { Sidebar } from '@/src/components/ui/Sidebar';
 import { CenteredColumn } from '@/src/components/ui/CenteredColumn';
 import { ABAS } from '@/src/navigation/abas';
 import { EnvironmentBanner } from '@/src/components/ui/EnvironmentBanner';
+import { AvisoDeVersao } from '@/src/components/ui/AvisoDeVersao';
 import { useOnboarding } from '@/src/context/OnboardingContext';
 import { NotificationBell } from '@/src/components/ui/NotificationBell';
 
@@ -36,6 +37,7 @@ export default function AppLayout() {
 
       <CenteredColumn>
         <EnvironmentBanner />
+        <AvisoDeVersao />
         <Tabs
           screenOptions={{
             // Ao sair de uma aba, a pilha dela volta para a primeira tela.

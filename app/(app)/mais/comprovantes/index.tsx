@@ -12,6 +12,7 @@ import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
 import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { useEnvioComprovante } from '@/src/hooks/useEnvioComprovante';
 import { ComprovanteRepetidoSheet } from '@/src/components/domain/ComprovanteRepetidoSheet';
+import { RecorteDaFoto } from '@/src/components/domain/RecorteDaFoto';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getComprovantes, getEtiquetasUsadas, ligarComprovante } from '@/src/services/api/comprovantes';
 import { casaInicial, soEspacoPessoal } from '@/src/utils/casas';
@@ -139,7 +140,7 @@ export default function ComprovantesScreen() {
     recarregar();
   }, [recarregar]);
 
-  const { enviando, anexar, pergunta } = useEnvioComprovante(casaId, null, aposEnvio);
+  const { enviando, anexar, pergunta, recorte } = useEnvioComprovante(casaId, null, aposEnvio);
 
   const aposLigar = useCallback(
     (id: number) => {
@@ -193,6 +194,7 @@ export default function ComprovantesScreen() {
       {casaId != null && <PreferenciaDeComprovantes casaId={casaId} />}
 
       <BotoesAnexarComprovante enviando={enviando} onAnexar={anexar} />
+      <RecorteDaFoto pedido={recorte} />
       <ComprovanteRepetidoSheet pergunta={pergunta} />
 
       <SecaoRecolhivel

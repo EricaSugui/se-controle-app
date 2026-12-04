@@ -47,4 +47,5 @@ yarn-error.*
 /android/app/debug.keystore
 /android/.gradle/
 /android/local.properties
+/modules/*/android/build/
 .vercel

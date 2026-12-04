@@ -19,9 +19,9 @@
 - **App Android** (APK) distribuído para grupos de testadores pelo Firebase
   App Distribution. Ao reabrir o app, a pessoa continua logada.
 - Não há app nativo iOS; no iPhone o caminho é a PWA.
-- **Importar extrato** só funciona na web (computador ou PWA): a escolha de
-  arquivo usa o navegador. No app Android, a tela avisa para importar pela
-  web.
+- **Escolher arquivo** (importar extrato e anexar comprovante) funciona na
+  web e no app Android (este a partir da versão 1.2.0), assim como "Tirar
+  foto". Nos dois, a foto é reduzida e o QR da NFC-e é lido no aparelho.
 - Em **homologação**, uma faixa no topo avisa "Ambiente de homologação".
 
 ## Moldura
@@ -32,6 +32,9 @@
   e-mail, recuperação de senha e entrada por **convite** (link que já
   vincula a pessoa à casa). Pessoa criada sem login (ex.: Karina) entra
   depois vinculando a conta.
+- No app Android, quando há versão nova publicada, uma faixa no topo oferece
+  **Atualizar** (abre o endereço de download) ou **Agora não** (volta na
+  próxima vez que o app for aberto do zero).
 - Usuários já cadastrados recebem convites de casa no **sino** de
   notificações; novos usuários recebem o convite por e-mail.
 - Toda pessoa com login tem um **espaço pessoal** ("Pessoal"): o lugar do
@@ -145,8 +148,11 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   **conferência** do total do banco com o da fatura do Tenência.
 - **Comprovantes** — a **caixa de entrada**: notas (foto ou PDF) guardadas
   que ainda não têm despesa. Escolhe a casa, **anexa um arquivo** ou **tira
-  uma foto** (no celular abre a câmera; foto grande é reduzida antes de
-  enviar), vê o original (link temporário), **preenche os dados da nota**
+  uma foto** (no celular abre a câmera). Imagem, da câmera ou escolhida,
+  mostra antes **Enviar assim mesmo** ou **Recortar** (retângulo que começa na
+  foto inteira), além de **Girar** para a que saiu de lado (o QR da nota fiscal só é
+  procurado em casa do Brasil); só o recorte é enviado, e foto grande é reduzida antes de ir), vê o original
+  (link temporário), **preenche os dados da nota**
   (estabelecimento, CPF/CNPJ do emitente, data, valor e moeda, observação:
   o que a nota diz, separado da despesa), **acha a despesa que combina**
   ("Achar despesa": mesmo valor, até 5 dias da data da nota, nome parecido
@@ -161,8 +167,7 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   ou datas livres) e "Baixar pacote (ZIP)": os arquivos originais mais uma
   planilha (indice.csv, para abrir no Excel) que liga cada arquivo à
   despesa, com a conferência de que nenhum arquivo foi alterado. O período
-  vale pela data da despesa; sem comprovantes no período, avisa. No app Android ainda não anexa
-  (só no navegador); em ambiente sem armazenamento (TCC) a seção some.
+  vale pela data da despesa; sem comprovantes no período, avisa. Em ambiente sem armazenamento (TCC) a seção some.
 - **Imposto de renda** — revisão das despesas **dedutíveis** do ano (hoje o
   Brasil: saúde e educação). A categoria só **sugere**; aqui você decide,
   despesa por despesa: **dedutível** (com a natureza e o **beneficiário**, a
