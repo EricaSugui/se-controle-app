@@ -128,9 +128,13 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   a gerenciá-la. Quem gerencia vê "você gerencia" na lista e não troca o
   titular, não compartilha nem ativa/desativa.
 - **Importar extrato** — escolher a conta corrente ou o cartão e o arquivo
-  do banco (extrato: Itaú TXT ou OFX, Nubank CSV ou OFX, BTG Excel; fatura:
-  Itaú `.xlsx`, BTG `.xlsx`/`.ods` sem senha, Mercado Pago PDF, pedindo a
-  senha quando o PDF tem). Mostra o resumo (novas, já vistas, saldos
+  do banco (extrato: Itaú TXT, OFX ou PDF, Nubank CSV ou OFX, BTG Excel, Mercado Pago PDF; fatura:
+  Itaú `.xlsx` ou PDF, BTG `.xlsx`/`.ods` sem senha, Nubank CSV, Mercado Pago PDF, pedindo a
+  senha quando o PDF tem). Se o nome no cabeçalho do arquivo não for o do
+  titular da conta, pergunta antes de gravar (Importar mesmo assim / Não
+  importar). Reenvios sem nada novo não aparecem na lista (salvo se forem o
+  único registro de uma fatura), e cada
+  pendência conta só na importação que a trouxe. Mostra o resumo (novas, já vistas, saldos
   ignorados, avisos) e a lista de importações com quantos faltam revisar.
   **Revisão**: filtros Para revisar / Resolvidos / Todos, sugestão na
   lista, e um painel por movimento (ao lado no desktop largo, tela cheia no

@@ -11,6 +11,8 @@ import {
   preValoresReceita,
   proximoPendente,
   resumoDoLote,
+  lotesVisiveis,
+  textoDoResultado,
   textoSugestao,
   tituloDoMovimento,
 } from './importacaoExtrato';
@@ -258,5 +260,36 @@ describe('base64DoDataUrl', () => {
     expect(base64DoDataUrl('data:text/plain;base64,QUJD')).toBe('QUJD');
     expect(base64DoDataUrl('data:;base64,QUJD')).toBe('QUJD');
     expect(base64DoDataUrl('QUJD')).toBe('QUJD');
+  });
+});
+
+describe('lotesVisiveis', () => {
+  const l = (id: number, total_novas: number, fatura_vencimento: string | null = null) => ({ id, total_novas, fatura_vencimento, cartao_conta_id: 3 });
+  const ids = (lotes: ReturnType<typeof l>[]) => lotesVisiveis(lotes).map((x) => x.id);
+
+  it('reenvio sem nada novo não aparece', () => {
+    expect(ids([l(3, 0), l(2, 5), l(1, 0)])).toEqual([2]);
+    expect(ids([l(2, 0, '2026-12-06'), l(1, 7, '2026-12-06')])).toEqual([1]);
+  });
+
+  it('se for o único registro de uma fatura, aparece uma vez', () => {
+    expect(ids([l(3, 0, '2026-12-06'), l(2, 0, '2026-12-06'), l(1, 7, '2026-11-06')])).toEqual([3, 1]);
+  });
+});
+
+describe('textoDoResultado', () => {
+  const r = (total_novas: number, total_lidas: number, total_ja_resolvidas: number) => textoDoResultado({ total_novas, total_lidas, total_ja_resolvidas });
+
+  it('com linhas novas', () => {
+    expect(r(10, 51, 0)).toEqual({ titulo: 'Extrato importado', botao: 'Revisar movimentos' });
+  });
+
+  it('nada novo, com pendências no arquivo', () => {
+    expect(r(0, 41, 40)).toEqual({ titulo: 'Nada novo neste arquivo', botao: 'Revisar 1 pendente' });
+    expect(r(0, 41, 0).botao).toBe('Revisar 41 pendentes');
+  });
+
+  it('nada novo e tudo resolvido', () => {
+    expect(r(0, 41, 41).botao).toBe('Ver movimentos');
   });
 });

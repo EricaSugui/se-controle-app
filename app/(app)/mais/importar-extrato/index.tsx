@@ -8,7 +8,7 @@ import { getCartoesContas } from '@/src/services/api/cartoesContas';
 import { getImportacoesExtrato, importarExtrato } from '@/src/services/api/importacoesExtrato';
 import { notificar } from '@/src/utils/confirmar';
 import { formatDate } from '@/src/utils/formatters';
-import { base64DoDataUrl, resumoDoLote, TAMANHO_MAXIMO_EXTRATO } from '@/src/utils/importacaoExtrato';
+import { base64DoDataUrl, lotesVisiveis, resumoDoLote, textoDoResultado, TAMANHO_MAXIMO_EXTRATO } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
 import type { CartaoConta, ImportacaoExtratoListada, ResumoImportacaoExtrato } from '@/src/types';
 
@@ -17,7 +17,7 @@ import type { CartaoConta, ImportacaoExtratoListada, ResumoImportacaoExtrato } f
 
 const ACEITAR = '.ofx,.txt,.csv,.xls,.xlsx,.ods,.pdf,application/pdf,application/vnd.oasis.opendocument.spreadsheet,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx';
 
-const FORMATOS = 'Conta: Itaú em TXT (melhor) ou OFX · Nubank em CSV ou OFX · BTG em Excel (.xls). Cartão: fatura do Itaú (.xlsx), do BTG (.xlsx ou .ods, salva sem senha) e do Mercado Pago (PDF, com ou sem senha).';
+const FORMATOS = 'Conta: Itaú em TXT (melhor), OFX ou PDF · Nubank em CSV ou OFX · BTG em Excel (.xls) · Mercado Pago em PDF. Cartão: fatura do Itaú (.xlsx ou PDF), do BTG (.xlsx ou .ods, salva sem senha), do Nubank (CSV ou PDF) e do Mercado Pago (PDF, com ou sem senha).';
 
 function periodo(i: { periodo_inicio: string | null; periodo_fim: string | null }): string {
   if (!i.periodo_inicio || !i.periodo_fim) return '';
@@ -35,6 +35,8 @@ export default function ImportarExtratoScreen() {
   // vai só no envio e é apagada logo depois
   const [aguardandoSenha, setAguardandoSenha] = useState<{ arquivo: ArquivoEscolhido; erro: string } | null>(null);
   const [senha, setSenha] = useState('');
+  // nome do arquivo diferente do titular: o envio espera a resposta
+  const [aguardandoTitular, setAguardandoTitular] = useState<{ arquivo: ArquivoEscolhido; senha: string | null; titulo: string; mensagem: string } | null>(null);
 
   const carregar = useCallback(() => {
     setCarregando(true);
@@ -67,6 +69,9 @@ export default function ImportarExtratoScreen() {
       return null;
     });
     if (!arquivo) return;
+    setAguardandoTitular(null);
+    setAguardandoSenha(null);
+    setResultado(null);
     if (arquivo.tamanho > TAMANHO_MAXIMO_EXTRATO) {
       notificar('Arquivo grande demais', 'O arquivo passa de 1 MB. Exporte um período menor.');
       return;
@@ -74,7 +79,7 @@ export default function ImportarExtratoScreen() {
     await enviar(arquivo, null);
   }
 
-  async function enviar(arquivo: ArquivoEscolhido, senhaDoArquivo: string | null) {
+  async function enviar(arquivo: ArquivoEscolhido, senhaDoArquivo: string | null, confirmarTitular = false) {
     if (contaId == null) return;
     setImportando(true);
     try {
@@ -82,16 +87,22 @@ export default function ImportarExtratoScreen() {
         cartao_conta_id: contaId,
         conteudo_base64: base64DoDataUrl(arquivo.dataUrl),
         senha: senhaDoArquivo,
+        ...(confirmarTitular ? { confirmar_titular: true } : {}),
       });
       setAguardandoSenha(null);
+      setAguardandoTitular(null);
       setResultado(resumo);
       carregar();
     } catch (e: unknown) {
       const erro = e as ErroApi;
       if (erro.codigo === 'pdf_com_senha' || erro.codigo === 'senha_incorreta') {
         setAguardandoSenha({ arquivo, erro: erro.message });
+      } else if (erro.codigo === 'titular_diferente') {
+        setAguardandoSenha(null);
+        setAguardandoTitular({ arquivo, senha: senhaDoArquivo, titulo: erro.titulo ?? 'O arquivo é desta conta?', mensagem: erro.message });
       } else {
         setAguardandoSenha(null);
+        setAguardandoTitular(null);
         notificar('Não conseguimos importar', erro.message);
       }
     } finally {
@@ -112,6 +123,8 @@ export default function ImportarExtratoScreen() {
     );
   }
 
+  const visiveis = lotesVisiveis(lotes);
+
   const cabecalho = (
     <View style={styles.cabecalho}>
       <Text style={styles.titulo}>Importar extrato</Text>
@@ -130,7 +143,7 @@ export default function ImportarExtratoScreen() {
           <Text style={styles.label}>De qual conta ou cartão é o arquivo?</Text>
           <View style={styles.opcoes}>
             {contas.map((c) => (
-              <Pressable key={c.id} style={[styles.opcao, contaId === c.id && styles.opcaoAtiva]} onPress={() => setContaId(c.id)}>
+              <Pressable key={c.id} style={[styles.opcao, contaId === c.id && styles.opcaoAtiva]} onPress={() => { setContaId(c.id); setAguardandoTitular(null); }}>
                 <Text style={[styles.opcaoTexto, contaId === c.id && styles.opcaoTextoAtivo]}>
                   {c.nome}
                   {c.tipo === 'credito' ? ' · cartão' : ''}
@@ -179,9 +192,29 @@ export default function ImportarExtratoScreen() {
         </View>
       )}
 
+      {aguardandoTitular && (
+        <View style={styles.senhaBloco}>
+          <Text style={styles.resultadoTitulo}>{aguardandoTitular.titulo}</Text>
+          <Text style={styles.resultadoTexto}>{aguardandoTitular.mensagem}</Text>
+          <Text style={styles.formatos}>{aguardandoTitular.arquivo.nome} · nada foi gravado.</Text>
+          <View style={styles.linhaBotoes}>
+            <Pressable
+              style={[styles.botao, { flex: 1 }, importando && styles.botaoDesabilitado]}
+              onPress={() => enviar(aguardandoTitular.arquivo, aguardandoTitular.senha, true)}
+              disabled={importando}
+            >
+              {importando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Importar mesmo assim</Text>}
+            </Pressable>
+            <Pressable onPress={() => setAguardandoTitular(null)}>
+              <Text style={styles.cancelar}>Não importar</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
       {resultado && (
         <View style={styles.resultado}>
-          <Text style={styles.resultadoTitulo}>Extrato importado</Text>
+          <Text style={styles.resultadoTitulo}>{textoDoResultado(resultado.importacao).titulo}</Text>
           <Text style={styles.resultadoTexto}>{resumoDoLote(resultado.importacao)}</Text>
           {resultado.avisos.map((a) => (
             <Text key={a} style={styles.aviso}>{a}</Text>
@@ -192,23 +225,23 @@ export default function ImportarExtratoScreen() {
             </Text>
           )}
           <Pressable style={styles.botao} onPress={() => revisar(resultado.importacao.id)}>
-            <Text style={styles.botaoTexto}>Revisar movimentos</Text>
+            <Text style={styles.botaoTexto}>{textoDoResultado(resultado.importacao).botao}</Text>
           </Pressable>
         </View>
       )}
 
-      {lotes.length > 0 && <Text style={styles.secao}>Importações</Text>}
+      {visiveis.length > 0 && <Text style={styles.secao}>Importações</Text>}
     </View>
   );
 
   return (
     <FlatList
-      data={lotes}
+      data={visiveis}
       keyExtractor={(l) => String(l.id)}
       contentContainerStyle={styles.lista}
       ListHeaderComponent={cabecalho}
       ListEmptyComponent={
-        <EmptyState titulo="Nenhuma importação ainda" descricao="Escolha a conta e o arquivo exportado do banco." />
+        visiveis.length === 0 ? <EmptyState titulo="Nenhuma importação ainda" descricao="Escolha a conta e o arquivo exportado do banco." /> : null
       }
       renderItem={({ item }) => (
         <Pressable style={styles.lote} onPress={() => revisar(item.id)}>
