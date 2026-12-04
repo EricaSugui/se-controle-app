@@ -104,8 +104,9 @@ com Receitas e com "Despesas fixas".
 - **Estorno a identificar**: na revisão do extrato, "Já lancei a compra, mas
   não sei qual é" pede só casa e categoria. No detalhe dele, "Dizer de qual
   compra" liga depois.
-- **A loja parou de cobrar** (despesa parcelada): escolhe-se de qual parcela
-  em diante. As parcelas saem da despesa, com "Desfazer cancelamento"; se ela
+- **A loja parou de cobrar** (despesa parcelada): para parcelas que não vão
+  aparecer na fatura (a dica ⓘ explica quando é estorno). Escolhe-se de qual
+  parcela em diante. As parcelas saem da despesa, com "Desfazer cancelamento"; se ela
   já entrou num acerto, fica como está e nasce um estorno com um valor
   negativo em cada uma dessas faturas.
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dica } from '@/src/components/ui/Dica';
 import { cancelarParcelas, desfazerCancelamentoDeParcelas } from '@/src/services/api/compras';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { opcoesDeCancelamento, podeCancelarParcelas, textoParcelasCanceladas } from '@/src/utils/estorno';
@@ -18,6 +19,13 @@ const hoje = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+
+const QUANDO_USAR = [
+  'Use quando as próximas parcelas não vão aparecer na fatura.',
+  'Se a loja devolveu o dinheiro como crédito e continua cobrando as parcelas, não cancele: registre um estorno.',
+  'Se ela parou de cobrar e também devolveu o que você já pagou, faça os dois: cancele as parcelas e, quando o crédito aparecer, registre o estorno.',
+  'Na dúvida, espere a próxima fatura: se a parcela vier, não cancele.',
+];
 
 // "A loja parou de cobrar": compra parcelada cancelada. (Se a loja devolve o
 // total e segue cobrando, o caso é registrar um estorno.)
@@ -89,6 +97,8 @@ export function ParcelasCanceladas({ compra, parcelas, moeda, onMudou }: Props) 
 
   return (
     <View style={styles.formulario}>
+      <Text style={styles.ajuda}>Use quando as próximas parcelas não vão aparecer na fatura.</Text>
+      <Dica rotulo="Cancelar parcelas ou registrar estorno?" titulo="Quando cancelar parcelas" paragrafos={QUANDO_USAR} />
       <Text style={styles.rotulo}>Não será mais cobrada a partir da parcela</Text>
       <View style={styles.opcoes}>
         {opcoes.map((o) => (
