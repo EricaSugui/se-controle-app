@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
+import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import {
@@ -61,7 +62,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   if (d.tipo === 'compra') {
     const r = d.registro;
     // a descrição do estorno já começa com "Estorno:"
-    if (r.estorno_de_id) return r.descricao || 'Estorno';
+    if (r.estorno_de_id || r.estorno_a_identificar) return r.descricao || 'Estorno';
     const parcela = d.parcela && r.total_parcelas ? ` (parcela ${d.parcela} de ${r.total_parcelas})` : '';
     return `Despesa${r.categoria_nome ? ` em ${r.categoria_nome}` : ''}${r.descricao ? `: ${r.descricao}` : ''}${parcela}`;
   }
@@ -79,6 +80,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
   const [chave, setChave] = useState<string | null>(m.candidatos.length === 1 ? chaveDoCandidato(m.candidatos[0]) : null);
   const candidato = m.candidatos.find((c) => chaveDoCandidato(c) === chave) ?? null;
   const [estorno, setEstorno] = useState<DecisaoMovimentoInput | null>(null);
+  const [semCompra, setSemCompra] = useState(false); // "já lancei, mas não sei qual"
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
@@ -137,7 +139,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           <Text style={styles.link}>Desfazer e revisar de novo</Text>
         </Pressable>
         <Text style={styles.ajuda}>
-          {m.decisao?.tipo === 'compra' && m.decisao.registro.estorno_de_id
+          {m.decisao?.tipo === 'compra' && (m.decisao.registro.estorno_de_id || m.decisao.registro.estorno_a_identificar)
             ? 'Desfazer não apaga o estorno; para apagar, exclua em Despesas.'
             : 'Desfazer não apaga a despesa ou receita criada.'}
         </Text>
@@ -260,13 +262,37 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
 
       {modo === 'estorno' && (
         <View style={styles.bloco}>
-          <ComprasParaEstorno movimentoId={m.id} onEscolher={setEstorno} />
+          {semCompra ? (
+            <EstornoAIdentificar onEscolher={setEstorno} />
+          ) : (
+            <ComprasParaEstorno de={{ movimentoId: m.id }} onEscolher={setEstorno} />
+          )}
+          <Pressable
+            onPress={() => {
+              setEstorno(null);
+              setSemCompra(!semCompra);
+            }}
+          >
+            <Text style={styles.link}>{semCompra ? 'Escolher a compra' : 'Já lancei a compra, mas não sei qual é'}</Text>
+          </Pressable>
+          {!semCompra && (
+            <Pressable
+              onPress={() => {
+                setEstorno(null);
+                setMotivo('estorno');
+                setModo('sem_lancamento');
+              }}
+            >
+              <Text style={styles.link}>A compra não está lançada: só marcar a linha</Text>
+            </Pressable>
+          )}
           <Rodape
             podeConcluir={estorno != null && !gravando}
             gravando={gravando}
             onConcluir={() => gravar(estorno!)}
             onVoltar={() => {
               setEstorno(null);
+              setSemCompra(false);
               setModo('escolher');
             }}
             irParaProxima={irParaProxima}

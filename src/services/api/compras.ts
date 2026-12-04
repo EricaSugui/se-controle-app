@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Compra, CompraInput, Parcela, ParcelaCaixa } from '../../types';
+import type { Compra, CompraInput, CompraParaEstorno, Parcela, ParcelaCaixa } from '../../types';
 
 /** Registra o que voltou de uma despesa (valor positivo); nasce uma despesa negativa ligada a ela. */
 export function registrarEstorno(
@@ -10,6 +10,28 @@ export function registrarEstorno(
 }
 
 // Visão de caixa: parcelas que saem do caixa entre `de` e `ate` (AAAA-MM-DD).
+/** A loja parou de cobrar da parcela `a_partir_de` em diante. */
+export function cancelarParcelas(
+  compraId: number,
+  input: { a_partir_de: number; data: string }
+): Promise<{ modo: 'removidas' | 'estorno'; quantidade: number; estorno_id: number | null }> {
+  return api.post(`/compras/${compraId}/cancelar-parcelas`, input);
+}
+
+export function desfazerCancelamentoDeParcelas(compraId: number): Promise<void> {
+  return api.delete<void>(`/compras/${compraId}/cancelar-parcelas`);
+}
+
+/** "De qual compra?" para um estorno que ficou a identificar. */
+export function getComprasParaIdentificar(estornoId: number, busca = ''): Promise<CompraParaEstorno[]> {
+  const query = busca.trim() ? `?busca=${encodeURIComponent(busca.trim())}` : '';
+  return api.get<CompraParaEstorno[]>(`/compras/${estornoId}/compras-para-estorno${query}`);
+}
+
+export function identificarEstorno(estornoId: number, compraId: number): Promise<void> {
+  return api.post<void>(`/compras/${estornoId}/identificar-estorno`, { estorno_de: compraId });
+}
+
 export function getComprasCaixa(de: string, ate: string): Promise<ParcelaCaixa[]> {
   return api.get<ParcelaCaixa[]>(`/compras/caixa?de=${de}&ate=${ate}`);
 }

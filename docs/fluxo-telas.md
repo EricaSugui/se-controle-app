@@ -101,6 +101,13 @@ com Receitas e com "Despesas fixas".
   "estornada em parte") e não se altera enquanto houver estorno. O estorno
   não se edita: dele se abre a despesa original, ou se exclui. Ainda não
   vale para despesa em outra moeda.
+- **Estorno a identificar**: na revisão do extrato, "Já lancei a compra, mas
+  não sei qual é" pede só casa e categoria. No detalhe dele, "Dizer de qual
+  compra" liga depois.
+- **A loja parou de cobrar** (despesa parcelada): escolhe-se de qual parcela
+  em diante. As parcelas saem da despesa, com "Desfazer cancelamento"; se ela
+  já entrou num acerto, fica como está e nasce um estorno com um valor
+  negativo em cada uma dessas faturas.
 
 ### 3. Receitas
 Espelho de Despesas (simetria entre receitas e despesas).

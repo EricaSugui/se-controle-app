@@ -170,7 +170,7 @@ export function resumoCurtoDaDecisao(d: DecisaoMovimento): string {
   if (d.tipo === 'sem_lancamento') return ROTULO_MOTIVO[d.motivo];
   if (d.tipo === 'receita') return `Receita${d.registro.origem_nome ? ` · ${d.registro.origem_nome}` : ''}`;
   const parcela = d.parcela && d.registro.total_parcelas ? ` · parcela ${d.parcela}/${d.registro.total_parcelas}` : '';
-  const tipo = d.registro.estorno_de_id ? 'Estorno' : 'Despesa';
+  const tipo = d.registro.estorno_de_id || d.registro.estorno_a_identificar ? 'Estorno' : 'Despesa';
   return `${tipo}${d.registro.categoria_nome ? ` · ${d.registro.categoria_nome}` : ''}${parcela}`;
 }
 

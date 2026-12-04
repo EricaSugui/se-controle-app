@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
-import { deleteCompra, getCompra, getParcelasCompra, updateCompra } from '@/src/services/api/compras';
+import { useFocusEffect } from 'expo-router';
+import { getCompra, getParcelasCompra, updateCompra } from '@/src/services/api/compras';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getFormasPagamento } from '@/src/services/api/formasPagamento';
 import { getCartoesContas } from '@/src/services/api/cartoesContas';
@@ -12,11 +12,14 @@ import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
 import { ComprovantesDaDespesa } from '@/src/components/domain/ComprovantesDaDespesa';
 import { DedutivelDaDespesa } from '@/src/components/domain/DedutivelDaDespesa';
 import { EstornoDaDespesa } from '@/src/components/domain/EstornoDaDespesa';
+import { EstornoSalvo } from '@/src/components/domain/EstornoSalvo';
+import { ParcelasCanceladas } from '@/src/components/domain/ParcelasCanceladas';
+import { ehEstorno } from '@/src/utils/estorno';
 import type { MarcacaoAtual } from '@/src/components/domain/MarcacaoFiscal';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaAtual } from '@/src/utils/competencia';
-import { confirmar, notificar } from '@/src/utils/confirmar';
+import { notificar } from '@/src/utils/confirmar';
 import { moedaParaApi } from '@/src/utils/moeda';
 import { pagadoresParaApi, quemPagaDaCompra } from '@/src/utils/quemPaga';
 import { cores, raio } from '@/src/theme/tokens';
@@ -181,8 +184,11 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
   // com estorno ativo o backend não deixa alterar a despesa
   const temEstorno = (salva?.estornos?.length ?? 0) > 0;
 
+  const temCanceladas = (salva?.parcelas_canceladas ?? 0) > 0;
+
   const podeSalvar =
     !temEstorno &&
+    !temCanceladas &&
     (!usaRateio || pagadores !== undefined) &&
     values != null &&
     values.casaId != null &&
@@ -244,44 +250,12 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
     );
   }
 
-  // Um estorno não se edita: mostra o que é, leva à despesa original e exclui.
-  if (salva?.estorno_de_id) {
-    const originalId = salva.estorno_de_id;
+  // Um estorno não se edita: tem a própria tela.
+  if (salva && ehEstorno(salva)) {
     return (
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.secaoTitulo}>Estorno</Text>
-        <View style={styles.parcelaItem}>
-          <Text style={styles.parcelaTexto}>{salva.descricao || 'Estorno'}</Text>
-          <Text style={styles.parcelaTexto}>
-            {`${formatCurrency(Math.abs(Number(salva.valor_parcela)), moedaDaCasa)} voltou em ${formatDate(salva.data)}`}
-            {salva.cartao_conta_nome ? ` · ${salva.cartao_conta_nome}` : ''}
-          </Text>
-          {parcelas[0]?.fatura_mes_referencia && <Text style={styles.parcelaFatura}>Fatura {parcelas[0].fatura_mes_referencia}</Text>}
-          <Text style={styles.parcelaFatura}>Competência {salva.competencia}</Text>
-        </View>
-
-        <Pressable onPress={() => router.push({ pathname: '/(app)/despesas/[id]', params: { id: originalId } })}>
-          <Text style={styles.retryTexto}>Ver a despesa estornada</Text>
-        </Pressable>
-
+      <EstornoSalvo compra={salva} parcelas={parcelas} moeda={moedaDaCasa} onExcluido={onSalvo} onMudou={carregar}>
         {values.casaId != null && <ComprovantesDaDespesa compraId={id} casaId={values.casaId} />}
-
-        <Text style={styles.aviso}>Um estorno não se edita. Se algo está errado, exclua e registre de novo.</Text>
-        {salva.pode_editar && (
-          <Pressable
-            style={styles.botaoExcluir}
-            onPress={() =>
-              confirmar({ titulo: 'Excluir estorno', mensagem: 'Excluir este estorno?', textoConfirmar: 'Excluir' }, () => {
-                deleteCompra(id)
-                  .then(onSalvo)
-                  .catch((e: Error) => notificar('Erro', e.message));
-              })
-            }
-          >
-            <Text style={styles.botaoExcluirTexto}>Excluir estorno</Text>
-          </Pressable>
-        )}
-      </ScrollView>
+      </EstornoSalvo>
     );
   }
 
@@ -335,6 +309,8 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
           </>
         )}
 
+        {salva && <ParcelasCanceladas compra={salva} parcelas={parcelas} moeda={moedaDaCasa} onMudou={carregar} />}
+
         {salva && <EstornoDaDespesa compra={salva} moeda={moedaDaCasa} cartoes={cartoes} onMudou={carregar} />}
 
         {/* Comprovantes não dependem do formulário: anexar e ver valem na hora */}
@@ -346,7 +322,9 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
         <Text style={styles.aviso}>
           {temEstorno
             ? 'Há estorno registrado: para alterar esta despesa, exclua o estorno antes.'
-            : 'Ao salvar, todas as parcelas desta despesa são apagadas e recriadas.'}
+            : temCanceladas
+              ? 'Há parcelas canceladas: para alterar esta despesa, desfaça o cancelamento antes.'
+              : 'Ao salvar, todas as parcelas desta despesa são apagadas e recriadas.'}
         </Text>
 
         <Pressable
@@ -379,9 +357,6 @@ const styles = StyleSheet.create({
   botao:             { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center', marginTop: 4 },
   botaoDesabilitado: { opacity: 0.5 },
   botaoTexto:        { color: cores.textoInverso, fontWeight: '600', fontSize: 15 },
-
-  botaoExcluir:      { borderWidth: 1, borderColor: cores.negativo, borderRadius: raio.md, padding: 14, alignItems: 'center' },
-  botaoExcluirTexto: { color: cores.negativo, fontWeight: '600', fontSize: 15 },
 
   erro:              { color: cores.negativo, textAlign: 'center', padding: 16 },
   retry:             { padding: 10 },

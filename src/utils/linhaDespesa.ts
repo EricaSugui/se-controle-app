@@ -30,13 +30,17 @@ export type LinhaDespesa = {
   conversao: EstadoConversao | null;
   // estorno: a linha negativa tem a original; a original, o que já voltou (positivo)
   estornoDeId: number | null;
+  aIdentificar: boolean;
   estornado: number;
+  canceladas: number; // parcelas que a loja deixou de cobrar
   totalCompra: number; // valor da compra inteira, nos dois eixos
 };
 
-const estornoDe = (x: Pick<Compra, 'estorno_de_id' | 'estornado'>) => ({
+const estornoDe = (x: Pick<Compra, 'estorno_de_id' | 'estorno_a_identificar' | 'estornado' | 'parcelas_canceladas'>) => ({
   estornoDeId: x.estorno_de_id ?? null,
+  aIdentificar: x.estorno_a_identificar === true,
   estornado: Number(x.estornado ?? 0),
+  canceladas: Number(x.parcelas_canceladas ?? 0),
 });
 
 const moedaDe = (x: Pick<Compra, 'moeda_original' | 'valor_original' | 'conversao'>) => ({

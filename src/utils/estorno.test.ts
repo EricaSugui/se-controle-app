@@ -5,6 +5,8 @@ import {
   escolhasDoEstorno,
   marcaDeEstorno,
   motivosDaCompraParaEstorno,
+  opcoesDeCancelamento,
+  podeCancelarParcelas,
   podeRegistrarEstorno,
 } from './estorno';
 
@@ -57,5 +59,22 @@ describe('estorno', () => {
     expect(duas[0].rotulo).toBe('É este, registrado em 2026-09-10');
     // estornada por inteiro: só dá para ligar
     expect(escolhasDoEstorno({ id: 1, estornos_iguais: [igual], cabe_outro: false }, data).map((e) => e.decisao)).toEqual([{ compra_id: 9 }]);
+  });
+
+  it('marca o que ficou a identificar e as parcelas canceladas', () => {
+    expect(marcaDeEstorno({ estornoDeId: null, aIdentificar: true, estornado: 0, total: -40 })).toBe('estorno a identificar');
+    expect(marcaDeEstorno({ estornoDeId: null, estornado: 0, total: 50, canceladas: 2 })).toBe('2 parcelas canceladas');
+    expect(marcaDeEstorno({ estornoDeId: null, estornado: 10, total: 50, canceladas: 1 })).toBe('estornada em parte · 1 parcela cancelada');
+    expect(podeRegistrarEstorno({ ...compra, estorno_a_identificar: true })).toBe(false);
+  });
+
+  it('cancela parcelas só de despesa parcelada, e sugere a primeira que ainda vai ser cobrada', () => {
+    expect(podeCancelarParcelas(compra)).toBe(true);
+    expect(podeCancelarParcelas({ ...compra, total_parcelas: 1 })).toBe(false);
+    expect(podeCancelarParcelas({ ...compra, parcelas_canceladas: 2 })).toBe(false);
+    const parcelas = [1, 2, 3, 4].map((n) => ({ numero_parcela: n, data_caixa: `2026-${String(8 + n).padStart(2, '0')}-05` }));
+    expect(opcoesDeCancelamento(parcelas, '2026-10-20').map((o) => [o.numero, o.sugerida])).toEqual([[2, false], [3, true], [4, false]]);
+    // tudo já cobrado: sobra a última
+    expect(opcoesDeCancelamento(parcelas, '2027-05-01').filter((o) => o.sugerida)[0].numero).toBe(4);
   });
 });

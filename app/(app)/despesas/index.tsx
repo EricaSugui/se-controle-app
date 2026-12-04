@@ -309,7 +309,8 @@ export default function GastosScreen() {
 // valor negativo é dinheiro que voltou (estorno)
 const corDoValor = (valor: number) => (valor < 0 ? cores.positivo : cores.negativo);
 
-const marcaDaLinha = (l: LinhaDespesa) => marcaDeEstorno({ estornoDeId: l.estornoDeId, estornado: l.estornado, total: l.totalCompra });
+const marcaDaLinha = (l: LinhaDespesa) =>
+  marcaDeEstorno({ estornoDeId: l.estornoDeId, aIdentificar: l.aIdentificar, estornado: l.estornado, total: l.totalCompra, canceladas: l.canceladas });
 
 function BotaoNova() {
   const { hover, hoverProps } = useHover();

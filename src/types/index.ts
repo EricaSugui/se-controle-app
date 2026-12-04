@@ -267,7 +267,9 @@ export type ParcelaCaixa = {
   conversao?: EstadoConversao | null;
   // estorno: a linha negativa aponta a original; a original soma o que voltou (positivo)
   estorno_de_id?: number | null;
+  estorno_a_identificar?: boolean;
   estornado?: number;
+  parcelas_canceladas?: number;
 };
 
 /** Um estorno de uma despesa; `valor` é o que voltou (positivo). */
@@ -315,6 +317,10 @@ export type Compra = CompraInput & {
   estorno_de_id?: number | null;
   estornado?: number;
   estornos?: EstornoDaCompra[]; // só em GET /compras/:id
+  // o dinheiro voltou e ainda não se sabe de qual compra
+  estorno_a_identificar?: boolean;
+  parcelas_canceladas?: number; // a loja deixou de cobrar; saíram da despesa
+  em_acerto?: boolean; // só em GET /compras/:id
   created_at: string;
 };
 
@@ -730,7 +736,7 @@ export type DecisaoMovimento =
       compra_id: number;
       parcela?: number | null; // fatura: a parcela da compra que a linha representa
       decidido_em: string;
-      registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null; total_parcelas?: number | null; estorno_de_id?: number | null };
+      registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null; total_parcelas?: number | null; estorno_de_id?: number | null; estorno_a_identificar?: boolean };
     }
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
   | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string };
@@ -816,6 +822,7 @@ export type DecisaoMovimentoInput =
   | { compra_id: number; parcela?: number | null }
   | { receita_id: number }
   | { estorno_de: number }
+  | { estorno_a_identificar: { casa_id: number; categoria_id: number } }
   | { motivo: MotivoSemLancamento; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────

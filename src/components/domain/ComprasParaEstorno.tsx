@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { getComprasParaIdentificar } from '@/src/services/api/compras';
 import { getComprasParaEstorno } from '@/src/services/api/importacoesExtrato';
 import { escolhasDoEstorno, motivosDaCompraParaEstorno } from '@/src/utils/estorno';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
@@ -7,14 +8,17 @@ import { cores, raio } from '@/src/theme/tokens';
 import type { CompraParaEstorno, DecisaoMovimentoInput } from '@/src/types';
 
 type Props = {
-  movimentoId: number;
+  /** A linha do extrato em revisão, ou o estorno que ficou a identificar. */
+  de: { movimentoId: number } | { estornoId: number };
   /** O que concluir, ou null enquanto falta escolher. */
   onEscolher: (decisao: DecisaoMovimentoInput | null) => void;
 };
 
 // "De qual compra?": a entrada do extrato é o dinheiro de uma despesa
 // voltando. A lista vem do backend já na ordem das mais prováveis.
-export function ComprasParaEstorno({ movimentoId, onEscolher }: Props) {
+export function ComprasParaEstorno({ de, onEscolher }: Props) {
+  const movimentoId = 'movimentoId' in de ? de.movimentoId : null;
+  const estornoId = 'estornoId' in de ? de.estornoId : null;
   const [selecionadaId, setSelecionadaId] = useState<number | null>(null);
   const [chave, setChave] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
@@ -26,7 +30,7 @@ export function ComprasParaEstorno({ movimentoId, onEscolher }: Props) {
     // espera a pessoa parar de digitar
     const espera = setTimeout(
       () => {
-        getComprasParaEstorno(movimentoId, busca)
+        (movimentoId != null ? getComprasParaEstorno(movimentoId, busca) : getComprasParaIdentificar(estornoId!, busca))
           .then((l) => {
             if (!atual) return;
             setOpcoes(l);
@@ -40,7 +44,7 @@ export function ComprasParaEstorno({ movimentoId, onEscolher }: Props) {
       atual = false;
       clearTimeout(espera);
     };
-  }, [movimentoId, busca]);
+  }, [movimentoId, estornoId, busca]);
 
   function selecionar(o: CompraParaEstorno) {
     const escolhas = escolhasDoEstorno(o, formatDate);
@@ -68,7 +72,7 @@ export function ComprasParaEstorno({ movimentoId, onEscolher }: Props) {
       {opcoes?.length === 0 && (
         <Text style={styles.ajuda}>
           Nenhuma despesa comporta esse valor. Se a compra ainda não está no Tenência, lance a despesa primeiro e volte
-          a esta linha.
+          aqui.
         </Text>
       )}
       {opcoes?.map((o) => {
