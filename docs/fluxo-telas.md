@@ -247,6 +247,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
    criadas aparecem em Despesas, Receitas e no Dashboard como qualquer
    lançamento. Importar de novo o mesmo período não duplica; dá para parar e
    continuar depois. Numa entrada de dinheiro (ou crédito na fatura), "É
+   Tocar em "Revisar" numa sugestão nunca grava sozinho: abre o passo já
+   preenchido, e só "Concluir" (ou salvar o formulário) decide. "É
    estorno de uma compra" pergunta de qual, com as mais prováveis no alto; se
    a despesa já tem um estorno desse valor registrado à mão, pergunta se é
    aquele (só liga) ou outro (cria).

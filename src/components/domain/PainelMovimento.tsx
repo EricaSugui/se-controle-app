@@ -92,9 +92,20 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     }
   }
 
+  // A sugestão nunca grava sozinha: abre o passo correspondente já preenchido,
+  // para a pessoa conferir e concluir.
   function usarSugestao(s: SugestaoMovimento) {
-    if (s.decisao === 'sem_lancamento') return gravar({ motivo: s.motivo, nota: s.nota });
-    if (s.decisao === 'vinculo') return gravar(decisaoDoCandidato({ ...s, parcela: s.parcela ?? undefined }, m));
+    if (s.decisao === 'sem_lancamento') {
+      setMotivo(s.motivo);
+      setNota(s.nota ?? '');
+      setModo('sem_lancamento');
+      return;
+    }
+    if (s.decisao === 'vinculo') {
+      setChave(chaveDoCandidato(s));
+      setModo('vinculo');
+      return;
+    }
     setSugestaoUsada(s);
     setModo('criar');
   }
@@ -168,7 +179,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
             <View key={i} style={styles.sugestao}>
               <Text style={styles.sugestaoTexto}>{textoSugestao(s, nomes, !saida)}</Text>
               <Pressable style={styles.botaoPequeno} onPress={() => usarSugestao(s)} disabled={gravando}>
-                <Text style={styles.botaoPequenoTexto}>{s.decisao === 'compra' || s.decisao === 'receita' ? 'Revisar e salvar' : 'Usar'}</Text>
+                <Text style={styles.botaoPequenoTexto}>Revisar</Text>
               </Pressable>
             </View>
           ))}
