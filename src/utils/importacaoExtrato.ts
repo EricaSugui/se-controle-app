@@ -2,6 +2,9 @@
 // docs/planos/importacao-extrato-p4a.md, seções 5 e 8.
 
 import type {
+  CandidatoMovimento,
+  DecisaoMovimento,
+  DecisaoMovimentoInput,
   ImportacaoExtrato,
   MotivoSemLancamento,
   MovimentoRevisao,
@@ -147,6 +150,31 @@ export function decisaoDeCompra(compraId: number, m: Pick<MovimentoRevisao, 'par
 }
 
 /**
+ * Decisão de ligar a linha a um registro que já existe. Numa entrada, o
+ * candidato pode ser uma receita ou um estorno já registrado (que é uma
+ * despesa negativa): quem diz é o tipo do candidato, não o sinal da linha.
+ */
+export function decisaoDoCandidato(
+  c: Pick<CandidatoMovimento, 'tipo' | 'id' | 'parcela'>,
+  m: Pick<MovimentoRevisao, 'parcela_numero'>
+): DecisaoMovimentoInput {
+  return c.tipo === 'compra' ? decisaoDeCompra(c.id, m, c.parcela) : { receita_id: c.id };
+}
+
+/** "Despesa", "Receita" ou "Estorno": o que o candidato é, para o título dele. */
+export const rotuloDoCandidato = (c: Pick<CandidatoMovimento, 'tipo' | 'valor'>, saida: boolean) =>
+  c.tipo === 'receita' ? 'Receita' : saida ? 'Despesa' : 'Estorno';
+
+/** Texto curto de uma linha resolvida, na lista da revisão. */
+export function resumoCurtoDaDecisao(d: DecisaoMovimento): string {
+  if (d.tipo === 'sem_lancamento') return ROTULO_MOTIVO[d.motivo];
+  if (d.tipo === 'receita') return `Receita${d.registro.origem_nome ? ` · ${d.registro.origem_nome}` : ''}`;
+  const parcela = d.parcela && d.registro.total_parcelas ? ` · parcela ${d.parcela}/${d.registro.total_parcelas}` : '';
+  const tipo = d.registro.estorno_de_id || d.registro.estorno_a_identificar ? 'Estorno' : 'Despesa';
+  return `${tipo}${d.registro.categoria_nome ? ` · ${d.registro.categoria_nome}` : ''}${parcela}`;
+}
+
+/**
  * Sugestão que preenche o formulário quando a pessoa escolhe "Criar despesa"
  * (ou receita) direto, sem tocar na sugestão: a primeira do mesmo tipo (a
  * memória mais recente, ou juros e IOF em "Impostos e taxas").
@@ -176,7 +204,7 @@ type Nomes = {
 };
 
 /** Texto curto da sugestão, para a lista e o painel. */
-export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}): string {
+export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}, entrada = false): string {
   switch (s.decisao) {
     case 'sem_lancamento': {
       const motivo = ROTULO_MOTIVO[s.motivo];
@@ -184,7 +212,9 @@ export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}): string {
     }
     case 'vinculo':
       if (s.parcela) return `Parece a parcela ${s.parcela} de uma compra que você já lançou`;
-      return s.tipo === 'compra' ? 'Parece uma despesa que você já lançou' : 'Parece uma receita que você já lançou';
+      if (s.tipo === 'receita') return 'Parece uma receita que você já lançou';
+      // numa entrada de dinheiro, a "despesa" é um estorno já registrado
+      return entrada ? 'Parece um estorno que você já registrou' : 'Parece uma despesa que você já lançou';
     case 'compra': {
       const categoria = s.preenchimento.categoria_id ? nomes.categoria?.(s.preenchimento.categoria_id) : undefined;
       const casa = s.preenchimento.casa_id ? nomes.casa?.(s.preenchimento.casa_id) : undefined;

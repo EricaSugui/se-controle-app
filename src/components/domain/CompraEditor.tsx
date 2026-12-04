@@ -11,6 +11,10 @@ import { CompraForm, type CompraFormValues } from '@/src/components/domain/Compr
 import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
 import { ComprovantesDaDespesa } from '@/src/components/domain/ComprovantesDaDespesa';
 import { DedutivelDaDespesa } from '@/src/components/domain/DedutivelDaDespesa';
+import { EstornoDaDespesa } from '@/src/components/domain/EstornoDaDespesa';
+import { EstornoSalvo } from '@/src/components/domain/EstornoSalvo';
+import { ParcelasCanceladas } from '@/src/components/domain/ParcelasCanceladas';
+import { ehEstorno } from '@/src/utils/estorno';
 import type { MarcacaoAtual } from '@/src/components/domain/MarcacaoFiscal';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
@@ -38,6 +42,8 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
   const [values, setValues] = useState<CompraFormValues | null>(null);
   const moedaDaCasa = useMoedaDaCasa(values?.casaId);
   const [parcelas, setParcelas] = useState<Parcela[]>([]);
+  // como veio do servidor: é o que diz se há estorno (ou se esta é um)
+  const [salva, setSalva] = useState<Compra | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Vínculo com despesa fixa: o PUT remove o vínculo se os campos forem
   // omitidos, então precisam ser repassados no salvar. Começa com o vínculo
@@ -71,6 +77,7 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
     setError(null);
     Promise.all([getCompra(id), getParcelasCompra(id)])
       .then(([compra, parcelasResp]) => {
+        setSalva(compra);
         setValues({
           casaId: compra.casa_id,
           pessoaId: compra.pessoa_id,
@@ -174,7 +181,14 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
   const usaRateio = casaAtual?.usa_custeio !== false && casaAtual?.pessoal !== true;
   const pagadores = values == null ? undefined : pagadoresParaApi(values.quemPaga, membros.map((m) => m.pessoa_id));
 
+  // com estorno ativo o backend não deixa alterar a despesa
+  const temEstorno = (salva?.estornos?.length ?? 0) > 0;
+
+  const temCanceladas = (salva?.parcelas_canceladas ?? 0) > 0;
+
   const podeSalvar =
+    !temEstorno &&
+    !temCanceladas &&
     (!usaRateio || pagadores !== undefined) &&
     values != null &&
     values.casaId != null &&
@@ -236,6 +250,15 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
     );
   }
 
+  // Um estorno não se edita: tem a própria tela.
+  if (salva && ehEstorno(salva)) {
+    return (
+      <EstornoSalvo compra={salva} parcelas={parcelas} moeda={moedaDaCasa} onExcluido={onSalvo} onMudou={carregar}>
+        {values.casaId != null && <ComprovantesDaDespesa compraId={id} casaId={values.casaId} />}
+      </EstornoSalvo>
+    );
+  }
+
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -286,13 +309,23 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
           </>
         )}
 
+        {salva && <ParcelasCanceladas compra={salva} parcelas={parcelas} moeda={moedaDaCasa} onMudou={carregar} />}
+
+        {salva && <EstornoDaDespesa compra={salva} moeda={moedaDaCasa} cartoes={cartoes} onMudou={carregar} />}
+
         {/* Comprovantes não dependem do formulário: anexar e ver valem na hora */}
         {values.casaId != null && <ComprovantesDaDespesa compraId={id} casaId={values.casaId} />}
         {jornadaFiscalAtiva && values.casaId != null && (
           <DedutivelDaDespesa compraId={id} casaId={values.casaId} categoriaId={values.categoriaId} inicial={fiscal} membros={membros} />
         )}
 
-        <Text style={styles.aviso}>Ao salvar, todas as parcelas desta despesa são apagadas e recriadas.</Text>
+        <Text style={styles.aviso}>
+          {temEstorno
+            ? 'Há estorno registrado: para alterar esta despesa, exclua o estorno antes.'
+            : temCanceladas
+              ? 'Há parcelas canceladas: para alterar esta despesa, desfaça o cancelamento antes.'
+              : 'Ao salvar, todas as parcelas desta despesa são apagadas e recriadas.'}
+        </Text>
 
         <Pressable
           style={[styles.botao, !podeSalvar && styles.botaoDesabilitado]}

@@ -25,7 +25,8 @@ const COR_BARRA = '#1565c0';
 
 function valorCompacto(v: number, moeda: string): string {
   const abs = Math.abs(v);
-  const simbolo = simboloDaMoeda(moeda);
+  // total negativo: no mês, o que voltou (estornos) passou do que saiu
+  const simbolo = `${v < 0 ? '-' : ''}${simboloDaMoeda(moeda)}`;
   if (abs >= 1_000_000) return `${simbolo} ${(abs / 1_000_000).toFixed(1).replace('.', ',')} mi`;
   if (abs >= 1000) return `${simbolo} ${(abs / 1000).toFixed(1).replace('.', ',')} mil`;
   return `${simbolo} ${Math.round(abs)}`;
@@ -133,7 +134,7 @@ export function GastosMensalChart({ dados, mesSelecionado, onSelecionarMes, moed
             <SvgText
               key={`valor-${d.mes}`}
               x={PAD_ESQ + dados.indexOf(d) * passo + passo / 2}
-              y={Math.max(escalaY(d.total) - 5, 10)}
+              y={Math.max(escalaY(Math.max(d.total, 0)) - 5, 10)}
               fontSize={10}
               fill="#333"
               fontWeight="700"

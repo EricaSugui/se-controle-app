@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
+import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
+import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import {
@@ -12,6 +14,8 @@ import {
   preValoresReceita,
   ROTULO_MOTIVO,
   decisaoDeCompra,
+  decisaoDoCandidato,
+  rotuloDoCandidato,
   textoParcela,
   sugestaoParaFormulario,
   textoSugestao,
@@ -24,7 +28,10 @@ import type { DecisaoMovimentoInput, FormaPagamento, MotivoSemLancamento, Movime
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
 // só sugerem — a pessoa confirma.
 
-type Modo = 'escolher' | 'criar' | 'vinculo' | 'sem_lancamento';
+type Modo = 'escolher' | 'criar' | 'vinculo' | 'estorno' | 'sem_lancamento';
+
+// compra e receita têm numeração própria: o candidato se identifica pelos dois
+const chaveDoCandidato = (c: { tipo: string; id: number }) => `${c.tipo}-${c.id}`;
 
 export type NomesDoCatalogo = {
   categoria: (id: number) => string | undefined;
@@ -54,6 +61,8 @@ function resumoDecisao(m: MovimentoRevisao): string {
   if (!d) return '';
   if (d.tipo === 'compra') {
     const r = d.registro;
+    // a descrição do estorno já começa com "Estorno:"
+    if (r.estorno_de_id || r.estorno_a_identificar) return r.descricao || 'Estorno';
     const parcela = d.parcela && r.total_parcelas ? ` (parcela ${d.parcela} de ${r.total_parcelas})` : '';
     return `Despesa${r.categoria_nome ? ` em ${r.categoria_nome}` : ''}${r.descricao ? `: ${r.descricao}` : ''}${parcela}`;
   }
@@ -68,7 +77,10 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
-  const [candidatoId, setCandidatoId] = useState<number | null>(m.candidatos.length === 1 ? m.candidatos[0].id : null);
+  const [chave, setChave] = useState<string | null>(m.candidatos.length === 1 ? chaveDoCandidato(m.candidatos[0]) : null);
+  const candidato = m.candidatos.find((c) => chaveDoCandidato(c) === chave) ?? null;
+  const [estorno, setEstorno] = useState<DecisaoMovimentoInput | null>(null);
+  const [semCompra, setSemCompra] = useState(false); // "já lancei, mas não sei qual"
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
@@ -82,9 +94,20 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     }
   }
 
+  // A sugestão nunca grava sozinha: abre o passo correspondente já preenchido,
+  // para a pessoa conferir e concluir.
   function usarSugestao(s: SugestaoMovimento) {
-    if (s.decisao === 'sem_lancamento') return gravar({ motivo: s.motivo, nota: s.nota });
-    if (s.decisao === 'vinculo') return gravar(s.tipo === 'compra' ? decisaoDeCompra(s.id, m, s.parcela) : { receita_id: s.id });
+    if (s.decisao === 'sem_lancamento') {
+      setMotivo(s.motivo);
+      setNota(s.nota ?? '');
+      setModo('sem_lancamento');
+      return;
+    }
+    if (s.decisao === 'vinculo') {
+      setChave(chaveDoCandidato(s));
+      setModo('vinculo');
+      return;
+    }
     setSugestaoUsada(s);
     setModo('criar');
   }
@@ -115,7 +138,11 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
         <Pressable onPress={onDesfazer}>
           <Text style={styles.link}>Desfazer e revisar de novo</Text>
         </Pressable>
-        <Text style={styles.ajuda}>Desfazer não apaga a despesa ou receita criada.</Text>
+        <Text style={styles.ajuda}>
+          {m.decisao?.tipo === 'compra' && (m.decisao.registro.estorno_de_id || m.decisao.registro.estorno_a_identificar)
+            ? 'Desfazer não apaga o estorno; para apagar, exclua em Despesas.'
+            : 'Desfazer não apaga a despesa ou receita criada.'}
+        </Text>
       </ScrollView>
     );
   }
@@ -152,9 +179,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           <Text style={styles.sugestoesTitulo}>{m.sugestoes.length > 1 ? 'Sugestões (escolha uma)' : 'Sugestão'}</Text>
           {m.sugestoes.map((s, i) => (
             <View key={i} style={styles.sugestao}>
-              <Text style={styles.sugestaoTexto}>{textoSugestao(s, nomes)}</Text>
+              <Text style={styles.sugestaoTexto}>{textoSugestao(s, nomes, !saida)}</Text>
               <Pressable style={styles.botaoPequeno} onPress={() => usarSugestao(s)} disabled={gravando}>
-                <Text style={styles.botaoPequenoTexto}>{s.decisao === 'compra' || s.decisao === 'receita' ? 'Revisar e salvar' : 'Usar'}</Text>
+                <Text style={styles.botaoPequenoTexto}>Revisar</Text>
               </Pressable>
             </View>
           ))}
@@ -172,6 +199,12 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               </Text>
             </Pressable>
           )}
+          {!saida && (
+            <Pressable style={styles.opcao} onPress={() => setModo('estorno')}>
+              <Text style={styles.opcaoTitulo}>É estorno de uma compra</Text>
+              <Text style={styles.opcaoTexto}>O dinheiro de uma despesa voltou. O estorno fica ligado a ela.</Text>
+            </Pressable>
+          )}
           <Pressable style={styles.opcao} onPress={() => setModo('vinculo')}>
             <Text style={styles.opcaoTitulo}>Já lancei</Text>
             <Text style={styles.opcaoTexto}>
@@ -182,7 +215,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           </Pressable>
           <Pressable style={styles.opcao} onPress={() => setModo('sem_lancamento')}>
             <Text style={styles.opcaoTitulo}>{saida ? 'Não é gasto' : 'Não é receita'}</Text>
-            <Text style={styles.opcaoTexto}>Transferência, fatura, estorno...</Text>
+            <Text style={styles.opcaoTexto}>{saida ? 'Transferência, fatura, estorno...' : 'Transferência, fatura ou outro motivo.'}</Text>
           </Pressable>
         </View>
       )}
@@ -191,13 +224,14 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
         <View style={styles.bloco}>
           {m.candidatos.length === 0 ? (
             <Text style={styles.ajuda}>
-              Não encontramos {saida ? 'despesa' : 'receita'} com o mesmo valor até 3 dias dessa data. Se o valor lançado
+              Não encontramos {saida ? 'despesa' : 'receita ou estorno'} com o mesmo valor até 3 dias dessa data. Se o valor lançado
               foi outro, crie {saida ? 'a despesa' : 'a receita'} a partir daqui ou ajuste o lançamento antigo.
             </Text>
           ) : (
             m.candidatos.map((c) => (
-              <Pressable key={`${c.tipo}-${c.id}`} style={[styles.candidato, candidatoId === c.id && styles.candidatoAtivo]} onPress={() => setCandidatoId(c.id)}>
-                <Text style={styles.candidatoTitulo}>{c.descricao || c.categoria_nome || (c.tipo === 'compra' ? 'Despesa' : 'Receita')}</Text>
+              <Pressable key={chaveDoCandidato(c)} style={[styles.candidato, chave === chaveDoCandidato(c) && styles.candidatoAtivo]} onPress={() => setChave(chaveDoCandidato(c))}>
+                <Text style={styles.candidatoTitulo}>{c.descricao || c.categoria_nome || rotuloDoCandidato(c, saida)}</Text>
+                {!saida && c.tipo === 'compra' && <Text style={styles.detalhe}>Estorno já registrado</Text>}
                 {c.parcela && c.total_parcelas && (
                   <Text style={styles.detalhe}>Parcela {c.parcela} de {c.total_parcelas} da compra de {formatDate(c.data)}</Text>
                 )}
@@ -208,7 +242,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
                   </Text>
                 )}
                 <Text style={styles.detalhe}>
-                  {formatCurrency(c.valor)} · {formatDate(c.data)}
+                  {formatCurrency(Math.abs(c.valor))} · {formatDate(c.data)}
                   {c.dias_de_diferenca > 0 ? ` (${c.dias_de_diferenca} ${c.dias_de_diferenca === 1 ? 'dia' : 'dias'} de diferença)` : ''} · {c.casa_nome}
                   {c.categoria_nome ? ` · ${c.categoria_nome}` : ''}
                 </Text>
@@ -216,16 +250,51 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
             ))
           )}
           <Rodape
-            podeConcluir={candidatoId != null && !gravando}
+            podeConcluir={candidato != null && !gravando}
             gravando={gravando}
-            onConcluir={() =>
-              gravar(
-                saida
-                  ? decisaoDeCompra(candidatoId!, m, m.candidatos.find((c) => c.id === candidatoId)?.parcela)
-                  : { receita_id: candidatoId! }
-              )
-            }
+            onConcluir={() => gravar(decisaoDoCandidato(candidato!, m))}
             onVoltar={() => setModo('escolher')}
+            irParaProxima={irParaProxima}
+            onAlternarProxima={onAlternarProxima}
+          />
+        </View>
+      )}
+
+      {modo === 'estorno' && (
+        <View style={styles.bloco}>
+          {semCompra ? (
+            <EstornoAIdentificar onEscolher={setEstorno} />
+          ) : (
+            <ComprasParaEstorno de={{ movimentoId: m.id }} onEscolher={setEstorno} />
+          )}
+          <Pressable
+            onPress={() => {
+              setEstorno(null);
+              setSemCompra(!semCompra);
+            }}
+          >
+            <Text style={styles.link}>{semCompra ? 'Escolher a compra' : 'Já lancei a compra, mas não sei qual é'}</Text>
+          </Pressable>
+          {!semCompra && (
+            <Pressable
+              onPress={() => {
+                setEstorno(null);
+                setMotivo('estorno');
+                setModo('sem_lancamento');
+              }}
+            >
+              <Text style={styles.link}>A compra não está lançada: só marcar a linha</Text>
+            </Pressable>
+          )}
+          <Rodape
+            podeConcluir={estorno != null && !gravando}
+            gravando={gravando}
+            onConcluir={() => gravar(estorno!)}
+            onVoltar={() => {
+              setEstorno(null);
+              setSemCompra(false);
+              setModo('escolher');
+            }}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}
           />

@@ -14,6 +14,9 @@ import {
   lotesVisiveis,
   textoDoResultado,
   textoSugestao,
+  decisaoDoCandidato,
+  resumoCurtoDaDecisao,
+  rotuloDoCandidato,
   tituloDoMovimento,
 } from './importacaoExtrato';
 import type { MovimentoRevisao } from '../types';
@@ -291,5 +294,29 @@ describe('textoDoResultado', () => {
 
   it('nada novo e tudo resolvido', () => {
     expect(r(0, 41, 41).botao).toBe('Ver movimentos');
+  });
+});
+
+describe('estorno na revisão', () => {
+  const linha = { parcela_numero: null };
+
+  it('o candidato decide pelo tipo: numa entrada, estorno registrado vai como compra', () => {
+    expect(decisaoDoCandidato({ tipo: 'compra', id: 5 }, linha)).toEqual({ compra_id: 5 });
+    expect(decisaoDoCandidato({ tipo: 'receita', id: 5 }, linha)).toEqual({ receita_id: 5 });
+    expect(decisaoDoCandidato({ tipo: 'compra', id: 5, parcela: 2 }, linha)).toEqual({ compra_id: 5, parcela: 2 });
+  });
+
+  it('nomeia o que o candidato e a sugestão são', () => {
+    expect(rotuloDoCandidato({ tipo: 'compra', valor: -40 }, false)).toBe('Estorno');
+    expect(rotuloDoCandidato({ tipo: 'compra', valor: 40 }, true)).toBe('Despesa');
+    expect(rotuloDoCandidato({ tipo: 'receita', valor: 40 }, false)).toBe('Receita');
+    expect(textoSugestao({ origem: 'candidato', decisao: 'vinculo', tipo: 'compra', id: 1 }, {}, true)).toBe(
+      'Parece um estorno que você já registrou'
+    );
+  });
+
+  it('linha resolvida com estorno diz que é estorno', () => {
+    const registro = { descricao: 'Estorno: Loja', data: '2026-09-10', valor: -40, categoria_nome: 'Casa', estorno_de_id: 3 };
+    expect(resumoCurtoDaDecisao({ tipo: 'compra', compra_id: 9, decidido_em: '', registro })).toBe('Estorno · Casa');
   });
 });

@@ -23,8 +23,9 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  // P1: diz ao back que este app sabe mostrar valores em outra moeda; sem isto, as casas que não são em reais não vêm
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-App-Suporta': 'moeda-por-casa' };
+  // Diz ao back o que este app sabe tratar. Sem moeda-por-casa, as casas que não são em reais não vêm;
+  // sem estorno, estornos já registrados não vêm como candidatos de uma entrada do extrato
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-App-Suporta': 'moeda-por-casa, estorno' };
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
 
   const response = await fetch(`${BASE_URL}${path}`, {
