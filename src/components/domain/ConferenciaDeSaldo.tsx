@@ -65,13 +65,16 @@ export function ConferenciaDeSaldo({ conferencia: c, onMudou }: { conferencia: C
       ) : (
         <>
           <Linha rotulo="Tenência" valor={formatCurrency(c.saldo_tenencia ?? 0)} />
-          <Linha rotulo="Diferença" valor={confere(c) ? 'nenhuma: confere!' : comSinal(c.diferenca ?? 0)} forte />
+          <Linha rotulo="Diferença" valor={confere(c) ? `${formatCurrency(0)} · confere!` : comSinal(c.diferenca ?? 0)} forte />
 
           {avisosDaConferencia(c).map((a) => (
             <Text key={a} style={styles.aviso}>{a}</Text>
           ))}
 
           {!confere(c) && <Text style={styles.subtitulo}>De onde pode vir</Text>}
+          {confere(c) && grupos.length > 0 && (
+            <Text style={styles.aviso}>O saldo confere, mas estes itens se compensam. Vale olhar.</Text>
+          )}
           {grupos.map((g) => (
             <View key={g.chave} style={styles.grupo}>
               <Pressable style={styles.grupoCabecalho} onPress={() => setAberto(aberto === g.chave ? null : g.chave)}>
