@@ -223,6 +223,8 @@ export default function AcertoContasScreen() {
     );
   }
 
+  // os avisos de despesa cancelada vêm junto, mas não são dinheiro pago
+  const pagamentos = acerto.pagamentos.filter((pg) => pg.tipo !== 'estorno');
   const devedores = acerto.saldos.filter((s) => s.saldo < -ZERO);
   const credores = acerto.saldos.filter((s) => s.saldo > ZERO);
   const resumo =
@@ -335,10 +337,28 @@ export default function AcertoContasScreen() {
           }
         </Pressable>
 
-        {acerto.pagamentos.length > 0 && (
+        {(acerto.despesas_canceladas?.length ?? 0) > 0 && (
+          <>
+            <Text style={styles.secaoTitulo}>Despesas canceladas depois do acerto</Text>
+            <Text style={styles.hint}>
+              Já estavam num acerto confirmado e foram excluídas. Não são pagamentos: o saldo por pessoa já considera a exclusão.
+            </Text>
+            {acerto.despesas_canceladas!.map((d) => (
+              <View key={d.compra_id} style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.pagamentoTitulo}>{d.descricao}</Text>
+                  <Text style={styles.pagamentoValor}>{formatCurrency(d.valor, moedaDaCasa(casaId))}</Text>
+                </View>
+                <Text style={styles.detalhe}>{formatDate(d.data)}</Text>
+              </View>
+            ))}
+          </>
+        )}
+
+        {pagamentos.length > 0 && (
           <>
             <Text style={styles.secaoTitulo}>Pagamentos registrados</Text>
-            {acerto.pagamentos.map((pg) => (
+            {pagamentos.map((pg) => (
               <View key={pg.id} style={styles.card}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.pagamentoTitulo}>

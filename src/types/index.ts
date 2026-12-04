@@ -576,6 +576,7 @@ export type PagamentoAcerto = {
   data: string;
   observacao: string | null;
   lancado_por_id: number | null;
+  tipo?: 'pagamento' | 'estorno'; // estorno: aviso de despesa cancelada, não é dinheiro pago
 };
 
 export type TipoAvisoAcerto =
@@ -596,7 +597,15 @@ export type AcertoContas = {
   saldos: SaldoAcertoPessoa[];
   meses: AcertoMes[]; // mais recente primeiro
   pagamentos: PagamentoAcerto[];
+  despesas_canceladas?: DespesaCanceladaNoAcerto[]; // ausente em back antigo
   avisos: AvisoAcerto[];
+};
+
+export type DespesaCanceladaNoAcerto = {
+  compra_id: number;
+  descricao: string;
+  data: string;
+  valor: number;
 };
 
 export type AcertoRelatorioResumo = {

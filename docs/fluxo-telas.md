@@ -213,7 +213,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   lista, nova, detalhe (membros com e-mail e
   papéis), **combinado de custeio** (percentuais por mês) e **acerto de
   contas** (saldo corrente entre as pessoas, extrato mensal, registrar
-  pagamento/adiantamento), histórico de acertos confirmados e detalhe do
+  pagamento/adiantamento; despesas excluídas depois de um acerto aparecem à
+  parte, sem contar como pagamento), histórico de acertos confirmados e detalhe do
   relatório persistente. O usuário pode exportar o snapshot em PDF ou CSV.
   O combinado pode ser desativado para a casa quando não houver rateio entre
   pessoas; nesse caso cada gasto conta integralmente para quem pagou.
