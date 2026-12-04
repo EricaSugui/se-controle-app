@@ -28,7 +28,20 @@ export type LinhaDespesa = {
   moedaOriginal: string | null;
   valorOriginal: number | null;
   conversao: EstadoConversao | null;
+  // estorno: a linha negativa tem a original; a original, o que já voltou (positivo)
+  estornoDeId: number | null;
+  aIdentificar: boolean;
+  estornado: number;
+  canceladas: number; // parcelas que a loja deixou de cobrar
+  totalCompra: number; // valor da compra inteira, nos dois eixos
 };
+
+const estornoDe = (x: Pick<Compra, 'estorno_de_id' | 'estorno_a_identificar' | 'estornado' | 'parcelas_canceladas'>) => ({
+  estornoDeId: x.estorno_de_id ?? null,
+  aIdentificar: x.estorno_a_identificar === true,
+  estornado: Number(x.estornado ?? 0),
+  canceladas: Number(x.parcelas_canceladas ?? 0),
+});
 
 const moedaDe = (x: Pick<Compra, 'moeda_original' | 'valor_original' | 'conversao'>) => ({
   moedaOriginal: x.moeda_original ?? null,
@@ -56,6 +69,8 @@ export function deCompra(c: Compra): LinhaDespesa {
     pode_editar: c.pode_editar,
     casaId: c.casa_id ?? null,
     ...moedaDe(c),
+    ...estornoDe(c),
+    totalCompra: c.valor_parcela * c.total_parcelas,
   };
 }
 
@@ -79,6 +94,9 @@ export function deParcela(p: ParcelaCaixa): LinhaDespesa {
     pode_editar: p.pode_editar,
     casaId: p.casa_id ?? null,
     ...moedaDe(p),
+    ...estornoDe(p),
+    // as parcelas de uma compra têm o mesmo valor
+    totalCompra: Number(p.valor) * p.total_parcelas,
   };
 }
 

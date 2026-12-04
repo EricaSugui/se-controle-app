@@ -36,6 +36,13 @@ deixar claro qual é o próximo passo. O onboarding deve transformar esses
 estados em caminhos orientados, sem misturar dados entre casas nem criar
 dados fictícios sem consentimento.
 
+## Dica sob demanda
+
+Explicação de "quando usar isto" fica num ícone ⓘ que abre no toque e no
+clique (`src/components/ui/Dica.tsx`); no celular não há passar o mouse. Fica
+sempre à vista só a frase que evita o erro. `ContextualHelp` continua para o
+conceito que a pessoa precisa ler ao preencher.
+
 ## Percurso recomendado
 
 ### Usuário individual

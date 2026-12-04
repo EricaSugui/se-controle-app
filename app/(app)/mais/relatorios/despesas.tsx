@@ -233,7 +233,7 @@ export default function RelatorioGastosScreen() {
                           styles.catBarra,
                           {
                             backgroundColor: cat.cor ?? '#9E9E9E',
-                            width: `${maiorCategoria > 0 ? (cat.total / maiorCategoria) * 100 : 0}%`,
+                            width: `${maiorCategoria > 0 ? (Math.max(cat.total, 0) / maiorCategoria) * 100 : 0}%`,
                           },
                         ]}
                       />

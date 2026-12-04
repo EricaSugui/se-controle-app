@@ -12,7 +12,7 @@ import { nomeCasa } from '@/src/utils/casas';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
-import { dataReal, ehSaida, proximoPendente, ROTULO_MOTIVO, textoSugestao, tituloDoMovimento } from '@/src/utils/importacaoExtrato';
+import { dataReal, ehSaida, proximoPendente, resumoCurtoDaDecisao, textoSugestao, tituloDoMovimento } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
 import type { DecisaoMovimentoInput, FiltroRevisao, FormaPagamento, MovimentoRevisao, RevisaoImportacao } from '@/src/types';
 
@@ -25,17 +25,6 @@ const FILTROS: { valor: FiltroRevisao; rotulo: string }[] = [
   { valor: 'resolvidos', rotulo: 'Resolvidos' },
   { valor: 'todos', rotulo: 'Todos' },
 ];
-
-function resumoCurto(m: MovimentoRevisao): string {
-  const d = m.decisao;
-  if (!d) return '';
-  if (d.tipo === 'compra') {
-    const parcela = d.parcela && d.registro.total_parcelas ? ` · parcela ${d.parcela}/${d.registro.total_parcelas}` : '';
-    return `Despesa${d.registro.categoria_nome ? ` · ${d.registro.categoria_nome}` : ''}${parcela}`;
-  }
-  if (d.tipo === 'receita') return `Receita${d.registro.origem_nome ? ` · ${d.registro.origem_nome}` : ''}`;
-  return ROTULO_MOTIVO[d.motivo];
-}
 
 export default function RevisaoImportacaoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -241,10 +230,10 @@ export default function RevisaoImportacaoScreen() {
             </Text>
             {m.status === 'pendente' && m.sugestoes[0] && (
               <Text style={styles.linhaSugestao} numberOfLines={1}>
-                Sugestão: {textoSugestao(m.sugestoes[0], nomes)}
+                Sugestão: {textoSugestao(m.sugestoes[0], nomes, !ehSaida(m))}
               </Text>
             )}
-            {m.status === 'resolvido' && <Text style={styles.linhaResolvida} numberOfLines={1}>✓ {resumoCurto(m)}</Text>}
+            {m.status === 'resolvido' && <Text style={styles.linhaResolvida} numberOfLines={1}>✓ {m.decisao && resumoCurtoDaDecisao(m.decisao)}</Text>}
           </View>
           <Text style={[styles.linhaValor, ehSaida(m) ? styles.saida : styles.entrada]}>{formatCurrency(m.valor)}</Text>
         </Pressable>

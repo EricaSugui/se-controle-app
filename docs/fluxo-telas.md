@@ -95,6 +95,20 @@ com Receitas e com "Despesas fixas".
 - **Detalhe/edição** de uma compra, com rateio por pagadores quando a
   compra é exceção ao combinado. Em casas sem combinado, o bloco "Acerto
   de contas" não aparece.
+- **Estorno**: no detalhe da despesa, "Registrar estorno" (quanto voltou,
+  quando e onde), total ou parcial. Nasce uma linha negativa, em verde, no
+  mês em que o dinheiro voltou; a original ganha a marca "estornada" (ou
+  "estornada em parte") e não se altera enquanto houver estorno. O estorno
+  não se edita: dele se abre a despesa original, ou se exclui. Ainda não
+  vale para despesa em outra moeda.
+- **Estorno a identificar**: na revisão do extrato, "Já lancei a compra, mas
+  não sei qual é" pede só casa e categoria. No detalhe dele, "Dizer de qual
+  compra" liga depois.
+- **A loja parou de cobrar** (despesa parcelada): para parcelas que não vão
+  aparecer na fatura (a dica ⓘ explica quando é estorno). Escolhe-se de qual
+  parcela em diante. As parcelas saem da despesa, com "Desfazer cancelamento"; se ela
+  já entrou num acerto, fica como está e nasce um estorno com um valor
+  negativo em cada uma dessas faturas.
 
 ### 3. Receitas
 Espelho de Despesas (simetria entre receitas e despesas).
@@ -240,7 +254,12 @@ sem meio padrão etc.) — guiam, não bloqueiam.
    memória do que foi decidido antes aceleram) → as despesas e receitas
    criadas aparecem em Despesas, Receitas e no Dashboard como qualquer
    lançamento. Importar de novo o mesmo período não duplica; dá para parar e
-   continuar depois.
+   continuar depois. Numa entrada de dinheiro (ou crédito na fatura), "É
+   Tocar em "Revisar" numa sugestão nunca grava sozinho: abre o passo já
+   preenchido, e só "Concluir" (ou salvar o formulário) decide. "É
+   estorno de uma compra" pergunta de qual, com as mais prováveis no alto; se
+   a despesa já tem um estorno desse valor registrado à mão, pergunta se é
+   aquele (só liga) ou outro (cria).
 
 ## O que a tela NÃO faz (por design)
 
