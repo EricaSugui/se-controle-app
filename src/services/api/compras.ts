@@ -1,6 +1,14 @@
 import { api } from './client';
 import type { Compra, CompraInput, Parcela, ParcelaCaixa } from '../../types';
 
+/** Registra o que voltou de uma despesa (valor positivo); nasce uma despesa negativa ligada a ela. */
+export function registrarEstorno(
+  compraId: number,
+  input: { valor: number; data: string; cartao_conta_id?: number | null }
+): Promise<Compra> {
+  return api.post<Compra>(`/compras/${compraId}/estornos`, input);
+}
+
 // Visão de caixa: parcelas que saem do caixa entre `de` e `ate` (AAAA-MM-DD).
 export function getComprasCaixa(de: string, ate: string): Promise<ParcelaCaixa[]> {
   return api.get<ParcelaCaixa[]>(`/compras/caixa?de=${de}&ate=${ate}`);

@@ -265,6 +265,34 @@ export type ParcelaCaixa = {
   moeda_original?: MoedaEstrangeira | null;
   valor_original?: number | null;
   conversao?: EstadoConversao | null;
+  // estorno: a linha negativa aponta a original; a original soma o que voltou (positivo)
+  estorno_de_id?: number | null;
+  estornado?: number;
+};
+
+/** Um estorno de uma despesa; `valor` é o que voltou (positivo). */
+export type EstornoDaCompra = {
+  id: number;
+  data: string;
+  competencia: string;
+  cartao_conta_id: number | null;
+  cartao_conta_nome: string | null;
+  valor: number;
+};
+
+/** "De qual compra?": despesa que comporta o valor que voltou numa linha do extrato. */
+export type CompraParaEstorno = {
+  id: number;
+  data: string;
+  descricao: string | null;
+  casa_nome: string;
+  categoria_nome: string | null;
+  total_parcelas: number;
+  valor: number;
+  estornado: number;
+  mesmo_valor: boolean;
+  mesmo_meio: boolean;
+  nome_parecido: boolean;
 };
 
 export type Compra = CompraInput & {
@@ -279,6 +307,10 @@ export type Compra = CompraInput & {
   natureza_fiscal_id?: number | null;
   beneficiario_id?: number | null;
   parcelas?: Parcela[]; // presente apenas nas respostas de POST/PUT
+  // estorno: preenchido na despesa negativa; `estornado` é o que já voltou da original
+  estorno_de_id?: number | null;
+  estornado?: number;
+  estornos?: EstornoDaCompra[]; // só em GET /compras/:id
   created_at: string;
 };
 
@@ -694,7 +726,7 @@ export type DecisaoMovimento =
       compra_id: number;
       parcela?: number | null; // fatura: a parcela da compra que a linha representa
       decidido_em: string;
-      registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null; total_parcelas?: number | null };
+      registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null; total_parcelas?: number | null; estorno_de_id?: number | null };
     }
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
   | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string };
@@ -779,6 +811,7 @@ export type RevisaoImportacao = {
 export type DecisaoMovimentoInput =
   | { compra_id: number; parcela?: number | null }
   | { receita_id: number }
+  | { estorno_de: number }
   | { motivo: MotivoSemLancamento; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────

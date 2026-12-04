@@ -1,5 +1,6 @@
 import { api } from './client';
 import type {
+  CompraParaEstorno,
   DecisaoMovimentoInput,
   FiltroRevisao,
   ImportacaoExtratoListada,
@@ -30,6 +31,11 @@ export function getRevisaoImportacao(id: number, filtro: FiltroRevisao = 'todos'
 
 export function decidirMovimento(id: number, decisao: DecisaoMovimentoInput): Promise<{ id: number; avisos: string[] }> {
   return api.put<{ id: number; avisos: string[] }>(`/movimentos-bancarios/${id}/decisao`, decisao);
+}
+
+export function getComprasParaEstorno(movimentoId: number, busca = ''): Promise<CompraParaEstorno[]> {
+  const query = busca.trim() ? `?busca=${encodeURIComponent(busca.trim())}` : '';
+  return api.get<CompraParaEstorno[]>(`/movimentos-bancarios/${movimentoId}/compras-para-estorno${query}`);
 }
 
 export function desfazerDecisaoMovimento(id: number): Promise<void> {

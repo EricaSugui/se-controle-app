@@ -10,6 +10,7 @@ import { deleteCompra, getCompras, getComprasCaixa } from '@/src/services/api/co
 import { SeletorEixo, type Eixo } from '@/src/components/ui/SeletorEixo';
 import { deCompra, deParcela, rotuloMoeda, rotuloParcelas, type LinhaDespesa } from '@/src/utils/linhaDespesa';
 import { textoValorDuplo } from '@/src/utils/moeda';
+import { marcaDeEstorno } from '@/src/utils/estorno';
 import { cores, raio } from '@/src/theme/tokens';
 import { competenciaAtual, intervaloDaCompetencia } from '@/src/utils/competencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
@@ -196,9 +197,9 @@ export default function GastosScreen() {
               <LinhaLancamento
                 moeda={moedaEmFoco}
                 titulo={item.descricao || item.categoria_nome || 'Sem descrição'}
-                subtitulo={[item.categoria_nome, item.pessoa_nome, rotuloMoeda(item)].filter(Boolean).join(' · ')}
+                subtitulo={[marcaDaLinha(item), item.categoria_nome, item.pessoa_nome, rotuloMoeda(item)].filter(Boolean).join(' · ')}
                 valor={item.valor}
-                cor={cores.negativo}
+                cor={corDoValor(item.valor)}
                 recorrente={item.despesa_fixa_id != null}
                 complemento={rotuloParcelas(item)}
                 onPress={() => setDetalhe(item)}
@@ -268,7 +269,7 @@ export default function GastosScreen() {
           visivel
           titulo={detalhe.descricao || detalhe.categoria_nome || 'Despesa'}
           valor={detalhe.valor}
-          cor={cores.negativo}
+          cor={corDoValor(detalhe.valor)}
           marca={detalhe.despesa_fixa_id != null ? (
             <MarcaRecorrencia tipo="despesa" referencia={detalhe.competencia_referencia} competencia={detalhe.competencia} />
           ) : undefined}
@@ -293,6 +294,7 @@ export default function GastosScreen() {
                 }]
               : []),
             { rotulo: 'Competência', valor: detalhe.competencia },
+            ...(detalhe.estornado > 0 ? [{ rotulo: 'Já voltou', valor: formatCurrency(detalhe.estornado, moedaEmFoco) }] : []),
           ]}
           podeEditar={detalhe.pode_editar}
           onEditar={() => { const item = detalhe; setDetalhe(null); editar(item); }}
@@ -303,6 +305,11 @@ export default function GastosScreen() {
     </View>
   );
 }
+
+// valor negativo é dinheiro que voltou (estorno)
+const corDoValor = (valor: number) => (valor < 0 ? cores.positivo : cores.negativo);
+
+const marcaDaLinha = (l: LinhaDespesa) => marcaDeEstorno({ estornoDeId: l.estornoDeId, estornado: l.estornado, total: l.totalCompra });
 
 function BotaoNova() {
   const { hover, hoverProps } = useHover();
@@ -472,7 +479,7 @@ function LinhaTabela({
       </Text>
 
       <View style={COL.valor}>
-        <Text style={styles.tdValor}>{formatCurrency(item.valor, moeda)}</Text>
+        <Text style={[styles.tdValor, { color: corDoValor(item.valor) }]}>{formatCurrency(item.valor, moeda)}</Text>
         {item.totalParcelas > 1 && (
           <Text style={styles.tdParcelas}>
             {item.numeroParcela != null
@@ -481,6 +488,7 @@ function LinhaTabela({
           </Text>
         )}
         {rotuloMoeda(item) && <Text style={styles.tdParcelas}>{rotuloMoeda(item)}</Text>}
+        {marcaDaLinha(item) && <Text style={styles.tdParcelas}>{marcaDaLinha(item)}</Text>}
       </View>
 
       <View style={[COL.acoes, styles.acoes]}>
