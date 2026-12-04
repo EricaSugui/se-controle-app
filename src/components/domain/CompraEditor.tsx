@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { getCompra, getParcelasCompra, updateCompra } from '@/src/services/api/compras';
+import { deleteCompra, getCompra, getParcelasCompra, updateCompra } from '@/src/services/api/compras';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getFormasPagamento } from '@/src/services/api/formasPagamento';
 import { getCartoesContas } from '@/src/services/api/cartoesContas';
@@ -19,7 +19,7 @@ import type { MarcacaoAtual } from '@/src/components/domain/MarcacaoFiscal';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaAtual } from '@/src/utils/competencia';
-import { notificar } from '@/src/utils/confirmar';
+import { confirmar, notificar } from '@/src/utils/confirmar';
 import { moedaParaApi } from '@/src/utils/moeda';
 import { pagadoresParaApi, quemPagaDaCompra } from '@/src/utils/quemPaga';
 import { cores, raio } from '@/src/theme/tokens';
@@ -29,7 +29,7 @@ import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 
 type Props = {
   id: number;
-  /** Chamado depois de salvar. Quem usa decide: voltar ou fechar o painel. */
+  /** Chamado depois de salvar ou excluir. Quem usa decide: voltar ou fechar o painel. */
   onSalvo: () => void;
   /** A compra carregada — a tela cheia usa para escrever o título do header. */
   onCarregado?: (compra: Compra) => void;
@@ -231,6 +231,18 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
     }
   }
 
+  function confirmarExcluir() {
+    const descricao = salva?.descricao ? ` (${salva.descricao})` : '';
+    confirmar(
+      { titulo: 'Excluir despesa', mensagem: `Deseja excluir esta despesa${descricao}? Todas as parcelas serão removidas.`, textoConfirmar: 'Excluir' },
+      () => {
+        deleteCompra(id)
+          .then(onSalvo)
+          .catch((e: Error) => notificar('Erro', e.message));
+      }
+    );
+  }
+
   if (error) {
     return (
       <View style={styles.center}>
@@ -337,6 +349,12 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
             : <Text style={styles.botaoTexto}>Salvar</Text>
           }
         </Pressable>
+
+        {salva?.pode_editar && !temEstorno && (
+          <Pressable style={styles.excluir} onPress={confirmarExcluir} disabled={salvando} accessibilityRole="button">
+            <Text style={styles.excluirTexto}>Excluir despesa</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -356,6 +374,8 @@ const styles = StyleSheet.create({
 
   botao:             { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center', marginTop: 4 },
   botaoDesabilitado: { opacity: 0.5 },
+  excluir:           { padding: 12, alignItems: 'center' },
+  excluirTexto:      { color: cores.negativo, fontSize: 15 },
   botaoTexto:        { color: cores.textoInverso, fontWeight: '600', fontSize: 15 },
 
   erro:              { color: cores.negativo, textAlign: 'center', padding: 16 },

@@ -78,7 +78,8 @@ com Receitas e com "Despesas fixas".
   dia; "Hoje"/"Ontem" só no mês atual), linha compacta com ›, e o toque abre
   a janela de detalhes com Editar e Excluir. Desktop: tabela ordenável e
   edição em painel lateral. Lançamentos vinculados a conta recorrente
-  levam o ↻.
+  levam o ↻. A tela de edição também tem **Excluir despesa** (com
+  confirmação), para quem chegou a ela por outro caminho.
 - **Nova despesa** (formulário único, `NovaDespesa`): no topo, a pergunta
   opcional "É pagamento de uma conta recorrente?". Ligada, funciona como um
   campo de seleção: a lista (mês de referência com ‹ ›, busca, situação de
