@@ -14,7 +14,7 @@
 # combinações ambiente × grupo abaixo são aceitas — um APK de TCC nunca vai
 # para os testadores VIP, nem um de PROD para o grupo do TCC.
 
-set -e
+set -eo pipefail
 
 AMBIENTE="${1:?Informe o ambiente: prod, tcc ou dev}"
 GROUP="${2:?Informe o grupo de destino (prod: vip|open; tcc: tcc; dev: dev)}"
@@ -80,13 +80,18 @@ echo "Distribuindo ${NOTES}"
 echo "App: ${PACKAGE}"
 echo "Confira se o APK foi gerado depois do último version:bump."
 
+SAIDA=$(mktemp)
+trap 'rm -f "$SAIDA"' EXIT
+
 npx firebase appdistribution:distribute "$APK_PATH" \
   --app "$FIREBASE_APP_ID" \
   --groups "$GROUP_ALIAS" \
-  --release-notes "$NOTES"
+  --release-notes "$NOTES" | tee "$SAIDA"
 
 if [ "$AMBIENTE" != "tcc" ]; then
+  # link "Share this release" impresso pela CLI: abre a release para quem é testador.
+  LINK=$(grep -oE 'https://appdistribution\.firebase\.google\.com/testerapps/[A-Za-z0-9:/_-]+' "$SAIDA" | head -n 1 || true)
   echo
   echo "Para o app avisar da versão nova, publique no Remote Config (condição do app $PACKAGE):"
-  echo "  android_versao_publicada = {\"versao\":\"${VERSION_NAME}\",\"versao_codigo\":${VERSION_CODE},\"url\":\"ENDERECO_HTTPS_DE_DOWNLOAD\"}"
+  echo "  android_versao_publicada = {\"versao\":\"${VERSION_NAME}\",\"versao_codigo\":${VERSION_CODE},\"url\":\"${LINK:-ENDERECO_HTTPS_DE_DOWNLOAD}\"}"
 fi
