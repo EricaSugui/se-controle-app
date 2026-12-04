@@ -49,3 +49,6 @@ yarn-error.*
 /android/local.properties
 /modules/*/android/build/
 .vercel
+
+# Logs de aparelho: ficam só na máquina
+crash*.txt
