@@ -78,7 +78,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
   const [chave, setChave] = useState<string | null>(m.candidatos.length === 1 ? chaveDoCandidato(m.candidatos[0]) : null);
   const candidato = m.candidatos.find((c) => chaveDoCandidato(c) === chave) ?? null;
-  const [compraEstornadaId, setCompraEstornadaId] = useState<number | null>(null);
+  const [estorno, setEstorno] = useState<DecisaoMovimentoInput | null>(null);
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
@@ -249,12 +249,15 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
 
       {modo === 'estorno' && (
         <View style={styles.bloco}>
-          <ComprasParaEstorno movimentoId={m.id} selecionadaId={compraEstornadaId} onSelecionar={setCompraEstornadaId} />
+          <ComprasParaEstorno movimentoId={m.id} onEscolher={setEstorno} />
           <Rodape
-            podeConcluir={compraEstornadaId != null && !gravando}
+            podeConcluir={estorno != null && !gravando}
             gravando={gravando}
-            onConcluir={() => gravar({ estorno_de: compraEstornadaId! })}
-            onVoltar={() => setModo('escolher')}
+            onConcluir={() => gravar(estorno!)}
+            onVoltar={() => {
+              setEstorno(null);
+              setModo('escolher');
+            }}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}
           />

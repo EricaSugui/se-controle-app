@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   disponivelParaEstorno,
   erroNoValorDoEstorno,
+  escolhasDoEstorno,
   marcaDeEstorno,
   motivosDaCompraParaEstorno,
   podeRegistrarEstorno,
@@ -45,5 +46,16 @@ describe('estorno', () => {
     expect(erroNoValorDoEstorno(0, 10, f)).toBe('Informe quanto voltou.');
     expect(erroNoValorDoEstorno(10.01, 10, f)).toBe('O estorno não pode passar de 10.00.');
     expect(erroNoValorDoEstorno(10, 10, f)).toBeNull();
+  });
+
+  it('pergunta se é o estorno já registrado antes de criar outro', () => {
+    const data = (d: string) => d;
+    expect(escolhasDoEstorno({ id: 1, estornos_iguais: [], cabe_outro: true }, data).map((e) => e.decisao)).toEqual([{ estorno_de: 1 }]);
+    const igual = { id: 9, data: '2026-09-10', cartao_conta_nome: 'BTG' };
+    const duas = escolhasDoEstorno({ id: 1, estornos_iguais: [igual], cabe_outro: true }, data);
+    expect(duas.map((e) => e.decisao)).toEqual([{ compra_id: 9 }, { estorno_de: 1 }]);
+    expect(duas[0].rotulo).toBe('É este, registrado em 2026-09-10');
+    // estornada por inteiro: só dá para ligar
+    expect(escolhasDoEstorno({ id: 1, estornos_iguais: [igual], cabe_outro: false }, data).map((e) => e.decisao)).toEqual([{ compra_id: 9 }]);
   });
 });

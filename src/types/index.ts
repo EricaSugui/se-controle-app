@@ -293,6 +293,10 @@ export type CompraParaEstorno = {
   mesmo_valor: boolean;
   mesmo_meio: boolean;
   nome_parecido: boolean;
+  /** Estornos desta despesa com o valor da linha e ainda sem linha do banco. */
+  estornos_iguais: { id: number; data: string; cartao_conta_nome: string | null }[];
+  /** false = não comporta outro estorno desse valor; só dá para ligar a um dos iguais. */
+  cabe_outro: boolean;
 };
 
 export type Compra = CompraInput & {

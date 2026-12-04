@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { getComprasParaEstorno } from '@/src/services/api/importacoesExtrato';
-import { motivosDaCompraParaEstorno } from '@/src/utils/estorno';
+import { escolhasDoEstorno, motivosDaCompraParaEstorno } from '@/src/utils/estorno';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { cores, raio } from '@/src/theme/tokens';
-import type { CompraParaEstorno } from '@/src/types';
+import type { CompraParaEstorno, DecisaoMovimentoInput } from '@/src/types';
 
 type Props = {
   movimentoId: number;
-  selecionadaId: number | null;
-  onSelecionar: (compraId: number | null) => void;
+  /** O que concluir, ou null enquanto falta escolher. */
+  onEscolher: (decisao: DecisaoMovimentoInput | null) => void;
 };
 
 // "De qual compra?": a entrada do extrato é o dinheiro de uma despesa
 // voltando. A lista vem do backend já na ordem das mais prováveis.
-export function ComprasParaEstorno({ movimentoId, selecionadaId, onSelecionar }: Props) {
+export function ComprasParaEstorno({ movimentoId, onEscolher }: Props) {
+  const [selecionadaId, setSelecionadaId] = useState<number | null>(null);
+  const [chave, setChave] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
   const [opcoes, setOpcoes] = useState<CompraParaEstorno[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -40,6 +42,14 @@ export function ComprasParaEstorno({ movimentoId, selecionadaId, onSelecionar }:
     };
   }, [movimentoId, busca]);
 
+  function selecionar(o: CompraParaEstorno) {
+    const escolhas = escolhasDoEstorno(o, formatDate);
+    setSelecionadaId(o.id);
+    setChave(null);
+    // sem estorno igual esperando, escolher a despesa já basta
+    onEscolher(escolhas.length === 1 && escolhas[0].chave === 'novo' ? escolhas[0].decisao : null);
+  }
+
   return (
     <View style={styles.bloco}>
       <Text style={styles.pergunta}>De qual compra?</Text>
@@ -48,7 +58,8 @@ export function ComprasParaEstorno({ movimentoId, selecionadaId, onSelecionar }:
         value={busca}
         onChangeText={(t) => {
           setBusca(t);
-          onSelecionar(null);
+          setSelecionadaId(null);
+          onEscolher(null);
         }}
         placeholder="Buscar pela descrição"
       />
@@ -62,17 +73,35 @@ export function ComprasParaEstorno({ movimentoId, selecionadaId, onSelecionar }:
       )}
       {opcoes?.map((o) => {
         const motivos = motivosDaCompraParaEstorno(o);
+        const selecionada = selecionadaId === o.id;
+        const escolhas = selecionada && o.estornos_iguais?.length ? escolhasDoEstorno(o, formatDate) : [];
         return (
-          <Pressable key={o.id} style={[styles.opcao, selecionadaId === o.id && styles.opcaoAtiva]} onPress={() => onSelecionar(o.id)}>
-            <Text style={styles.titulo}>{o.descricao || o.categoria_nome || 'Despesa'}</Text>
-            <Text style={styles.detalhe}>
-              {formatCurrency(o.valor)}
-              {o.total_parcelas > 1 ? ` em ${o.total_parcelas}x` : ''} · {formatDate(o.data)} · {o.casa_nome}
-              {o.categoria_nome ? ` · ${o.categoria_nome}` : ''}
-            </Text>
-            {o.estornado > 0 && <Text style={styles.detalhe}>Já voltaram {formatCurrency(o.estornado)}</Text>}
-            {motivos && <Text style={styles.motivos}>{motivos}</Text>}
-          </Pressable>
+          <View key={o.id} style={styles.bloco}>
+            <Pressable style={[styles.opcao, selecionada && styles.opcaoAtiva]} onPress={() => selecionar(o)}>
+              <Text style={styles.titulo}>{o.descricao || o.categoria_nome || 'Despesa'}</Text>
+              <Text style={styles.detalhe}>
+                {formatCurrency(o.valor)}
+                {o.total_parcelas > 1 ? ` em ${o.total_parcelas}x` : ''} · {formatDate(o.data)} · {o.casa_nome}
+                {o.categoria_nome ? ` · ${o.categoria_nome}` : ''}
+              </Text>
+              {o.estornado > 0 && <Text style={styles.detalhe}>Já voltaram {formatCurrency(o.estornado)}</Text>}
+              {o.estornos_iguais?.length > 0 && <Text style={styles.motivos}>Já tem um estorno deste valor registrado</Text>}
+              {motivos && <Text style={styles.motivos}>{motivos}</Text>}
+            </Pressable>
+            {escolhas.map((e) => (
+              <Pressable
+                key={e.chave}
+                style={[styles.opcao, styles.escolha, chave === e.chave && styles.opcaoAtiva]}
+                onPress={() => {
+                  setChave(e.chave);
+                  onEscolher(e.decisao);
+                }}
+              >
+                <Text style={styles.titulo}>{e.rotulo}</Text>
+                <Text style={styles.detalhe}>{e.detalhe}</Text>
+              </Pressable>
+            ))}
+          </View>
         );
       })}
     </View>
@@ -85,6 +114,7 @@ const styles = StyleSheet.create({
   input:      { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12, fontSize: 15 },
   opcao:      { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12 },
   opcaoAtiva: { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  escolha:    { marginLeft: 16 },
   titulo:     { fontSize: 14, fontWeight: '500' },
   detalhe:    { fontSize: 13, color: cores.textoMedio },
   motivos:    { fontSize: 12, color: cores.primaria, marginTop: 2 },

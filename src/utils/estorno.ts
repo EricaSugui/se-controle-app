@@ -3,7 +3,7 @@
 // negativa ligada à original (estorno_de_id); o valor estornado que a API
 // devolve é sempre positivo.
 
-import type { Compra, CompraParaEstorno } from '../types';
+import type { Compra, CompraParaEstorno, DecisaoMovimentoInput } from '../types';
 
 const centavos = (v: unknown) => Math.round(Number(v ?? 0) * 100);
 
@@ -35,6 +35,28 @@ export function motivosDaCompraParaEstorno(o: Pick<CompraParaEstorno, 'nome_pare
   if (motivos.length === 0) return null;
   const texto = motivos.join(', ');
   return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+export type EscolhaDeEstorno = { chave: string; rotulo: string; detalhe: string; decisao: DecisaoMovimentoInput };
+
+/**
+ * O que concluir quando a despesa escolhida é esta. Se ela já tem um estorno do
+ * mesmo valor sem linha do banco, a pessoa precisa dizer se é aquele (liga) ou
+ * outro (cria); sem isso, o mesmo dinheiro seria lançado duas vezes.
+ */
+export function escolhasDoEstorno(
+  o: Pick<CompraParaEstorno, 'id' | 'estornos_iguais' | 'cabe_outro'>,
+  formatarData: (iso: string) => string
+): EscolhaDeEstorno[] {
+  const novo = { chave: 'novo', rotulo: 'É outro estorno', detalhe: 'Cria um novo, com a data e a conta do banco.', decisao: { estorno_de: o.id } };
+  const iguais = (o.estornos_iguais ?? []).map((e) => ({
+    chave: `estorno-${e.id}`,
+    rotulo: `É este, registrado em ${formatarData(e.data)}`,
+    detalhe: [e.cartao_conta_nome, 'Só liga a linha a ele.'].filter(Boolean).join(' · '),
+    decisao: { compra_id: e.id },
+  }));
+  if (iguais.length === 0) return [novo];
+  return o.cabe_outro === false ? iguais : [...iguais, novo];
 }
 
 /** Mensagem de erro do valor digitado, ou null quando dá para registrar. */
