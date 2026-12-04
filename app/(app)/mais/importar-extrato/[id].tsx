@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { ConferenciaDeSaldo } from '@/src/components/domain/ConferenciaDeSaldo';
 import { PainelMovimento, type NomesDoCatalogo } from '@/src/components/domain/PainelMovimento';
 import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getFormasPagamento } from '@/src/services/api/formasPagamento';
-import { decidirMovimento, desfazerDecisaoMovimento, getRevisaoImportacao } from '@/src/services/api/importacoesExtrato';
+import { decidirMovimento, desfazerDecisaoMovimento, getConferenciaDaImportacao, getRevisaoImportacao } from '@/src/services/api/importacoesExtrato';
 import { getOrigensReceita } from '@/src/services/api/origensReceita';
 import { nomeCasa } from '@/src/utils/casas';
 import { competenciaAtual } from '@/src/utils/competencia';
@@ -14,7 +15,7 @@ import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { dataReal, ehSaida, proximoPendente, resumoCurtoDaDecisao, textoSugestao, tituloDoMovimento } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
-import type { DecisaoMovimentoInput, FiltroRevisao, FormaPagamento, MovimentoRevisao, RevisaoImportacao } from '@/src/types';
+import type { ConferenciaDaImportacao, DecisaoMovimentoInput, FiltroRevisao, FormaPagamento, MovimentoRevisao, RevisaoImportacao } from '@/src/types';
 
 // Revisão de uma importação (P4a, plano seção 8): lista no padrão das
 // telas de Despesas, filtros e um painel por movimento. Sair no meio não
@@ -37,6 +38,7 @@ export default function RevisaoImportacaoScreen() {
   const [irParaProxima, setIrParaProxima] = useState(true);
   const [terminou, setTerminou] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [saldo, setSaldo] = useState<ConferenciaDaImportacao | null>(null);
   const [formas, setFormas] = useState<FormaPagamento[]>([]);
   const [catalogo, setCatalogo] = useState<{ categorias: Map<number, string>; casas: Map<number, string>; origens: Map<number, string> }>({
     categorias: new Map(),
@@ -47,6 +49,8 @@ export default function RevisaoImportacaoScreen() {
   // Sempre a lista inteira: o filtro é na tela, e "ir para o próximo"
   // precisa enxergar as pendentes fora do filtro atual.
   const carregar = useCallback(async () => {
+    // cada decisão muda a conferência; se ela falhar, a revisão segue sem o quadro
+    getConferenciaDaImportacao(importacaoId).then(setSaldo).catch(() => setSaldo(null));
     try {
       const r = await getRevisaoImportacao(importacaoId, 'todos');
       setDados(r);
@@ -189,6 +193,15 @@ export default function RevisaoImportacaoScreen() {
                 </Text>
               )}
             </View>
+          )}
+
+          {saldo?.conferencia && <ConferenciaDeSaldo conferencia={saldo.conferencia} />}
+          {saldo?.motivo === 'arquivo_sem_saldo' && (
+            <Pressable
+              onPress={() => router.push({ pathname: '/(app)/mais/cartoes-contas/conferir', params: { cartaoId: saldo.cartao_conta_id, nome: importacao.conta_nome } })}
+            >
+              <Text style={styles.link}>Este arquivo não trouxe saldo. Conferir digitando o saldo</Text>
+            </Pressable>
           )}
 
           {terminou && contagem.pendentes === 0 && (

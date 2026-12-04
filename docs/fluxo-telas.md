@@ -261,6 +261,15 @@ sem meio padrão etc.) — guiam, não bloqueiam.
    a despesa já tem um estorno desse valor registrado à mão, pergunta se é
    aquele (só liga) ou outro (cria).
 
+## Conferir saldo
+
+Na revisão de um extrato de conta, o quadro **Conferência** compara o saldo que
+o arquivo informa no último dia com o saldo do Tenência e separa a diferença:
+linhas sem efeito, faturas, lançamentos sem linha, datas ou valores diferentes e
+o que fica sem explicação. Se o arquivo não traz saldo, e também em Cartões e
+contas → **Conferir saldo**, a pessoa digita o saldo e o dia. Só o titular e
+quem gerencia a conta. Nada é alterado.
+
 ## O que a tela NÃO faz (por design)
 
 - Não edita totais nem "fecha" mês na mão — resumos são todos derivados.
