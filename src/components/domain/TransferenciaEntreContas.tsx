@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LigarAMao } from '@/src/components/domain/LigarAMao';
+import { AvatarDePessoa } from '@/src/components/ui/AvatarDePessoa';
 import { formatCurrency } from '@/src/utils/formatters';
 import { decisaoDaEscolha, textoDaRegistrada, textoDoPar, tituloDoPar, type EscolhaInicial } from '@/src/utils/transferencia';
 import { cores, raio } from '@/src/theme/tokens';
@@ -121,9 +122,10 @@ export function TransferenciaEntreContas({ movimento: m, contas, pessoas, saida,
             {pessoas.map((p) => (
               <Pressable
                 key={p.id}
-                style={[styles.ficha, escolha.pessoaId === p.id && styles.ativa]}
+                style={[styles.ficha, styles.fichaPessoa, escolha.pessoaId === p.id && styles.ativa]}
                 onPress={() => escolher({ transferenciaId: null, contaId: null, pessoaId: p.id })}
               >
+                <AvatarDePessoa id={p.id} nome={p.nome} tamanho={28} />
                 <Text style={styles.fichaTexto}>{p.nome}</Text>
               </Pressable>
             ))}
@@ -169,6 +171,7 @@ const styles = StyleSheet.create({
   fichas:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ficha:       { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 10, paddingHorizontal: 14 },
   fichaTexto:  { fontSize: 14 },
+  fichaPessoa: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingLeft: 8, borderRadius: 999 },
   ativa:       { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
   marcar:      { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   caixa:       { fontSize: 16, color: cores.primaria },
