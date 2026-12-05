@@ -149,6 +149,7 @@ export default function RevisaoImportacaoScreen() {
       nomes={nomes}
       formas={formas}
       contaTipo={importacao.conta_tipo ?? null}
+      casasParaAcerto={dados.casas_para_acerto ?? []}
       onDecidir={(d) => decidir(selecionado, d)}
       onDesfazer={() => desfazer(selecionado)}
       irParaProxima={irParaProxima}

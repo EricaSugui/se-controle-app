@@ -266,6 +266,11 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 
 ## Conferir saldo
 
+Na revisão de um extrato de conta, a opção **Pagamento de acerto** liga a linha a um pagamento já
+registrado no acerto (com um só parecido, ele vem sugerido) ou registra um novo, escolhendo a casa e
+a outra pessoa. Muda o saldo da conta, abate no acerto e não é gasto nem receita; quem recebeu liga a
+linha do próprio extrato ao mesmo pagamento.
+
 Na revisão de um extrato de conta, o quadro **Conferência** compara o saldo que
 o arquivo informa no último dia com o saldo do Tenência e separa a diferença:
 linhas sem efeito, faturas, lançamentos sem linha, datas ou valores diferentes e
