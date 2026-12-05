@@ -180,6 +180,7 @@ export default function RevisaoImportacaoScreen() {
       contaTipo={importacao.conta_tipo ?? null}
       casasParaAcerto={dados.casas_para_acerto ?? []}
       contasParaTransferencia={dados.contas_para_transferencia}
+      pessoasParaRepasse={dados.pessoas_para_repasse}
       onCadastrarConta={() => {
         // fecha o painel: no celular ele é um modal por cima da tela nova
         setSelecionadoId(null);

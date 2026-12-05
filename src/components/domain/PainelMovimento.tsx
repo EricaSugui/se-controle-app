@@ -8,7 +8,7 @@ import { PagamentoDeAcerto } from '@/src/components/domain/PagamentoDeAcerto';
 import { TransferenciaEntreContas } from '@/src/components/domain/TransferenciaEntreContas';
 import { HistoricoDaTransferencia } from '@/src/components/domain/HistoricoDaTransferencia';
 import { cabePagamentoDeAcerto } from '@/src/utils/pagamentoDeAcerto';
-import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaDiferenca, tituloDaTransferencia, type EscolhaInicial } from '@/src/utils/transferencia';
+import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaDiferenca, textoDaSituacao, textoDeDesfazer, type EscolhaInicial } from '@/src/utils/transferencia';
 import { confirmar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { formatarEmMoeda } from '@/src/utils/moeda';
@@ -28,7 +28,7 @@ import {
   tituloDoMovimento,
 } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
-import type { CasaParaAcerto, ContaDeTransferencia, DecisaoMovimentoInput, FormaPagamento, MotivoSemLancamento, MovimentoRevisao, SugestaoMovimento } from '@/src/types';
+import type { CasaParaAcerto, ContaDeTransferencia, DecisaoMovimentoInput, FormaPagamento, MotivoSemLancamento, MovimentoRevisao, PessoaParaRepasse, SugestaoMovimento } from '@/src/types';
 
 // Painel de revisão de uma linha do extrato (P4a, plano seção 8): a
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
@@ -59,6 +59,8 @@ type Props = {
   casasParaAcerto?: CasaParaAcerto[];
   /** Outras contas que a pessoa importa; ausente quando o backend não tem transferência. */
   contasParaTransferencia?: ContaDeTransferencia[];
+  /** Pessoas para o repasse sem escolher a conta. */
+  pessoasParaRepasse?: PessoaParaRepasse[];
   onCadastrarConta: () => void;
   /** Grava a decisão; o pai recarrega a lista e decide se vai para a próxima. */
   onDecidir: (decisao: DecisaoMovimentoInput) => Promise<void>;
@@ -88,7 +90,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   if (d.tipo === 'transferencia') {
     const r = d.registro;
     const diferenca = r.valor_outra_linha != null && Math.abs(r.valor_outra_linha) !== Math.abs(Number(m.valor));
-    return `${tituloDaTransferencia(r.sentido, r)}${r.falta_outro_lado ? '. Falta ligar a linha do extrato da outra conta.' : ''}${diferenca ? `. ${textoDaDiferenca(Number(m.valor), r.valor_outra_linha!)}` : ''}`;
+    return `${textoDaSituacao(r)}${diferenca ? `. ${textoDaDiferenca(Number(m.valor), r.valor_outra_linha!)}` : ''}`.replace(/\.\./g, '.');
   }
   if (d.tipo === 'receita') {
     const r = d.registro;
@@ -97,7 +99,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, onCadastrarConta, onDecidir, onDesfazer, onSoltar, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onSoltar, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -180,6 +182,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
       <TransferenciaEntreContas
         movimento={m}
         contas={contasParaTransferencia ?? []}
+        pessoas={pessoasParaRepasse}
         saida={saida}
         inicial={escolhaDaTransferencia}
         onEscolher={setTransferencia}
@@ -205,7 +208,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     confirmar(
       {
         titulo: m.decisao.registro.repasse ? 'Desfazer repasse' : 'Desfazer transferência',
-        mensagem: 'O saldo das duas contas volta ao que era. Se a linha da outra conta estiver ligada, ela também volta para revisão.',
+        mensagem: textoDeDesfazer(m.decisao.registro),
         textoConfirmar: 'Desfazer',
       },
       () => { onDesfazer(); }
@@ -264,7 +267,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
             : m.decisao?.tipo === 'acerto'
               ? 'Desfazer não apaga o pagamento; para apagar, exclua no acerto da casa.'
               : m.decisao?.tipo === 'transferencia'
-              ? 'Desfazer cancela a operação inteira: o saldo das duas contas volta.'
+              ? 'Desfazer cancela a operação inteira e os saldos voltam.'
               : 'Desfazer não apaga a despesa ou receita criada.'}
         </Text>
       </ScrollView>

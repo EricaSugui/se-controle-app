@@ -19,6 +19,7 @@ export default function MaisScreen() {
       <Link href="/(app)/mais/cartoes-contas">Cartões e contas</Link>
       {/* cast: os tipos de rota gerados listam esta pasta como .../importar-extrato/index */}
       <Link href={'/(app)/mais/importar-extrato' as Href}>Importar extrato</Link>
+      <Link href={'/(app)/mais/repasses' as Href}>Repasses</Link>
       {/* cast: os tipos de rota gerados listam esta pasta como .../comprovantes/index */}
       {comprovantesAtivos && <Link href={'/(app)/mais/comprovantes' as Href}>Comprovantes</Link>}
       {/* cast: os tipos de rota gerados listam esta pasta como .../imposto-de-renda/index */}

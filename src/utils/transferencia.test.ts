@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, paresDaImportacao, textoDaDiferenca, textoDoEvento, textoDaRegistrada, tituloDaTransferencia, tituloDoPar } from './transferencia';
+import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, paresDaImportacao, situacaoCurta, textoDaDiferenca, textoDaSituacao, textoDeDesfazer, textoDoEvento, textoDaRegistrada, tituloDaTransferencia, tituloDoPar } from './transferencia';
 import type { MovimentoRevisao } from '../types';
 
 const conta = (id: number, repasse = false) => ({ id, nome: `Conta ${id}`, tipo: 'debito' as const, titular_nome: repasse ? 'Bia' : 'Ana', repasse });
@@ -24,6 +24,28 @@ describe('pares entre extratos', () => {
     expect(decisaoDaEscolha(escolhaInicial(linha(3, [par(13, false, false), par(14, false, false)]), [conta(1)]))).toBeNull();
     expect(tituloDoPar({ valor: -500 }, par(11))).toBe('Transferência para Outro banco');
     expect(tituloDoPar({ valor: 500 }, par(12, true))).toBe('Repasse de Bia (Outro banco)');
+  });
+});
+
+describe('repasse escolhendo só a pessoa', () => {
+  const registro = {
+    sentido: 'para' as const, outra_conta_nome: null, outra_conta_tipo: 'debito' as const, outra_titular_nome: 'Bia',
+    repasse: true, falta_outro_lado: true, pendente_de_confirmacao: true, quita_casa_nome: 'Casa',
+  };
+
+  it('a escolha vira a decisão, com o acerto só quando marcado', () => {
+    expect(decisaoDaEscolha({ transferenciaId: null, contaId: null, pessoaId: 7 })).toEqual({ repasse_pessoa: { pessoa_id: 7 } });
+    expect(decisaoDaEscolha({ transferenciaId: null, contaId: null, pessoaId: 7, quitaCasaId: 3 })).toEqual({ repasse_pessoa: { pessoa_id: 7, quita_casa_id: 3 } });
+    expect(decisaoDaEscolha({ transferenciaId: null, contaId: 2, quitaCasaId: 3 })).toEqual({ transferencia_nova: { conta_id: 2, quita_casa_id: 3 } });
+  });
+
+  it('diz o que falta e o que acontece com o acerto', () => {
+    expect(situacaoCurta(registro)).toBe('pendente de confirmação');
+    expect(textoDaSituacao(registro)).toBe('Repasse para Bia. Pendente: falta Bia confirmar e dizer em que conta foi. Quita o acerto em Casa quando for confirmado.');
+    expect(situacaoCurta({ ...registro, contestado: true })).toBe('contestado');
+    const confirmado = { ...registro, pendente_de_confirmacao: false, falta_outro_lado: false, outra_conta_nome: 'Corrente' };
+    expect(textoDaSituacao(confirmado)).toBe('Repasse para Bia (Corrente). Quitou o acerto em Casa.');
+    expect(textoDeDesfazer(confirmado)).toMatch(/pagamento no acerto de Casa é removido/);
   });
 });
 

@@ -4,11 +4,12 @@ import { LigarAMao } from '@/src/components/domain/LigarAMao';
 import { formatCurrency } from '@/src/utils/formatters';
 import { decisaoDaEscolha, textoDaRegistrada, textoDoPar, tituloDoPar, type EscolhaInicial } from '@/src/utils/transferencia';
 import { cores, raio } from '@/src/theme/tokens';
-import type { ContaDeTransferencia, DecisaoMovimentoInput, MovimentoRevisao } from '@/src/types';
+import type { ContaDeTransferencia, DecisaoMovimentoInput, MovimentoRevisao, PessoaParaRepasse } from '@/src/types';
 
 type Props = {
   movimento: MovimentoRevisao;
   contas: ContaDeTransferencia[];
+  pessoas: PessoaParaRepasse[];
   saida: boolean;
   inicial: EscolhaInicial;
   /** null enquanto a escolha não está completa. */
@@ -18,14 +19,18 @@ type Props = {
 
 // A linha é dinheiro que mudou de conta: ligar ao que o outro lado já
 // registrou, ou registrar escolhendo a outra conta (de outra pessoa, é repasse).
-export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial, onEscolher, onCadastrarConta }: Props) {
+export function TransferenciaEntreContas({ movimento: m, contas, pessoas, saida, inicial, onEscolher, onCadastrarConta }: Props) {
   const registradas = m.transferencias_registradas ?? [];
   const pares = m.pares_de_transferencia ?? [];
   const [escolha, setEscolha] = useState(inicial);
   const proprias = contas.filter((c) => !c.repasse);
   const deOutros = contas.filter((c) => c.repasse);
+  const contaDeOutro = deOutros.find((c) => c.id === escolha.contaId);
+  const pessoa = pessoas.find((p) => p.id === escolha.pessoaId);
+  const casas = (contaDeOutro ?? pessoa)?.casas_para_quitar ?? [];
+  const nada = contas.length + pessoas.length === 0;
   const repasse =
-    deOutros.some((c) => c.id === escolha.contaId) || pares.some((p) => p.repasse && p.movimento_id === escolha.parId) || registradas.some((t) => t.repasse && t.id === escolha.transferenciaId);
+    pessoa !== undefined || contaDeOutro !== undefined || pares.some((p) => p.repasse && p.movimento_id === escolha.parId) || registradas.some((t) => t.repasse && t.id === escolha.transferenciaId);
 
   function escolher(nova: EscolhaInicial) {
     setEscolha(nova);
@@ -73,7 +78,7 @@ export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial,
               </Pressable>
             );
           })}
-          {contas.length > 0 && (
+          {!nada && (
             <Text style={styles.detalhe}>Se for a mesma, ligue a ela: registrar outra conta duas vezes.</Text>
           )}
         </>
@@ -96,7 +101,7 @@ export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial,
         </>
       )}
 
-      {registradas.length + pares.length > 0 && contas.length > 0 && <Text style={styles.titulo}>Ou escolher só a conta</Text>}
+      {registradas.length + pares.length > 0 && !nada && <Text style={styles.titulo}>Ou registrar agora</Text>}
       {proprias.length > 0 && (
         <>
           <Text style={styles.titulo}>{saida ? 'Para qual conta da mesma pessoa foi?' : 'De qual conta da mesma pessoa veio?'}</Text>
@@ -109,7 +114,35 @@ export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial,
           <View style={styles.fichas}>{deOutros.map((c) => ficha(c, `${c.titular_nome} · ${c.nome}`))}</View>
         </>
       )}
-      {contas.length === 0 && <Text style={styles.detalhe}>Não há outra conta que você acompanhe no Tenência.</Text>}
+      {pessoas.length > 0 && (
+        <>
+          <Text style={styles.titulo}>{saida ? 'Repasse: só a pessoa (não vejo a conta)' : 'Repasse: só de quem veio (não vejo a conta)'}</Text>
+          <View style={styles.fichas}>
+            {pessoas.map((p) => (
+              <Pressable
+                key={p.id}
+                style={[styles.ficha, escolha.pessoaId === p.id && styles.ativa]}
+                onPress={() => escolher({ transferenciaId: null, contaId: null, pessoaId: p.id })}
+              >
+                <Text style={styles.fichaTexto}>{p.nome}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {pessoa && (
+            <Text style={styles.detalhe}>{pessoa.nome} confirma e diz em que conta foi. Até lá, só o saldo desta conta muda.</Text>
+          )}
+        </>
+      )}
+      {casas.map((c) => {
+        const marcada = escolha.quitaCasaId === c.id;
+        return (
+          <Pressable key={c.id} style={styles.marcar} onPress={() => escolher({ ...escolha, quitaCasaId: marcada ? null : c.id })}>
+            <Text style={styles.caixa}>{marcada ? '☑' : '☐'}</Text>
+            <Text style={styles.fichaTexto}>Quita o acerto em {c.nome}{pessoa ? ' (quando for confirmado)' : ''}</Text>
+          </Pressable>
+        );
+      })}
+      {nada && <Text style={styles.detalhe}>Não há outra conta que você acompanhe no Tenência, nem alguém de uma casa para o repasse.</Text>}
 
       <Pressable onPress={alternarAMao}>
         <Text style={styles.link}>Os valores ou as datas não batem: ligar à mão</Text>
@@ -119,11 +152,10 @@ export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial,
       </Pressable>
 
       <Text style={styles.detalhe}>
-        Muda o saldo das duas contas. Não é gasto nem receita{repasse ? ', e não mexe no acerto da casa' : ''}.
+        {pessoa ? '' : 'Muda o saldo das duas contas. '}Não é gasto nem receita
+        {repasse && escolha.quitaCasaId == null ? ', e não mexe no acerto da casa' : ''}.
       </Text>
-      <Text style={styles.detalhe}>
-        Só aparecem contas que você acompanha. Dinheiro para a conta de alguém que você não acompanha ainda não dá para registrar aqui.
-      </Text>
+      <Text style={styles.detalhe}>Só aparecem contas que você acompanha.</Text>
     </View>
   );
 }
@@ -138,5 +170,7 @@ const styles = StyleSheet.create({
   ficha:       { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 10, paddingHorizontal: 14 },
   fichaTexto:  { fontSize: 14 },
   ativa:       { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  marcar:      { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  caixa:       { fontSize: 16, color: cores.primaria },
   link:        { color: cores.primaria, fontSize: 14, paddingVertical: 4 },
 });

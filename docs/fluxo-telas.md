@@ -268,8 +268,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 
 Na revisão de um extrato de conta, **Transferência ou repasse** registra que o dinheiro foi para
 (ou veio de) outra conta: o saldo das duas muda na hora e não é gasto nem receita. Só aparecem
-contas que a pessoa acompanha; as de outra pessoa titular ficam à parte, como **repasse** (não mexe
-no acerto). A linha do outro extrato se liga à mesma transferência (vem sugerida), e até lá ela aparece
+contas que a pessoa acompanha; as de outra pessoa titular ficam à parte, como **repasse** (só mexe
+no acerto se marcado **Quita o acerto**, numa casa com custeio das duas pessoas). A linha do outro extrato se liga à mesma transferência (vem sugerida), e até lá ela aparece
 como "falta o outro lado", exceto quando o destino é uma aplicação sem extrato. Dali dá para cadastrar
 a outra conta. Linha antes marcada só como "transferência" ganha "Informar a outra conta". Desfazer
 cancela a transferência inteira, com confirmação.
@@ -282,6 +282,12 @@ a ser proposto.
 Quando valores ou datas não batem, **ligar à mão** lista linhas e transferências até 15 dias, com
 qualquer valor, e mostra a diferença antes de concluir; cada conta usa o próprio valor. Na linha
 resolvida há **Ver histórico** e, se as duas linhas estão ligadas, **Soltar só esta linha**.
+
+Sem acesso à conta da outra pessoa, o repasse é registrado escolhendo **só a pessoa**: fica pendente
+e só o saldo conhecido muda. Ela confirma em **Mais → Repasses** (dizendo a conta) ou ligando a linha
+do próprio extrato, e só então "Quita o acerto" abate a dívida; também pode **contestar**, o que mantém
+o repasse pendente e avisa quem registrou, que pode desfazer. O Dashboard avisa quando há repasse
+esperando confirmação ou contestado.
 
 Na revisão de um extrato de conta, a opção **Pagamento de acerto** liga a linha a um pagamento já
 registrado no acerto (com um só parecido, ele vem sugerido) ou registra um novo, escolhendo a casa e

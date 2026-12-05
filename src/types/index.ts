@@ -765,10 +765,46 @@ export type DecisaoMovimento =
         repasse: boolean; // titulares diferentes
         falta_outro_lado: boolean;
         valor_outra_linha?: number | null; // com sinal; nulo se só esta linha está ligada
+        // repasse registrado escolhendo só a pessoa (ausentes em back antigo)
+        pendente_de_confirmacao?: boolean;
+        contestado?: boolean;
+        contestacao?: string | null;
+        quita_casa_nome?: string | null;
       };
     };
 
-export type ContaDeTransferencia = { id: number; nome: string; tipo: TipoCartaoConta; titular_nome: string; repasse: boolean };
+export type CasaParaQuitar = { id: number; nome: string };
+
+export type ContaDeTransferencia = {
+  id: number;
+  nome: string;
+  tipo: TipoCartaoConta;
+  titular_nome: string;
+  repasse: boolean;
+  casas_para_quitar?: CasaParaQuitar[];
+};
+
+// repasse escolhendo só a pessoa, sem acesso à conta dela
+export type PessoaParaRepasse = { id: number; nome: string; casas_para_quitar: CasaParaQuitar[] };
+
+export type Repasse = {
+  id: number;
+  valor: number;
+  data: string;
+  de_nome: string;
+  para_nome: string;
+  esperando_nome: string;
+  esperando_envia: boolean; // quem responde é quem enviou
+  criada_por_nome: string | null;
+  quita_casa_nome: string | null;
+  contestado: boolean;
+  contestacao: string | null;
+  posso_desfazer: boolean;
+};
+
+export type RepasseParaResponder = Repasse & { contas: { id: number; nome: string }[] };
+
+export type ListaDeRepasses = { para_responder: RepasseParaResponder[]; aguardando: Repasse[] };
 
 // registrada pelo outro lado, esperando a linha desta conta
 export type TransferenciaRegistrada = {
@@ -803,7 +839,7 @@ export type OpcoesDeTransferencia = {
 };
 
 export type EventoDaTransferencia = {
-  tipo: 'criada' | 'linha_ligada' | 'linha_solta' | 'desfeita';
+  tipo: 'criada' | 'linha_ligada' | 'linha_solta' | 'confirmada' | 'contestada' | 'desfeita';
   pessoa_nome: string | null;
   conta_nome: string | null; // nulo sem acesso à conta
   em: string;
@@ -906,6 +942,7 @@ export type RevisaoImportacao = {
   conferencia?: ConferenciaFatura | null;
   casas_para_acerto?: CasaParaAcerto[];
   contas_para_transferencia?: ContaDeTransferencia[];
+  pessoas_para_repasse?: PessoaParaRepasse[];
 };
 
 export type DecisaoMovimentoInput =
@@ -916,7 +953,8 @@ export type DecisaoMovimentoInput =
   | { acerto_pagamento_id: number }
   | { acerto_novo: { casa_id: number; pessoa_id: number } }
   | { transferencia_id: number }
-  | { transferencia_nova: { conta_id: number } }
+  | { transferencia_nova: { conta_id: number; quita_casa_id?: number } }
+  | { repasse_pessoa: { pessoa_id: number; quita_casa_id?: number } }
   | { transferencia_par: { movimento_id: number } }
   | { transferencia_manual: { movimento_id: number } | { transferencia_id: number } }
   | { motivo: MotivoSemLancamento; nota?: string | null };
