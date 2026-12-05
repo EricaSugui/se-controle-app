@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { HistoricoDaTransferencia } from '@/src/components/domain/HistoricoDaTransferencia';
+import { AvatarDePessoa } from '@/src/components/ui/AvatarDePessoa';
 import { confirmarRepasse, contestarRepasse, desfazerRepasse, getRepasses } from '@/src/services/api/repasses';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
@@ -103,13 +104,26 @@ function Cabecalho({ repasse: r }: { repasse: Repasse }) {
   return (
     <>
       <Text style={styles.valor}>{formatCurrency(r.valor)}</Text>
-      <Text style={styles.titulo}>{r.de_nome} → {r.para_nome}</Text>
+      <View style={styles.pessoas}>
+        <Pessoa id={r.de_id} nome={r.de_nome} />
+        <Text style={styles.titulo}>→</Text>
+        <Pessoa id={r.para_id} nome={r.para_nome} />
+      </View>
       <Text style={styles.detalhe}>
         {formatDate(r.data)}{r.criada_por_nome ? ` · registrado por ${r.criada_por_nome}` : ''}
       </Text>
       {r.quita_casa_nome && <Text style={styles.detalhe}>Quita o acerto em {r.quita_casa_nome} quando for confirmado.</Text>}
       {r.contestado && <Text style={styles.erro}>Contestado{r.contestacao ? `: "${r.contestacao}"` : ''}</Text>}
     </>
+  );
+}
+
+function Pessoa({ id, nome }: { id: number; nome: string }) {
+  return (
+    <View style={styles.pessoa}>
+      <AvatarDePessoa id={id} nome={nome} tamanho={28} />
+      <Text style={styles.titulo}>{nome}</Text>
+    </View>
   );
 }
 
@@ -202,6 +216,8 @@ const styles = StyleSheet.create({
   cartao:       { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 14, gap: 8 },
   valor:        { fontSize: 20, fontWeight: 'bold' },
   titulo:       { fontSize: 15, fontWeight: '600' },
+  pessoas:      { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  pessoa:       { flexDirection: 'row', alignItems: 'center', gap: 6 },
   detalhe:      { fontSize: 13, color: cores.textoMedio },
   erro:         { fontSize: 13, color: cores.negativo },
   fichas:       { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

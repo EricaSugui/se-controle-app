@@ -791,7 +791,9 @@ export type Repasse = {
   id: number;
   valor: number;
   data: string;
+  de_id: number;
   de_nome: string;
+  para_id: number;
   para_nome: string;
   esperando_nome: string;
   esperando_envia: boolean; // quem responde é quem enviou
