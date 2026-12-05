@@ -27,7 +27,11 @@ const SECOES = [
   },
   {
     titulo: 'Importar extrato e fatura',
-    texto: 'Em Mais → Importar extrato, escolha a conta ou o cartão e o arquivo do banco. Você revisa cada movimento: criar a despesa ou a receita (o formulário já vem preenchido), ligar ao que já lançou ou marcar que não é gasto nem receita, como pagamento de fatura ou transferência entre suas contas. Nada é lançado sem você confirmar, importar o mesmo período de novo não duplica nada, e você pode parar e continuar depois.',
+    texto: 'Em Mais → Importar extrato, escolha a conta ou o cartão e o arquivo do banco. Você revisa cada movimento: criar a despesa ou a receita (o formulário já vem preenchido), ligar ao que já lançou ou marcar que não é gasto nem receita, como pagamento de fatura. Nada é lançado sem você confirmar, importar o mesmo período de novo não duplica nada, e você pode parar e continuar depois.',
+  },
+  {
+    titulo: 'Transferência e repasse',
+    texto: 'Dinheiro que mudou de conta não é gasto nem receita: na revisão do extrato, use Transferência ou repasse e escolha a outra conta. Se a conta é de outra pessoa e você não a vê, escolha só a pessoa: o repasse fica pendente até ela confirmar em Mais → Repasses, ou ligar a linha do extrato dela. Ela também pode contestar. Marque Quita o acerto se o dinheiro paga o que se deve numa casa.',
   },
   {
     titulo: 'Relatórios',
