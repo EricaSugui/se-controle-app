@@ -490,7 +490,9 @@ export type TipoEventoProjecao =
   | 'parcela_debito'
   | 'fatura'
   | 'despesa_esperada'
-  | 'pagamento_acerto';
+  | 'pagamento_acerto'
+  | 'transferencia'
+  | 'repasse';
 
 export type EventoProjecao = {
   data: string;
@@ -750,7 +752,33 @@ export type DecisaoMovimento =
     }
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
   | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string }
-  | { tipo: 'acerto'; pagamento_id: number; decidido_em: string; registro: { casa_nome: string; de_nome: string; para_nome: string; valor: number; data: string } };
+  | { tipo: 'acerto'; pagamento_id: number; decidido_em: string; registro: { casa_nome: string; de_nome: string; para_nome: string; valor: number; data: string } }
+  | {
+      tipo: 'transferencia';
+      transferencia_id: number;
+      decidido_em: string;
+      registro: {
+        sentido: 'para' | 'de';
+        outra_conta_nome: string | null;
+        outra_conta_tipo: TipoCartaoConta;
+        outra_titular_nome: string;
+        repasse: boolean; // titulares diferentes
+        falta_outro_lado: boolean;
+      };
+    };
+
+export type ContaDeTransferencia = { id: number; nome: string; tipo: TipoCartaoConta; titular_nome: string; repasse: boolean };
+
+// registrada pelo outro lado, esperando a linha desta conta
+export type TransferenciaRegistrada = {
+  id: number;
+  outra_conta_nome: string | null;
+  outra_titular_nome: string;
+  repasse: boolean;
+  valor: number;
+  data: string;
+  dias_de_diferenca: number;
+};
 
 export type PagamentoDeAcertoCandidato = {
   id: number;
@@ -785,7 +813,9 @@ export type SugestaoMovimento =
   | { origem: 'memoria'; decisao: 'receita'; preenchimento: PreenchimentoReceita }
   | { origem: 'memoria' | 'fatura' | 'transferencia' | 'estorno'; decisao: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null }
   | { origem: 'candidato'; decisao: 'vinculo'; tipo: 'compra' | 'receita'; id: number; parcela?: number | null }
-  | { origem: 'candidato'; decisao: 'acerto'; pagamento_id: number };
+  | { origem: 'candidato'; decisao: 'acerto'; pagamento_id: number }
+  | { origem: 'candidato'; decisao: 'transferencia'; transferencia_id: number }
+  | { origem: 'memoria' | 'transferencia'; decisao: 'transferencia'; conta_id: number | null };
 
 export type CandidatoMovimento = {
   tipo: 'compra' | 'receita';
@@ -824,6 +854,7 @@ export type MovimentoRevisao = {
   sugestoes: SugestaoMovimento[];
   candidatos: CandidatoMovimento[];
   pagamentos_de_acerto?: PagamentoDeAcertoCandidato[]; // ausente em back antigo
+  transferencias_registradas?: TransferenciaRegistrada[];
 };
 
 export type FiltroRevisao = 'todos' | 'pendentes' | 'resolvidos';
@@ -838,11 +869,12 @@ export type ConferenciaFatura = {
 };
 
 export type RevisaoImportacao = {
-  importacao: ImportacaoExtrato & { conta_nome: string; conta_tipo?: TipoCartaoConta };
+  importacao: ImportacaoExtrato & { conta_nome: string; conta_tipo?: TipoCartaoConta; titular_id?: number };
   contagem: { todos: number; pendentes: number; resolvidos: number };
   movimentos: MovimentoRevisao[];
   conferencia?: ConferenciaFatura | null;
   casas_para_acerto?: CasaParaAcerto[];
+  contas_para_transferencia?: ContaDeTransferencia[];
 };
 
 export type DecisaoMovimentoInput =
@@ -852,6 +884,8 @@ export type DecisaoMovimentoInput =
   | { estorno_a_identificar: { casa_id: number; categoria_id: number } }
   | { acerto_pagamento_id: number }
   | { acerto_novo: { casa_id: number; pessoa_id: number } }
+  | { transferencia_id: number }
+  | { transferencia_nova: { conta_id: number } }
   | { motivo: MotivoSemLancamento; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
@@ -990,7 +1024,7 @@ export type RevisaoFiscal = {
 // Conferência com o saldo do banco (contrato 3.25.0). `total` de cada grupo é
 // quanto ele pesa na diferença (banco − Tenência).
 export type ItemConferencia = {
-  tipo: 'linha' | 'compra' | 'receita' | 'fatura' | 'acerto';
+  tipo: 'linha' | 'compra' | 'receita' | 'fatura' | 'acerto' | 'transferencia';
   id: number;
   data: string;
   valor: number;

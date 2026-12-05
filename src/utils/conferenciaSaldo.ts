@@ -20,7 +20,7 @@ export function comSinal(valor: number): string {
 
 const SITUACOES: Record<string, string> = {
   pendente: 'para revisar',
-  transferencia: 'marcada como transferência',
+  transferencia: 'transferência sem a outra conta',
   estorno: 'marcada como estorno, sem compra',
   outro: 'resolvida sem lançamento',
 };
@@ -33,7 +33,7 @@ export function gruposDaConferencia(c: ConferenciaSaldo): GrupoDaTela[] {
     {
       chave: 'sem_efeito',
       titulo: 'Linhas do extrato sem efeito no Tenência',
-      explicacao: 'O banco movimentou, e nada foi lançado. Revise as pendentes; transferências ainda não mudam o saldo.',
+      explicacao: 'O banco movimentou, e nada foi lançado. Revise as pendentes; numa transferência sem a outra conta, informe a conta na revisão do extrato.',
       total: c.linhas_sem_efeito.total,
       blocos: [{ itens: c.linhas_sem_efeito.itens }],
     },
