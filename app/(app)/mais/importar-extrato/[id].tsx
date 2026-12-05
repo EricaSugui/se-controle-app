@@ -83,8 +83,9 @@ export default function RevisaoImportacaoScreen() {
       categoria: (i) => catalogo.categorias.get(i),
       casa: (i) => catalogo.casas.get(i),
       origem: (i) => catalogo.origens.get(i),
+      conta: (i) => dados?.contas_para_transferencia?.find((c) => c.id === i)?.nome,
     }),
-    [catalogo]
+    [catalogo, dados]
   );
 
   const movimentos = dados?.movimentos ?? [];
@@ -150,6 +151,12 @@ export default function RevisaoImportacaoScreen() {
       formas={formas}
       contaTipo={importacao.conta_tipo ?? null}
       casasParaAcerto={dados.casas_para_acerto ?? []}
+      contasParaTransferencia={dados.contas_para_transferencia}
+      onCadastrarConta={() => {
+        // fecha o painel: no celular ele é um modal por cima da tela nova
+        setSelecionadoId(null);
+        router.push({ pathname: '/(app)/mais/cartoes-contas/novo', params: { tipo: 'debito', titularId: String(importacao.titular_id ?? '') } });
+      }}
       onDecidir={(d) => decidir(selecionado, d)}
       onDesfazer={() => desfazer(selecionado)}
       irParaProxima={irParaProxima}

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { createCartaoConta, getCartoesContas } from '@/src/services/api/cartoesContas';
 import { getPessoasRelacionadas } from '@/src/services/api/pessoas';
 import {
@@ -12,12 +12,12 @@ import {
 } from '@/src/components/domain/CartaoContaForm';
 import { useAuth } from '@/src/context/AuthContext';
 import { notificar } from '@/src/utils/confirmar';
-import type { CartaoConta, Pessoa } from '@/src/types';
+import type { CartaoConta, Pessoa, TipoCartaoConta } from '@/src/types';
 
-function valoresIniciais(titularId: number | null): CartaoContaFormValues {
+function valoresIniciais(titularId: number | null, tipo: TipoCartaoConta = 'credito'): CartaoContaFormValues {
   return {
     nome: '',
-    tipo: 'credito',
+    tipo,
     titularId,
     limite: null,
     diaFechamento: '',
@@ -31,7 +31,10 @@ function valoresIniciais(titularId: number | null): CartaoContaFormValues {
 
 export default function NovoCartaoContaScreen() {
   const { user } = useAuth();
-  const titularDefault = user ? Number(user.id) : null;
+  // vindo da revisão do extrato: outra conta da mesma pessoa titular
+  const pedido = useLocalSearchParams<{ tipo?: string; titularId?: string }>();
+  const titularDefault = Number(pedido.titularId) || (user ? Number(user.id) : null);
+  const tipoDefault: TipoCartaoConta = pedido.tipo === 'debito' ? 'debito' : 'credito';
 
   const [values, setValues] = useState<CartaoContaFormValues>(valoresIniciais(titularDefault));
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
@@ -42,8 +45,8 @@ export default function NovoCartaoContaScreen() {
   // cartão/conta" mostraria o que foi digitado na última vez.
   useFocusEffect(
     useCallback(() => {
-      setValues(valoresIniciais(titularDefault));
-    }, [titularDefault])
+      setValues(valoresIniciais(titularDefault, tipoDefault));
+    }, [titularDefault, tipoDefault])
   );
 
   useFocusEffect(
@@ -53,7 +56,7 @@ export default function NovoCartaoContaScreen() {
     }, [])
   );
 
-  const souTitular = values.titularId != null && values.titularId === titularDefault;
+  const souTitular = values.titularId != null && values.titularId === (user ? Number(user.id) : null);
   const nomeTitular = pessoas.find((p) => p.id === values.titularId)?.nome;
 
   const podeSalvar = values.nome.trim() !== '' && values.titularId != null && parSaldoCompleto(values);

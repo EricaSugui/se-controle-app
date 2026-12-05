@@ -5,7 +5,10 @@ import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
 import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar';
 import { PagamentoDeAcerto } from '@/src/components/domain/PagamentoDeAcerto';
+import { TransferenciaEntreContas } from '@/src/components/domain/TransferenciaEntreContas';
 import { cabePagamentoDeAcerto } from '@/src/utils/pagamentoDeAcerto';
+import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDoOutroLado, type EscolhaInicial } from '@/src/utils/transferencia';
+import { confirmar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import {
@@ -24,13 +27,13 @@ import {
   tituloDoMovimento,
 } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
-import type { CasaParaAcerto, DecisaoMovimentoInput, FormaPagamento, MotivoSemLancamento, MovimentoRevisao, SugestaoMovimento } from '@/src/types';
+import type { CasaParaAcerto, ContaDeTransferencia, DecisaoMovimentoInput, FormaPagamento, MotivoSemLancamento, MovimentoRevisao, SugestaoMovimento } from '@/src/types';
 
 // Painel de revisão de uma linha do extrato (P4a, plano seção 8): a
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
 // só sugerem — a pessoa confirma.
 
-type Modo = 'escolher' | 'criar' | 'vinculo' | 'estorno' | 'acerto' | 'sem_lancamento';
+type Modo = 'escolher' | 'criar' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento';
 
 // compra e receita têm numeração própria: o candidato se identifica pelos dois
 const chaveDoCandidato = (c: { tipo: string; id: number }) => `${c.tipo}-${c.id}`;
@@ -39,6 +42,7 @@ export type NomesDoCatalogo = {
   categoria: (id: number) => string | undefined;
   casa: (id: number) => string | undefined;
   origem: (id: number) => string | undefined;
+  conta: (id: number) => string | undefined;
 };
 
 type Props = {
@@ -51,6 +55,9 @@ type Props = {
   contaTipo?: string | null;
   /** Casas em que a linha pode virar pagamento de acerto. */
   casasParaAcerto?: CasaParaAcerto[];
+  /** Outras contas do mesmo titular; ausente quando o backend não tem transferência. */
+  contasParaTransferencia?: ContaDeTransferencia[];
+  onCadastrarConta: () => void;
   /** Grava a decisão; o pai recarrega a lista e decide se vai para a próxima. */
   onDecidir: (decisao: DecisaoMovimentoInput) => Promise<void>;
   onDesfazer: () => Promise<void>;
@@ -74,6 +81,10 @@ function resumoDecisao(m: MovimentoRevisao): string {
     const r = d.registro;
     return `Pagamento de acerto: ${r.de_nome} → ${r.para_nome} · ${r.casa_nome}`;
   }
+  if (d.tipo === 'transferencia') {
+    const r = d.registro;
+    return `Transferência ${textoDoOutroLado(r.sentido, r.outra_conta_nome)}${r.falta_outro_lado ? '. Falta ligar a linha do extrato da outra conta.' : ''}`;
+  }
   if (d.tipo === 'receita') {
     const r = d.registro;
     return `Receita${r.origem_nome ? ` (${r.origem_nome})` : ''}${r.descricao ? `: ${r.descricao}` : ''}`;
@@ -81,7 +92,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, onCadastrarConta, onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -95,6 +106,15 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
   function abrirAcerto() {
     setAcerto(unicoPagamento ? { acerto_pagamento_id: unicoPagamento.id } : null);
     setModo('acerto');
+  }
+  const comTransferencia = cabeTransferencia(contasParaTransferencia, contaTipo);
+  const [transferencia, setTransferencia] = useState<DecisaoMovimentoInput | null>(null);
+  const [escolhaDaTransferencia, setEscolhaDaTransferencia] = useState<EscolhaInicial>({ transferenciaId: null, contaId: null });
+  function abrirTransferencia(s?: SugestaoMovimento) {
+    const escolha = escolhaInicial(m, contasParaTransferencia ?? [], s);
+    setEscolhaDaTransferencia(escolha);
+    setTransferencia(decisaoDaEscolha(escolha));
+    setModo('transferencia');
   }
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
   const [nota, setNota] = useState('');
@@ -122,6 +142,10 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
       abrirAcerto();
       return;
     }
+    if (s.decisao === 'transferencia') {
+      abrirTransferencia(s);
+      return;
+    }
     if (s.decisao === 'vinculo') {
       setChave(chaveDoCandidato(s));
       setModo('vinculo');
@@ -146,6 +170,55 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     </View>
   );
 
+  const passoDaTransferencia = (
+    <View style={styles.bloco}>
+      <TransferenciaEntreContas
+        movimento={m}
+        contas={contasParaTransferencia ?? []}
+        saida={saida}
+        inicial={escolhaDaTransferencia}
+        onEscolher={setTransferencia}
+        onCadastrarConta={onCadastrarConta}
+      />
+      <Rodape
+        podeConcluir={transferencia != null && !gravando}
+        gravando={gravando}
+        onConcluir={() => gravar(transferencia!)}
+        onVoltar={() => setModo('escolher')}
+        irParaProxima={irParaProxima}
+        onAlternarProxima={onAlternarProxima}
+      />
+    </View>
+  );
+
+  // desfazer uma transferência mexe também na outra conta: confirma antes
+  function desfazer() {
+    if (m.decisao?.tipo !== 'transferencia') {
+      onDesfazer();
+      return;
+    }
+    confirmar(
+      {
+        titulo: 'Desfazer transferência',
+        mensagem: 'O saldo das duas contas volta ao que era. Se a linha da outra conta estiver ligada, ela também volta para revisão.',
+        textoConfirmar: 'Desfazer',
+      },
+      () => { onDesfazer(); }
+    );
+  }
+
+  // marcada antes só como "transferência": pode ganhar a outra conta
+  const semOutraConta = comTransferencia && m.decisao?.tipo === 'sem_lancamento' && m.decisao.motivo === 'transferencia';
+
+  if (m.status === 'resolvido' && modo === 'transferencia') {
+    return (
+      <ScrollView contentContainerStyle={styles.container}>
+        {evidencia}
+        {passoDaTransferencia}
+      </ScrollView>
+    );
+  }
+
   if (m.status === 'resolvido') {
     return (
       <ScrollView contentContainerStyle={styles.container}>
@@ -154,7 +227,13 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           <Text style={styles.resolvidoTitulo}>Resolvido</Text>
           <Text style={styles.resolvidoTexto}>{resumoDecisao(m)}</Text>
         </View>
-        <Pressable onPress={onDesfazer}>
+        {semOutraConta && (
+          <Pressable style={styles.opcao} onPress={() => abrirTransferencia()}>
+            <Text style={styles.opcaoTitulo}>Informar a outra conta</Text>
+            <Text style={styles.opcaoTexto}>Hoje o saldo da outra conta não muda.</Text>
+          </Pressable>
+        )}
+        <Pressable onPress={desfazer}>
           <Text style={styles.link}>Desfazer e revisar de novo</Text>
         </Pressable>
         <Text style={styles.ajuda}>
@@ -162,6 +241,8 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
             ? 'Desfazer não apaga o estorno; para apagar, exclua em Despesas.'
             : m.decisao?.tipo === 'acerto'
               ? 'Desfazer não apaga o pagamento; para apagar, exclua no acerto da casa.'
+              : m.decisao?.tipo === 'transferencia'
+              ? 'Desfazer cancela a transferência: o saldo das duas contas volta.'
               : 'Desfazer não apaga a despesa ou receita criada.'}
         </Text>
       </ScrollView>
@@ -238,6 +319,14 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
             <Pressable style={styles.opcao} onPress={abrirAcerto}>
               <Text style={styles.opcaoTitulo}>Pagamento de acerto</Text>
               <Text style={styles.opcaoTexto}>{saida ? 'Você acertou contas com alguém da casa.' : 'Alguém da casa acertou contas.'}</Text>
+            </Pressable>
+          )}
+          {comTransferencia && (
+            <Pressable style={styles.opcao} onPress={() => abrirTransferencia()}>
+              <Text style={styles.opcaoTitulo}>Transferência entre contas</Text>
+              <Text style={styles.opcaoTexto}>
+                {saida ? 'Foi para outra conta da mesma pessoa titular.' : 'Veio de outra conta da mesma pessoa titular.'}
+              </Text>
             </Pressable>
           )}
           <Pressable style={styles.opcao} onPress={() => setModo('sem_lancamento')}>
@@ -342,6 +431,8 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
         </View>
       )}
 
+      {modo === 'transferencia' && passoDaTransferencia}
+
       {modo === 'sem_lancamento' && (
         <View style={styles.bloco}>
           {MOTIVOS.map((mot) => (
@@ -349,6 +440,11 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               <Text style={styles.candidatoTitulo}>{ROTULO_MOTIVO[mot]}</Text>
             </Pressable>
           ))}
+          {comTransferencia && motivo === 'transferencia' && (
+            <Text style={styles.ajuda}>
+              Assim o saldo da outra conta não muda. Se ela é da mesma pessoa titular, use "Transferência entre contas".
+            </Text>
+          )}
           <TextInput style={styles.input} value={nota} onChangeText={setNota} placeholder="Observação (opcional)" />
           <Rodape
             podeConcluir={motivo != null && !gravando}

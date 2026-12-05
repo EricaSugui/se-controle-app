@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { formatCurrency } from '@/src/utils/formatters';
+import { decisaoDaEscolha, textoDaRegistrada, type EscolhaInicial } from '@/src/utils/transferencia';
+import { cores, raio } from '@/src/theme/tokens';
+import type { ContaDeTransferencia, DecisaoMovimentoInput, MovimentoRevisao } from '@/src/types';
+
+type Props = {
+  movimento: MovimentoRevisao;
+  contas: ContaDeTransferencia[];
+  saida: boolean;
+  inicial: EscolhaInicial;
+  /** null enquanto a escolha não está completa. */
+  onEscolher: (decisao: DecisaoMovimentoInput | null) => void;
+  onCadastrarConta: () => void;
+};
+
+// A linha é dinheiro que mudou de conta: ligar à transferência que o outro lado
+// já registrou, ou registrar uma escolhendo a outra conta.
+export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial, onEscolher, onCadastrarConta }: Props) {
+  const registradas = m.transferencias_registradas ?? [];
+  const [escolha, setEscolha] = useState(inicial);
+
+  function escolher(nova: EscolhaInicial) {
+    setEscolha(nova);
+    onEscolher(decisaoDaEscolha(nova));
+  }
+
+  return (
+    <View style={styles.bloco}>
+      {registradas.length > 0 && (
+        <>
+          <Text style={styles.titulo}>Já registrada pelo outro lado</Text>
+          {registradas.map((t) => {
+            const texto = textoDaRegistrada(t, saida);
+            return (
+              <Pressable
+                key={t.id}
+                style={[styles.opcao, escolha.transferenciaId === t.id && styles.ativa]}
+                onPress={() => escolher({ transferenciaId: t.id, contaId: null })}
+              >
+                <Text style={styles.opcaoTitulo}>{texto.titulo}</Text>
+                <Text style={styles.detalhe}>{formatCurrency(t.valor)} · {texto.detalhe}</Text>
+              </Pressable>
+            );
+          })}
+          {contas.length > 0 && (
+            <Text style={styles.detalhe}>Se for a mesma, ligue a ela: registrar outra conta duas vezes.</Text>
+          )}
+        </>
+      )}
+
+      {contas.length > 0 ? (
+        <>
+          <Text style={styles.titulo}>
+            {registradas.length > 0 ? 'Ou registrar outra: ' : ''}
+            {saida ? 'para qual conta foi?' : 'de qual conta veio?'}
+          </Text>
+          <View style={styles.fichas}>
+            {contas.map((c) => (
+              <Pressable
+                key={c.id}
+                style={[styles.ficha, escolha.contaId === c.id && styles.ativa]}
+                onPress={() => escolher({ transferenciaId: null, contaId: c.id })}
+              >
+                <Text style={styles.fichaTexto}>{c.nome}{c.tipo === 'aplicacao' ? ' (aplicação)' : ''}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </>
+      ) : (
+        <Text style={styles.detalhe}>Não há outra conta da mesma pessoa titular no Tenência.</Text>
+      )}
+
+      <Pressable onPress={onCadastrarConta}>
+        <Text style={styles.link}>A outra conta não está aqui: cadastrar</Text>
+      </Pressable>
+
+      <Text style={styles.detalhe}>Muda o saldo das duas contas. Não é gasto nem receita.</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bloco:       { gap: 8 },
+  titulo:      { fontSize: 14, fontWeight: '600', marginTop: 4 },
+  opcao:       { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12, gap: 2 },
+  opcaoTitulo: { fontSize: 14, fontWeight: '500' },
+  detalhe:     { fontSize: 13, color: cores.textoMedio },
+  fichas:      { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  ficha:       { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 10, paddingHorizontal: 14 },
+  fichaTexto:  { fontSize: 14 },
+  ativa:       { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  link:        { color: cores.primaria, fontSize: 14, paddingVertical: 4 },
+});
