@@ -1,7 +1,7 @@
 // Regras de tela da importação de extrato (P4a). Plano: se-controle-workspace,
 // docs/planos/importacao-extrato-p4a.md, seções 5 e 8.
 
-import { textoDoOutroLado } from './transferencia';
+import { textoDoOutroLado, tituloDaTransferencia } from './transferencia';
 import type {
   CandidatoMovimento,
   DecisaoMovimento,
@@ -172,7 +172,7 @@ export function resumoCurtoDaDecisao(d: DecisaoMovimento): string {
   if (d.tipo === 'acerto') return `Acerto · ${d.registro.de_nome} → ${d.registro.para_nome}`;
   if (d.tipo === 'transferencia') {
     const r = d.registro;
-    return `Transferência ${textoDoOutroLado(r.sentido, r.outra_conta_nome)}${r.falta_outro_lado ? ' · falta o outro lado' : ''}`;
+    return `${tituloDaTransferencia(r.sentido, r)}${r.falta_outro_lado ? ' · falta o outro lado' : ''}`;
   }
   if (d.tipo === 'receita') return `Receita${d.registro.origem_nome ? ` · ${d.registro.origem_nome}` : ''}`;
   const parcela = d.parcela && d.registro.total_parcelas ? ` · parcela ${d.parcela}/${d.registro.total_parcelas}` : '';
@@ -209,6 +209,8 @@ type Nomes = {
   origem?: (id: number) => string | undefined;
   /** Outra conta da mesma pessoa titular, para a transferência. */
   conta?: (id: number) => string | undefined;
+  /** Pessoa titular da conta, quando é de outra pessoa (repasse). */
+  repasseDe?: (id: number) => string | undefined;
 };
 
 /** Texto curto da sugestão, para a lista e o painel. */
@@ -222,9 +224,11 @@ export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}, entrada =
       return 'Parece um pagamento de acerto já registrado';
     case 'transferencia': {
       if ('transferencia_id' in s) return 'Parece uma transferência já registrada pelo outro lado';
-      const conta = s.conta_id != null ? nomes.conta?.(s.conta_id) : undefined;
+      const pessoa = s.conta_id != null ? nomes.repasseDe?.(s.conta_id) : undefined;
+      const conta = pessoa ?? (s.conta_id != null ? nomes.conta?.(s.conta_id) : undefined);
+      const tipo = pessoa ? 'repasse' : 'transferência';
       const lado = conta ? ` ${textoDoOutroLado(entrada ? 'de' : 'para', conta)}` : ' entre contas';
-      return s.origem === 'memoria' ? `Como da última vez: transferência${lado}` : `Parece transferência${lado}`;
+      return s.origem === 'memoria' ? `Como da última vez: ${tipo}${lado}` : `Parece ${tipo}${lado}`;
     }
     case 'vinculo':
       if (s.parcela) return `Parece a parcela ${s.parcela} de uma compra que você já lançou`;

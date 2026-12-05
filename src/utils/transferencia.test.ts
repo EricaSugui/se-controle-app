@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
-import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaRegistrada } from './transferencia';
+import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaRegistrada, tituloDaTransferencia } from './transferencia';
 
-const conta = (id: number) => ({ id, nome: `Conta ${id}`, tipo: 'debito' as const });
-const registrada = (id: number) => ({ id, outra_conta_nome: 'Corrente', valor: 500, data: '2026-09-05', dias_de_diferenca: 2 });
+const conta = (id: number, repasse = false) => ({ id, nome: `Conta ${id}`, tipo: 'debito' as const, titular_nome: repasse ? 'Bia' : 'Ana', repasse });
+const registrada = (id: number) => ({
+  id, outra_conta_nome: 'Corrente', outra_titular_nome: 'Ana', repasse: false, valor: 500, data: '2026-09-05', dias_de_diferenca: 2,
+});
 
 describe('transferência na revisão', () => {
   it('aparece em conta, mesmo sem outra cadastrada, e nunca em fatura', () => {
@@ -25,6 +27,13 @@ describe('transferência na revisão', () => {
     });
     expect(decisaoDaEscolha(escolhaInicial(m, [conta(1)]))).toEqual({ transferencia_nova: { conta_id: 1 } });
     expect(decisaoDaEscolha(escolhaInicial(m, [conta(1), conta(2)]))).toBeNull();
+  });
+
+  it('repasse não vem marcado sozinho e diz para quem foi', () => {
+    expect(decisaoDaEscolha(escolhaInicial({}, [conta(1, true)]))).toBeNull();
+    expect(decisaoDaEscolha(escolhaInicial({}, [conta(1), conta(2, true)]))).toEqual({ transferencia_nova: { conta_id: 1 } });
+    expect(tituloDaTransferencia('para', { repasse: true, outra_conta_nome: 'Corrente', outra_titular_nome: 'Bia' })).toBe('Repasse para Bia (Corrente)');
+    expect(tituloDaTransferencia('de', { repasse: true, outra_conta_nome: null, outra_titular_nome: 'Bia' })).toBe('Repasse de Bia');
   });
 
   it('diz o lado e a diferença de dias', () => {

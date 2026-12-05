@@ -491,7 +491,8 @@ export type TipoEventoProjecao =
   | 'fatura'
   | 'despesa_esperada'
   | 'pagamento_acerto'
-  | 'transferencia';
+  | 'transferencia'
+  | 'repasse';
 
 export type EventoProjecao = {
   data: string;
@@ -756,15 +757,24 @@ export type DecisaoMovimento =
       tipo: 'transferencia';
       transferencia_id: number;
       decidido_em: string;
-      registro: { sentido: 'para' | 'de'; outra_conta_nome: string | null; outra_conta_tipo: TipoCartaoConta; falta_outro_lado: boolean };
+      registro: {
+        sentido: 'para' | 'de';
+        outra_conta_nome: string | null;
+        outra_conta_tipo: TipoCartaoConta;
+        outra_titular_nome: string;
+        repasse: boolean; // titulares diferentes
+        falta_outro_lado: boolean;
+      };
     };
 
-export type ContaDeTransferencia = { id: number; nome: string; tipo: TipoCartaoConta };
+export type ContaDeTransferencia = { id: number; nome: string; tipo: TipoCartaoConta; titular_nome: string; repasse: boolean };
 
 // registrada pelo outro lado, esperando a linha desta conta
 export type TransferenciaRegistrada = {
   id: number;
   outra_conta_nome: string | null;
+  outra_titular_nome: string;
+  repasse: boolean;
   valor: number;
   data: string;
   dias_de_diferenca: number;

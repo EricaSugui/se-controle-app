@@ -15,16 +15,26 @@ type Props = {
   onCadastrarConta: () => void;
 };
 
-// A linha é dinheiro que mudou de conta: ligar à transferência que o outro lado
-// já registrou, ou registrar uma escolhendo a outra conta.
+// A linha é dinheiro que mudou de conta: ligar ao que o outro lado já
+// registrou, ou registrar escolhendo a outra conta (de outra pessoa, é repasse).
 export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial, onEscolher, onCadastrarConta }: Props) {
   const registradas = m.transferencias_registradas ?? [];
   const [escolha, setEscolha] = useState(inicial);
+  const proprias = contas.filter((c) => !c.repasse);
+  const deOutros = contas.filter((c) => c.repasse);
+  const repasse =
+    deOutros.some((c) => c.id === escolha.contaId) || registradas.some((t) => t.repasse && t.id === escolha.transferenciaId);
 
   function escolher(nova: EscolhaInicial) {
     setEscolha(nova);
     onEscolher(decisaoDaEscolha(nova));
   }
+
+  const ficha = (c: ContaDeTransferencia, rotulo: string) => (
+    <Pressable key={c.id} style={[styles.ficha, escolha.contaId === c.id && styles.ativa]} onPress={() => escolher({ transferenciaId: null, contaId: c.id })}>
+      <Text style={styles.fichaTexto}>{rotulo}</Text>
+    </Pressable>
+  );
 
   return (
     <View style={styles.bloco}>
@@ -50,33 +60,31 @@ export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial,
         </>
       )}
 
-      {contas.length > 0 ? (
+      {registradas.length > 0 && contas.length > 0 && <Text style={styles.titulo}>Ou registrar outra</Text>}
+      {proprias.length > 0 && (
         <>
-          <Text style={styles.titulo}>
-            {registradas.length > 0 ? 'Ou registrar outra: ' : ''}
-            {saida ? 'para qual conta foi?' : 'de qual conta veio?'}
-          </Text>
-          <View style={styles.fichas}>
-            {contas.map((c) => (
-              <Pressable
-                key={c.id}
-                style={[styles.ficha, escolha.contaId === c.id && styles.ativa]}
-                onPress={() => escolher({ transferenciaId: null, contaId: c.id })}
-              >
-                <Text style={styles.fichaTexto}>{c.nome}{c.tipo === 'aplicacao' ? ' (aplicação)' : ''}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <Text style={styles.titulo}>{saida ? 'Para qual conta da mesma pessoa foi?' : 'De qual conta da mesma pessoa veio?'}</Text>
+          <View style={styles.fichas}>{proprias.map((c) => ficha(c, `${c.nome}${c.tipo === 'aplicacao' ? ' (aplicação)' : ''}`))}</View>
         </>
-      ) : (
-        <Text style={styles.detalhe}>Não há outra conta da mesma pessoa titular no Tenência.</Text>
       )}
+      {deOutros.length > 0 && (
+        <>
+          <Text style={styles.titulo}>{saida ? 'Repasse: para outra pessoa' : 'Repasse: de outra pessoa'}</Text>
+          <View style={styles.fichas}>{deOutros.map((c) => ficha(c, `${c.titular_nome} · ${c.nome}`))}</View>
+        </>
+      )}
+      {contas.length === 0 && <Text style={styles.detalhe}>Não há outra conta que você acompanhe no Tenência.</Text>}
 
       <Pressable onPress={onCadastrarConta}>
         <Text style={styles.link}>A outra conta não está aqui: cadastrar</Text>
       </Pressable>
 
-      <Text style={styles.detalhe}>Muda o saldo das duas contas. Não é gasto nem receita.</Text>
+      <Text style={styles.detalhe}>
+        Muda o saldo das duas contas. Não é gasto nem receita{repasse ? ', e não mexe no acerto da casa' : ''}.
+      </Text>
+      <Text style={styles.detalhe}>
+        Só aparecem contas que você acompanha. Dinheiro para a conta de alguém que você não acompanha ainda não dá para registrar aqui.
+      </Text>
     </View>
   );
 }

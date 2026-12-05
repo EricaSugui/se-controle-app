@@ -21,6 +21,7 @@ const LABEL_EVENTO: Record<TipoEventoProjecao, string> = {
   parcela_debito: 'Parcela',
   pagamento_acerto: 'Acerto',
   transferencia: 'Transferência',
+  repasse: 'Repasse',
   fatura: 'Fatura',
   despesa_esperada: 'Despesa esperada',
 };

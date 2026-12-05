@@ -84,6 +84,7 @@ export default function RevisaoImportacaoScreen() {
       casa: (i) => catalogo.casas.get(i),
       origem: (i) => catalogo.origens.get(i),
       conta: (i) => dados?.contas_para_transferencia?.find((c) => c.id === i)?.nome,
+      repasseDe: (i) => dados?.contas_para_transferencia?.find((c) => c.id === i && c.repasse)?.titular_nome,
     }),
     [catalogo, dados]
   );

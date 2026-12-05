@@ -1,4 +1,5 @@
-// Transferência entre contas do mesmo titular, na revisão do extrato.
+// Transferência entre contas na revisão do extrato. Entre contas de titulares
+// diferentes é um repasse.
 
 import { formatDate } from './formatters';
 import type { ContaDeTransferencia, DecisaoMovimentoInput, MovimentoRevisao, SugestaoMovimento, TransferenciaRegistrada } from '../types';
@@ -10,10 +11,19 @@ export const cabeTransferencia = (contas: ContaDeTransferencia[] | undefined, co
 /** "para Nubank" na saída, "de Nubank" na entrada. */
 export const textoDoOutroLado = (sentido: 'para' | 'de', nome: string | null) => `${sentido} ${nome ?? 'outra conta'}`;
 
+/** "Transferência para Nubank" ou "Repasse de Bia (Corrente)". */
+export function tituloDaTransferencia(
+  sentido: 'para' | 'de',
+  t: { repasse: boolean; outra_conta_nome: string | null; outra_titular_nome: string }
+): string {
+  if (!t.repasse) return `Transferência ${textoDoOutroLado(sentido, t.outra_conta_nome)}`;
+  return `Repasse ${sentido} ${t.outra_titular_nome}${t.outra_conta_nome ? ` (${t.outra_conta_nome})` : ''}`;
+}
+
 export function textoDaRegistrada(t: TransferenciaRegistrada, saida: boolean): { titulo: string; detalhe: string } {
   const dias = t.dias_de_diferenca;
   return {
-    titulo: `Transferência ${textoDoOutroLado(saida ? 'para' : 'de', t.outra_conta_nome)}`,
+    titulo: tituloDaTransferencia(saida ? 'para' : 'de', t),
     detalhe: `${formatDate(t.data)}${dias > 0 ? ` (${dias} ${dias === 1 ? 'dia' : 'dias'} de diferença)` : ''}`,
   };
 }
@@ -23,7 +33,7 @@ export type EscolhaInicial = { transferenciaId: number | null; contaId: number |
 /**
  * O que já vem marcado ao abrir o passo: a transferência que espera esta linha,
  * quando é uma só; havendo registradas, nenhuma conta nova (evita duplicar);
- * senão a conta da sugestão, ou a única que existe.
+ * senão a conta da sugestão, ou a única da mesma pessoa (repasse não vem marcado).
  */
 export function escolhaInicial(
   m: Pick<MovimentoRevisao, 'transferencias_registradas'>,
@@ -38,7 +48,8 @@ export function escolhaInicial(
   if (sugerida == null && registradas.length > 0) {
     return { transferenciaId: registradas.length === 1 ? registradas[0].id : null, contaId: null };
   }
-  return { transferenciaId: null, contaId: sugerida ?? (contas.length === 1 ? contas[0].id : null) };
+  const proprias = contas.filter((c) => !c.repasse);
+  return { transferenciaId: null, contaId: sugerida ?? (proprias.length === 1 ? proprias[0].id : null) };
 }
 
 export function decisaoDaEscolha(e: EscolhaInicial): DecisaoMovimentoInput | null {

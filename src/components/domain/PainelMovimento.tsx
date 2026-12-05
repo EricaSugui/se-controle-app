@@ -7,7 +7,7 @@ import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar
 import { PagamentoDeAcerto } from '@/src/components/domain/PagamentoDeAcerto';
 import { TransferenciaEntreContas } from '@/src/components/domain/TransferenciaEntreContas';
 import { cabePagamentoDeAcerto } from '@/src/utils/pagamentoDeAcerto';
-import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDoOutroLado, type EscolhaInicial } from '@/src/utils/transferencia';
+import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, tituloDaTransferencia, type EscolhaInicial } from '@/src/utils/transferencia';
 import { confirmar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { formatarEmMoeda } from '@/src/utils/moeda';
@@ -43,6 +43,7 @@ export type NomesDoCatalogo = {
   casa: (id: number) => string | undefined;
   origem: (id: number) => string | undefined;
   conta: (id: number) => string | undefined;
+  repasseDe: (id: number) => string | undefined;
 };
 
 type Props = {
@@ -55,7 +56,7 @@ type Props = {
   contaTipo?: string | null;
   /** Casas em que a linha pode virar pagamento de acerto. */
   casasParaAcerto?: CasaParaAcerto[];
-  /** Outras contas do mesmo titular; ausente quando o backend não tem transferência. */
+  /** Outras contas que a pessoa importa; ausente quando o backend não tem transferência. */
   contasParaTransferencia?: ContaDeTransferencia[];
   onCadastrarConta: () => void;
   /** Grava a decisão; o pai recarrega a lista e decide se vai para a próxima. */
@@ -83,7 +84,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   }
   if (d.tipo === 'transferencia') {
     const r = d.registro;
-    return `Transferência ${textoDoOutroLado(r.sentido, r.outra_conta_nome)}${r.falta_outro_lado ? '. Falta ligar a linha do extrato da outra conta.' : ''}`;
+    return `${tituloDaTransferencia(r.sentido, r)}${r.falta_outro_lado ? '. Falta ligar a linha do extrato da outra conta.' : ''}`;
   }
   if (d.tipo === 'receita') {
     const r = d.registro;
@@ -199,7 +200,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     }
     confirmar(
       {
-        titulo: 'Desfazer transferência',
+        titulo: m.decisao.registro.repasse ? 'Desfazer repasse' : 'Desfazer transferência',
         mensagem: 'O saldo das duas contas volta ao que era. Se a linha da outra conta estiver ligada, ela também volta para revisão.',
         textoConfirmar: 'Desfazer',
       },
@@ -242,7 +243,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
             : m.decisao?.tipo === 'acerto'
               ? 'Desfazer não apaga o pagamento; para apagar, exclua no acerto da casa.'
               : m.decisao?.tipo === 'transferencia'
-              ? 'Desfazer cancela a transferência: o saldo das duas contas volta.'
+              ? 'Desfazer cancela a operação inteira: o saldo das duas contas volta.'
               : 'Desfazer não apaga a despesa ou receita criada.'}
         </Text>
       </ScrollView>
@@ -323,9 +324,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           )}
           {comTransferencia && (
             <Pressable style={styles.opcao} onPress={() => abrirTransferencia()}>
-              <Text style={styles.opcaoTitulo}>Transferência entre contas</Text>
+              <Text style={styles.opcaoTitulo}>Transferência ou repasse</Text>
               <Text style={styles.opcaoTexto}>
-                {saida ? 'Foi para outra conta da mesma pessoa titular.' : 'Veio de outra conta da mesma pessoa titular.'}
+                {saida ? 'O dinheiro foi para outra conta.' : 'O dinheiro veio de outra conta.'}
               </Text>
             </Pressable>
           )}
@@ -442,7 +443,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           ))}
           {comTransferencia && motivo === 'transferencia' && (
             <Text style={styles.ajuda}>
-              Assim o saldo da outra conta não muda. Se ela é da mesma pessoa titular, use "Transferência entre contas".
+              Assim o saldo da outra conta não muda. Se ela está no Tenência, use "Transferência ou repasse".
             </Text>
           )}
           <TextInput style={styles.input} value={nota} onChangeText={setNota} placeholder="Observação (opcional)" />
