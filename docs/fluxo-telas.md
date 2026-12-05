@@ -274,6 +274,11 @@ como "falta o outro lado", exceto quando o destino é uma aplicação sem extrat
 a outra conta. Linha antes marcada só como "transferência" ganha "Informar a outra conta". Desfazer
 cancela a transferência inteira, com confirmação.
 
+Quando os dois extratos já foram importados, a revisão abre com o quadro **Pares encontrados em outros
+extratos**: transferências vêm marcadas, repasses desmarcados, e **Confirmar** liga as duas linhas de
+cada par. Linha com mais de um par possível é listada à parte para escolher nela. Par desfeito não volta
+a ser proposto.
+
 Na revisão de um extrato de conta, a opção **Pagamento de acerto** liga a linha a um pagamento já
 registrado no acerto (com um só parecido, ele vem sugerido) ou registra um novo, escolhendo a casa e
 a outra pessoa. Muda o saldo da conta, abate no acerto e não é gasto nem receita; quem recebeu liga a

@@ -780,6 +780,20 @@ export type TransferenciaRegistrada = {
   dias_de_diferenca: number;
 };
 
+// linha de outro extrato que forma um par com esta
+export type ParDeTransferencia = {
+  movimento_id: number;
+  conta_id: number;
+  conta_nome: string;
+  titular_nome: string;
+  repasse: boolean;
+  data: string;
+  valor: number; // com sinal, como no outro extrato
+  titulo: string;
+  dias_de_diferenca: number;
+  unico: boolean; // cada uma das duas linhas só tem a outra como par
+};
+
 export type PagamentoDeAcertoCandidato = {
   id: number;
   casa_id: number;
@@ -815,6 +829,7 @@ export type SugestaoMovimento =
   | { origem: 'candidato'; decisao: 'vinculo'; tipo: 'compra' | 'receita'; id: number; parcela?: number | null }
   | { origem: 'candidato'; decisao: 'acerto'; pagamento_id: number }
   | { origem: 'candidato'; decisao: 'transferencia'; transferencia_id: number }
+  | { origem: 'candidato'; decisao: 'transferencia'; par_movimento_id: number }
   | { origem: 'memoria' | 'transferencia'; decisao: 'transferencia'; conta_id: number | null };
 
 export type CandidatoMovimento = {
@@ -855,6 +870,7 @@ export type MovimentoRevisao = {
   candidatos: CandidatoMovimento[];
   pagamentos_de_acerto?: PagamentoDeAcertoCandidato[]; // ausente em back antigo
   transferencias_registradas?: TransferenciaRegistrada[];
+  pares_de_transferencia?: ParDeTransferencia[]; // ausente em back antigo
 };
 
 export type FiltroRevisao = 'todos' | 'pendentes' | 'resolvidos';
@@ -886,6 +902,7 @@ export type DecisaoMovimentoInput =
   | { acerto_novo: { casa_id: number; pessoa_id: number } }
   | { transferencia_id: number }
   | { transferencia_nova: { conta_id: number } }
+  | { transferencia_par: { movimento_id: number } }
   | { motivo: MotivoSemLancamento; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
