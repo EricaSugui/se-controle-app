@@ -216,7 +216,9 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   de transferências para zerar, que preenche o registro ao tocar, extrato mensal, registrar
   pagamento/adiantamento; despesas excluídas depois de um acerto aparecem à
   parte, sem contar como pagamento), histórico de acertos confirmados e detalhe do
-  relatório persistente. O usuário pode exportar o snapshot em PDF ou CSV.
+  relatório persistente. Cada acerto mostra **só o seu período** (saldo anterior, despesas
+  novas, mudanças em despesas já acertadas e pagamentos), a lista traz o total do período e
+  **Ver tudo desde o começo** abre a conta inteira. PDF e CSV seguem o que está na tela.
   O combinado pode ser desativado para a casa quando não houver rateio entre
   pessoas; nesse caso cada gasto conta integralmente para quem pagou.
 - **Convidar** — gera convite para entrar numa casa.

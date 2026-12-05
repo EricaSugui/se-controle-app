@@ -620,6 +620,24 @@ export type AcertoRelatorioResumo = {
   nome_casa: string;
   total: number;
   nome_arquivo_base: string;
+  /** Na lista, a partir do contrato 3.33.0: o que entrou neste acerto. */
+  total_periodo?: number;
+  anterior_em?: string | null;
+};
+
+/** O que é de um acerto, em relação aos anteriores da casa. */
+export type AcertoPeriodo = {
+  anterior: { id: number; confirmado_em: string } | null;
+  total: number;
+  participantes: Array<{
+    pessoa_id: number; nome: string; saldo_anterior: number;
+    desembolsado: number; devido: number; pagamentos: number; saldo: number;
+  }>;
+  despesas: AcertoRelatorioDespesa[];
+  mudancas: Array<{ descricao: string; data: string; nome_pessoa: string; valor_anterior: number; valor: number | null }>;
+  pagamentos: AcertoRelatorioTransferencia[];
+  pagamentos_excluidos: AcertoRelatorioTransferencia[];
+  meses: AcertoRelatorioMes[];
 };
 
 export type AcertoRelatorioParticipante = {
@@ -671,6 +689,7 @@ export type AcertoRelatorioEvento = {
 };
 
 export type AcertoRelatorio = AcertoRelatorioResumo & {
+  periodo?: AcertoPeriodo;
   participantes: AcertoRelatorioParticipante[];
   meses: AcertoRelatorioMes[];
   despesas: AcertoRelatorioDespesa[];

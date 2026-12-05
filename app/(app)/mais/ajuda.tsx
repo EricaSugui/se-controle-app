@@ -23,7 +23,7 @@ const SECOES = [
   },
   {
     titulo: 'Acerto de contas',
-    texto: 'Compara quanto cada pessoa deveria pagar com quanto realmente desembolsou, mostrando o saldo entre as pessoas da casa.',
+    texto: 'Compara quanto cada pessoa deveria pagar com quanto realmente desembolsou, mostrando o saldo entre as pessoas da casa. Cada acerto confirmado fica guardado no histórico com o PDF das contas do seu período: o saldo que veio, as despesas novas, o que mudou e os pagamentos. Ver tudo desde o começo mostra a conta inteira.',
   },
   {
     titulo: 'Importar extrato e fatura',
