@@ -764,10 +764,49 @@ export type DecisaoMovimento =
         outra_titular_nome: string;
         repasse: boolean; // titulares diferentes
         falta_outro_lado: boolean;
+        valor_outra_linha?: number | null; // com sinal; nulo se só esta linha está ligada
+        // repasse registrado escolhendo só a pessoa (ausentes em back antigo)
+        pendente_de_confirmacao?: boolean;
+        contestado?: boolean;
+        contestacao?: string | null;
+        quita_casa_nome?: string | null;
       };
     };
 
-export type ContaDeTransferencia = { id: number; nome: string; tipo: TipoCartaoConta; titular_nome: string; repasse: boolean };
+export type CasaParaQuitar = { id: number; nome: string };
+
+export type ContaDeTransferencia = {
+  id: number;
+  nome: string;
+  tipo: TipoCartaoConta;
+  titular_nome: string;
+  repasse: boolean;
+  casas_para_quitar?: CasaParaQuitar[];
+};
+
+// repasse escolhendo só a pessoa, sem acesso à conta dela
+export type PessoaParaRepasse = { id: number; nome: string; casas_para_quitar: CasaParaQuitar[] };
+
+export type Repasse = {
+  id: number;
+  valor: number;
+  data: string;
+  de_id: number;
+  de_nome: string;
+  para_id: number;
+  para_nome: string;
+  esperando_nome: string;
+  esperando_envia: boolean; // quem responde é quem enviou
+  criada_por_nome: string | null;
+  quita_casa_nome: string | null;
+  contestado: boolean;
+  contestacao: string | null;
+  posso_desfazer: boolean;
+};
+
+export type RepasseParaResponder = Repasse & { contas: { id: number; nome: string }[] };
+
+export type ListaDeRepasses = { para_responder: RepasseParaResponder[]; aguardando: Repasse[] };
 
 // registrada pelo outro lado, esperando a linha desta conta
 export type TransferenciaRegistrada = {
@@ -778,6 +817,34 @@ export type TransferenciaRegistrada = {
   valor: number;
   data: string;
   dias_de_diferenca: number;
+};
+
+// linha de outro extrato que forma um par com esta
+export type ParDeTransferencia = {
+  movimento_id: number;
+  conta_id: number;
+  conta_nome: string;
+  titular_nome: string;
+  repasse: boolean;
+  data: string;
+  valor: number; // com sinal, como no outro extrato
+  titulo: string;
+  dias_de_diferenca: number;
+  unico: boolean; // cada uma das duas linhas só tem a outra como par
+};
+
+// o que dá para ligar à mão: qualquer valor, até 15 dias
+export type OpcoesDeTransferencia = {
+  valor: number;
+  linhas: Omit<ParDeTransferencia, 'unico'>[];
+  transferencias: TransferenciaRegistrada[];
+};
+
+export type EventoDaTransferencia = {
+  tipo: 'criada' | 'linha_ligada' | 'linha_solta' | 'confirmada' | 'contestada' | 'desfeita';
+  pessoa_nome: string | null;
+  conta_nome: string | null; // nulo sem acesso à conta
+  em: string;
 };
 
 export type PagamentoDeAcertoCandidato = {
@@ -815,6 +882,7 @@ export type SugestaoMovimento =
   | { origem: 'candidato'; decisao: 'vinculo'; tipo: 'compra' | 'receita'; id: number; parcela?: number | null }
   | { origem: 'candidato'; decisao: 'acerto'; pagamento_id: number }
   | { origem: 'candidato'; decisao: 'transferencia'; transferencia_id: number }
+  | { origem: 'candidato'; decisao: 'transferencia'; par_movimento_id: number }
   | { origem: 'memoria' | 'transferencia'; decisao: 'transferencia'; conta_id: number | null };
 
 export type CandidatoMovimento = {
@@ -855,6 +923,7 @@ export type MovimentoRevisao = {
   candidatos: CandidatoMovimento[];
   pagamentos_de_acerto?: PagamentoDeAcertoCandidato[]; // ausente em back antigo
   transferencias_registradas?: TransferenciaRegistrada[];
+  pares_de_transferencia?: ParDeTransferencia[]; // ausente em back antigo
 };
 
 export type FiltroRevisao = 'todos' | 'pendentes' | 'resolvidos';
@@ -875,6 +944,7 @@ export type RevisaoImportacao = {
   conferencia?: ConferenciaFatura | null;
   casas_para_acerto?: CasaParaAcerto[];
   contas_para_transferencia?: ContaDeTransferencia[];
+  pessoas_para_repasse?: PessoaParaRepasse[];
 };
 
 export type DecisaoMovimentoInput =
@@ -885,7 +955,10 @@ export type DecisaoMovimentoInput =
   | { acerto_pagamento_id: number }
   | { acerto_novo: { casa_id: number; pessoa_id: number } }
   | { transferencia_id: number }
-  | { transferencia_nova: { conta_id: number } }
+  | { transferencia_nova: { conta_id: number; quita_casa_id?: number } }
+  | { repasse_pessoa: { pessoa_id: number; quita_casa_id?: number } }
+  | { transferencia_par: { movimento_id: number } }
+  | { transferencia_manual: { movimento_id: number } | { transferencia_id: number } }
   | { motivo: MotivoSemLancamento; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
