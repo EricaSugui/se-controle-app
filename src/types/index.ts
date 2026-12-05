@@ -576,6 +576,7 @@ export type PagamentoAcerto = {
   data: string;
   observacao: string | null;
   lancado_por_id: number | null;
+  tipo?: 'pagamento' | 'estorno'; // estorno: aviso de despesa cancelada, não é dinheiro pago
 };
 
 export type TipoAvisoAcerto =
@@ -596,7 +597,15 @@ export type AcertoContas = {
   saldos: SaldoAcertoPessoa[];
   meses: AcertoMes[]; // mais recente primeiro
   pagamentos: PagamentoAcerto[];
+  despesas_canceladas?: DespesaCanceladaNoAcerto[]; // ausente em back antigo
   avisos: AvisoAcerto[];
+};
+
+export type DespesaCanceladaNoAcerto = {
+  compra_id: number;
+  descricao: string;
+  data: string;
+  valor: number;
 };
 
 export type AcertoRelatorioResumo = {
@@ -956,4 +965,58 @@ export type RevisaoFiscal = {
   ano: number;
   resumo: { pendentes: number; dedutiveis: number; nao_dedutiveis: number };
   itens: ItemRevisaoFiscal[];
+};
+
+// Conferência com o saldo do banco (contrato 3.25.0). `total` de cada grupo é
+// quanto ele pesa na diferença (banco − Tenência).
+export type ItemConferencia = {
+  tipo: 'linha' | 'compra' | 'receita' | 'fatura';
+  id: number;
+  data: string;
+  valor: number;
+  descricao: string;
+  situacao?: string;
+};
+
+export type GrupoConferencia = { total: number; itens: ItemConferencia[] };
+
+export type ConferenciaSaldo = {
+  conta: { id: number; nome: string; saldo_base: number | null; saldo_base_data: string | null };
+  data: string;
+  saldo_banco: number;
+  situacao: 'ok' | 'sem_saldo_base' | 'antes_do_saldo_base';
+  saldo_tenencia: number | null;
+  diferenca: number | null;
+  linhas_sem_efeito: GrupoConferencia;
+  faturas: { total: number; pagas: ItemConferencia[]; contadas: ItemConferencia[] };
+  lancamentos_sem_linha: GrupoConferencia;
+  datas_ou_valores: GrupoConferencia;
+  sem_explicacao: number;
+  dias: { data: string; banco: number; tenencia: number; diferenca: number }[];
+  primeiro_dia_diferente: string | null;
+  dias_sao_pista: boolean;
+  sem_extrato: { de: string; ate: string }[];
+  dia_em_aberto: boolean;
+  no_inicio: { data: string; banco: number; tenencia: number; diferenca: number } | null;
+  opcoes_de_acerto: OpcaoDeAcerto[];
+  ultimo_ajuste: AjusteDeSaldo | null;
+};
+
+export type OpcaoDeAcerto = { opcao: 'inicio_extrato' | 'dia_conferido'; data: string; saldo: number; diferenca_depois: number };
+
+export type AjusteDeSaldo = {
+  id: number;
+  saldo_anterior: number | null;
+  data_anterior: string | null;
+  saldo_novo: number;
+  data_nova: string;
+  feito_por_nome: string | null;
+  criado_em: string;
+  pode_desfazer: boolean;
+};
+
+export type ConferenciaDaImportacao = {
+  cartao_conta_id: number;
+  conferencia: ConferenciaSaldo | null;
+  motivo: 'fatura' | 'arquivo_sem_saldo' | null;
 };
