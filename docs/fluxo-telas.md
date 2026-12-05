@@ -266,6 +266,14 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 
 ## Conferir saldo
 
+Na revisão de um extrato de conta, **Transferência ou repasse** registra que o dinheiro foi para
+(ou veio de) outra conta: o saldo das duas muda na hora e não é gasto nem receita. Só aparecem
+contas que a pessoa acompanha; as de outra pessoa titular ficam à parte, como **repasse** (não mexe
+no acerto). A linha do outro extrato se liga à mesma transferência (vem sugerida), e até lá ela aparece
+como "falta o outro lado", exceto quando o destino é uma aplicação sem extrato. Dali dá para cadastrar
+a outra conta. Linha antes marcada só como "transferência" ganha "Informar a outra conta". Desfazer
+cancela a transferência inteira, com confirmação.
+
 Na revisão de um extrato de conta, a opção **Pagamento de acerto** liga a linha a um pagamento já
 registrado no acerto (com um só parecido, ele vem sugerido) ou registra um novo, escolhendo a casa e
 a outra pessoa. Muda o saldo da conta, abate no acerto e não é gasto nem receita; quem recebeu liga a
