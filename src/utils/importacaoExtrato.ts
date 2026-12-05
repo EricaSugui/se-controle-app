@@ -1,7 +1,7 @@
 // Regras de tela da importação de extrato (P4a). Plano: se-controle-workspace,
 // docs/planos/importacao-extrato-p4a.md, seções 5 e 8.
 
-import { textoDoOutroLado, tituloDaTransferencia } from './transferencia';
+import { textoDoOutroLado, tituloDaTransferencia, tituloDoPar } from './transferencia';
 import type {
   CandidatoMovimento,
   DecisaoMovimento,
@@ -9,6 +9,7 @@ import type {
   ImportacaoExtrato,
   MotivoSemLancamento,
   MovimentoRevisao,
+  ParDeTransferencia,
   SugestaoMovimento,
 } from '../types';
 import { MOEDAS_ESTRANGEIRAS, type CamposMoeda } from './moeda';
@@ -214,7 +215,7 @@ type Nomes = {
 };
 
 /** Texto curto da sugestão, para a lista e o painel. */
-export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}, entrada = false): string {
+export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}, entrada = false, pares: ParDeTransferencia[] = []): string {
   switch (s.decisao) {
     case 'sem_lancamento': {
       const motivo = ROTULO_MOTIVO[s.motivo];
@@ -224,6 +225,10 @@ export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}, entrada =
       return 'Parece um pagamento de acerto já registrado';
     case 'transferencia': {
       if ('transferencia_id' in s) return 'Parece uma transferência já registrada pelo outro lado';
+      if ('par_movimento_id' in s) {
+        const par = pares.find((p) => p.movimento_id === s.par_movimento_id);
+        return par ? `Par encontrado: ${tituloDoPar({ valor: entrada ? 1 : -1 }, par)}` : 'Par encontrado no extrato de outra conta';
+      }
       const pessoa = s.conta_id != null ? nomes.repasseDe?.(s.conta_id) : undefined;
       const conta = pessoa ?? (s.conta_id != null ? nomes.conta?.(s.conta_id) : undefined);
       const tipo = pessoa ? 'repasse' : 'transferência';

@@ -282,7 +282,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           <Text style={styles.sugestoesTitulo}>{m.sugestoes.length > 1 ? 'Sugestões (escolha uma)' : 'Sugestão'}</Text>
           {m.sugestoes.map((s, i) => (
             <View key={i} style={styles.sugestao}>
-              <Text style={styles.sugestaoTexto}>{textoSugestao(s, nomes, !saida)}</Text>
+              <Text style={styles.sugestaoTexto}>{textoSugestao(s, nomes, !saida, m.pares_de_transferencia)}</Text>
               <Pressable style={styles.botaoPequeno} onPress={() => usarSugestao(s)} disabled={gravando}>
                 <Text style={styles.botaoPequenoTexto}>Revisar</Text>
               </Pressable>

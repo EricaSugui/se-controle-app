@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatCurrency } from '@/src/utils/formatters';
-import { decisaoDaEscolha, textoDaRegistrada, type EscolhaInicial } from '@/src/utils/transferencia';
+import { decisaoDaEscolha, textoDaRegistrada, textoDoPar, tituloDoPar, type EscolhaInicial } from '@/src/utils/transferencia';
 import { cores, raio } from '@/src/theme/tokens';
 import type { ContaDeTransferencia, DecisaoMovimentoInput, MovimentoRevisao } from '@/src/types';
 
@@ -19,11 +19,12 @@ type Props = {
 // registrou, ou registrar escolhendo a outra conta (de outra pessoa, é repasse).
 export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial, onEscolher, onCadastrarConta }: Props) {
   const registradas = m.transferencias_registradas ?? [];
+  const pares = m.pares_de_transferencia ?? [];
   const [escolha, setEscolha] = useState(inicial);
   const proprias = contas.filter((c) => !c.repasse);
   const deOutros = contas.filter((c) => c.repasse);
   const repasse =
-    deOutros.some((c) => c.id === escolha.contaId) || registradas.some((t) => t.repasse && t.id === escolha.transferenciaId);
+    deOutros.some((c) => c.id === escolha.contaId) || pares.some((p) => p.repasse && p.movimento_id === escolha.parId) || registradas.some((t) => t.repasse && t.id === escolha.transferenciaId);
 
   function escolher(nova: EscolhaInicial) {
     setEscolha(nova);
@@ -60,7 +61,24 @@ export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial,
         </>
       )}
 
-      {registradas.length > 0 && contas.length > 0 && <Text style={styles.titulo}>Ou registrar outra</Text>}
+      {pares.length > 0 && (
+        <>
+          <Text style={styles.titulo}>{pares.length === 1 ? 'No extrato de outra conta' : 'No extrato de outra conta: qual é?'}</Text>
+          {pares.map((p) => (
+            <Pressable
+              key={p.movimento_id}
+              style={[styles.opcao, escolha.parId === p.movimento_id && styles.ativa]}
+              onPress={() => escolher({ transferenciaId: null, contaId: null, parId: p.movimento_id })}
+            >
+              <Text style={styles.opcaoTitulo}>{tituloDoPar(m, p)}</Text>
+              <Text style={styles.detalhe}>{textoDoPar(p)}</Text>
+            </Pressable>
+          ))}
+          <Text style={styles.detalhe}>Confirmar liga as duas linhas de uma vez.</Text>
+        </>
+      )}
+
+      {registradas.length + pares.length > 0 && contas.length > 0 && <Text style={styles.titulo}>Ou escolher só a conta</Text>}
       {proprias.length > 0 && (
         <>
           <Text style={styles.titulo}>{saida ? 'Para qual conta da mesma pessoa foi?' : 'De qual conta da mesma pessoa veio?'}</Text>

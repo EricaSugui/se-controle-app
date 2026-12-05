@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, SafeAreaView, StyleSheet
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ConferenciaDeSaldo } from '@/src/components/domain/ConferenciaDeSaldo';
 import { PainelMovimento, type NomesDoCatalogo } from '@/src/components/domain/PainelMovimento';
+import { ParesDeTransferencia } from '@/src/components/domain/ParesDeTransferencia';
 import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getDashboard } from '@/src/services/api/dashboard';
@@ -14,6 +15,7 @@ import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { dataReal, ehSaida, proximoPendente, resumoCurtoDaDecisao, textoSugestao, tituloDoMovimento } from '@/src/utils/importacaoExtrato';
+import type { ParParaConfirmar } from '@/src/utils/transferencia';
 import { cores, raio } from '@/src/theme/tokens';
 import type { ConferenciaDaImportacao, DecisaoMovimentoInput, FiltroRevisao, FormaPagamento, MovimentoRevisao, RevisaoImportacao } from '@/src/types';
 
@@ -123,6 +125,21 @@ export default function RevisaoImportacaoScreen() {
     }
   }
 
+  // um por vez: o que falhar não impede os outros, e a tela diz quais
+  async function confirmarPares(pares: ParParaConfirmar[]) {
+    const falhas: string[] = [];
+    for (const { movimento, par } of pares) {
+      try {
+        await decidirMovimento(movimento.id, { transferencia_par: { movimento_id: par.movimento_id } });
+      } catch (e: unknown) {
+        falhas.push(`${formatCurrency(movimento.valor)} em ${formatDate(dataReal(movimento))}: ${(e as Error).message}`);
+      }
+    }
+    setSelecionadoId(null);
+    await carregar();
+    if (falhas.length > 0) notificar('Nem todos foram confirmados', falhas.join('\n'));
+  }
+
   if (erro && !dados) {
     return (
       <View style={styles.center}>
@@ -213,6 +230,15 @@ export default function RevisaoImportacaoScreen() {
             </Pressable>
           )}
 
+          <ParesDeTransferencia
+            movimentos={movimentos}
+            onConfirmar={confirmarPares}
+            onAbrir={(movimentoId) => {
+              setTerminou(false);
+              setSelecionadoId(movimentoId);
+            }}
+          />
+
           {terminou && contagem.pendentes === 0 && (
             <View style={styles.fim}>
               <Text style={styles.fimTitulo}>Tudo que precisava de revisão foi resolvido!</Text>
@@ -252,7 +278,7 @@ export default function RevisaoImportacaoScreen() {
             </Text>
             {m.status === 'pendente' && m.sugestoes[0] && (
               <Text style={styles.linhaSugestao} numberOfLines={1}>
-                Sugestão: {textoSugestao(m.sugestoes[0], nomes, !ehSaida(m))}
+                Sugestão: {textoSugestao(m.sugestoes[0], nomes, !ehSaida(m), m.pares_de_transferencia)}
               </Text>
             )}
             {m.status === 'resolvido' && <Text style={styles.linhaResolvida} numberOfLines={1}>✓ {m.decisao && resumoCurtoDaDecisao(m.decisao)}</Text>}

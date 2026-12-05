@@ -1,9 +1,30 @@
 import { describe, expect, it } from '@jest/globals';
-import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaRegistrada, tituloDaTransferencia } from './transferencia';
+import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, paresDaImportacao, textoDaRegistrada, tituloDaTransferencia, tituloDoPar } from './transferencia';
+import type { MovimentoRevisao } from '../types';
 
 const conta = (id: number, repasse = false) => ({ id, nome: `Conta ${id}`, tipo: 'debito' as const, titular_nome: repasse ? 'Bia' : 'Ana', repasse });
 const registrada = (id: number) => ({
   id, outra_conta_nome: 'Corrente', outra_titular_nome: 'Ana', repasse: false, valor: 500, data: '2026-09-05', dias_de_diferenca: 2,
+});
+
+const par = (movimento_id: number, repasse = false, unico = true) => ({
+  movimento_id, conta_id: 2, conta_nome: 'Outro banco', titular_nome: repasse ? 'Bia' : 'Ana', repasse, data: '2026-09-06',
+  valor: 500, titulo: 'PIX', dias_de_diferenca: 1, unico,
+});
+const linha = (id: number, pares: ReturnType<typeof par>[]) => ({ id, valor: -500, pares_de_transferencia: pares }) as unknown as MovimentoRevisao;
+
+describe('pares entre extratos', () => {
+  it('separa transferências, repasses e o que precisa de escolha', () => {
+    const r = paresDaImportacao([linha(1, [par(11)]), linha(2, [par(12, true)]), linha(3, [par(13, false, false), par(14, false, false)]), linha(4, [par(15, false, false)]), linha(5, [])]);
+    expect([r.transferencias.map((p) => p.movimento.id), r.repasses.map((p) => p.movimento.id), r.aEscolher.map((m) => m.id)]).toEqual([[1], [2], [3, 4]]);
+  });
+
+  it('abre a linha com o par marcado quando não há dúvida', () => {
+    expect(decisaoDaEscolha(escolhaInicial(linha(1, [par(11)]), [conta(1)]))).toEqual({ transferencia_par: { movimento_id: 11 } });
+    expect(decisaoDaEscolha(escolhaInicial(linha(3, [par(13, false, false), par(14, false, false)]), [conta(1)]))).toBeNull();
+    expect(tituloDoPar({ valor: -500 }, par(11))).toBe('Transferência para Outro banco');
+    expect(tituloDoPar({ valor: 500 }, par(12, true))).toBe('Repasse de Bia (Outro banco)');
+  });
 });
 
 describe('transferência na revisão', () => {
