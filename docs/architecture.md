@@ -51,6 +51,8 @@ app/
         ├── cartoes-contas/    ← index, novo, [id], faturas, fatura, visibilidade
         ├── importar-extrato/  ← index (importar + lotes), [id] (revisão, com
         │                         PainelMovimento)
+        ├── repasses           ← repasses esperando confirmação (confirmar,
+        │                         contestar, desfazer)
         ├── despesas-fixas/    ← index (status), contratos, novo, [id], pagamento (→ NovaDespesa), justificar, reajuste
         ├── receitas-fixas/    ← index (status), contratos, novo, [id], recebimento (→ NovaReceita), justificar, reajuste
         ├── relatorios/        ← index (fechamento mensal), despesas (matriz categoria×pessoa)

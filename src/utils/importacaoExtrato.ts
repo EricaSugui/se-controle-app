@@ -1,7 +1,7 @@
 // Regras de tela da importação de extrato (P4a). Plano: se-controle-workspace,
 // docs/planos/importacao-extrato-p4a.md, seções 5 e 8.
 
-import { textoDoOutroLado, tituloDaTransferencia, tituloDoPar } from './transferencia';
+import { situacaoCurta, textoDoOutroLado, tituloDaTransferencia, tituloDoPar } from './transferencia';
 import type {
   CandidatoMovimento,
   DecisaoMovimento,
@@ -173,7 +173,8 @@ export function resumoCurtoDaDecisao(d: DecisaoMovimento): string {
   if (d.tipo === 'acerto') return `Acerto · ${d.registro.de_nome} → ${d.registro.para_nome}`;
   if (d.tipo === 'transferencia') {
     const r = d.registro;
-    return `${tituloDaTransferencia(r.sentido, r)}${r.falta_outro_lado ? ' · falta o outro lado' : ''}`;
+    const falta = situacaoCurta(r);
+    return `${tituloDaTransferencia(r.sentido, r)}${falta ? ` · ${falta}` : ''}`;
   }
   if (d.tipo === 'receita') return `Receita${d.registro.origem_nome ? ` · ${d.registro.origem_nome}` : ''}`;
   const parcela = d.parcela && d.registro.total_parcelas ? ` · parcela ${d.parcela}/${d.registro.total_parcelas}` : '';

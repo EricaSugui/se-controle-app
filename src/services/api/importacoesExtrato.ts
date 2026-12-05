@@ -4,9 +4,11 @@ import type {
   ConferenciaDaImportacao,
   ConferenciaSaldo,
   DecisaoMovimentoInput,
+  EventoDaTransferencia,
   FiltroRevisao,
   ImportacaoExtratoListada,
   OpcaoDeAcerto,
+  OpcoesDeTransferencia,
   ResumoImportacaoExtrato,
   RevisaoImportacao,
 } from '../../types';
@@ -43,6 +45,18 @@ export function getComprasParaEstorno(movimentoId: number, busca = ''): Promise<
 
 export function desfazerDecisaoMovimento(id: number): Promise<void> {
   return api.delete<void>(`/movimentos-bancarios/${id}/decisao`);
+}
+
+export function getOpcoesDeTransferencia(movimentoId: number): Promise<OpcoesDeTransferencia> {
+  return api.get<OpcoesDeTransferencia>(`/movimentos-bancarios/${movimentoId}/opcoes-de-transferencia`);
+}
+
+export function soltarLinhaDaTransferencia(movimentoId: number): Promise<void> {
+  return api.delete<void>(`/movimentos-bancarios/${movimentoId}/transferencia`);
+}
+
+export function getHistoricoDaTransferencia(transferenciaId: number): Promise<EventoDaTransferencia[]> {
+  return api.get<EventoDaTransferencia[]>(`/transferencias/${transferenciaId}/historico`);
 }
 
 export function getConferenciaDaImportacao(importacaoId: number): Promise<ConferenciaDaImportacao> {

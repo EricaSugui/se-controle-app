@@ -8,7 +8,7 @@ import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getFormasPagamento } from '@/src/services/api/formasPagamento';
-import { decidirMovimento, desfazerDecisaoMovimento, getConferenciaDaImportacao, getRevisaoImportacao } from '@/src/services/api/importacoesExtrato';
+import { decidirMovimento, desfazerDecisaoMovimento, getConferenciaDaImportacao, getRevisaoImportacao, soltarLinhaDaTransferencia } from '@/src/services/api/importacoesExtrato';
 import { getOrigensReceita } from '@/src/services/api/origensReceita';
 import { nomeCasa } from '@/src/utils/casas';
 import { competenciaAtual } from '@/src/utils/competencia';
@@ -125,6 +125,16 @@ export default function RevisaoImportacaoScreen() {
     }
   }
 
+  async function soltar(m: MovimentoRevisao) {
+    try {
+      await soltarLinhaDaTransferencia(m.id);
+      setTerminou(false);
+      await carregar();
+    } catch (e: unknown) {
+      notificar('Erro', (e as Error).message);
+    }
+  }
+
   // um por vez: o que falhar não impede os outros, e a tela diz quais
   async function confirmarPares(pares: ParParaConfirmar[]) {
     const falhas: string[] = [];
@@ -170,6 +180,7 @@ export default function RevisaoImportacaoScreen() {
       contaTipo={importacao.conta_tipo ?? null}
       casasParaAcerto={dados.casas_para_acerto ?? []}
       contasParaTransferencia={dados.contas_para_transferencia}
+      pessoasParaRepasse={dados.pessoas_para_repasse}
       onCadastrarConta={() => {
         // fecha o painel: no celular ele é um modal por cima da tela nova
         setSelecionadoId(null);
@@ -177,6 +188,7 @@ export default function RevisaoImportacaoScreen() {
       }}
       onDecidir={(d) => decidir(selecionado, d)}
       onDesfazer={() => desfazer(selecionado)}
+      onSoltar={() => soltar(selecionado)}
       irParaProxima={irParaProxima}
       onAlternarProxima={setIrParaProxima}
     />

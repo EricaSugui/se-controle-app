@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useDashboard } from '@/src/hooks/useDashboard';
 import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { useHover } from '@/src/hooks/useHover';
@@ -9,6 +9,7 @@ import { EmptyState } from '@/src/components/ui/EmptyState';
 import { OnboardingChecklist } from '@/src/components/domain/OnboardingChecklist';
 import { getStatusDespesasFixas } from '@/src/services/api/despesasFixas';
 import { getStatusReceitasFixas } from '@/src/services/api/receitasFixas';
+import { getRepasses } from '@/src/services/api/repasses';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { formatCurrency } from '@/src/utils/formatters';
 import { SeletorMoedaEmFoco } from '@/src/components/ui/SeletorMoedaEmFoco';
@@ -29,6 +30,7 @@ export default function DashboardScreen() {
   const [seletorVisivel, setSeletorVisivel] = useState(false);
   const [alertas, setAlertas] = useState(0);
   const [recebimentosAtrasados, setRecebimentosAtrasados] = useState(0);
+  const [repasses, setRepasses] = useState({ paraConfirmar: 0, contestados: 0 });
   // Acima de 768px os 4 resumos cabem lado a lado; abaixo, viram linhas.
   const { compacto } = useBreakpoint();
   const { moedaEmFoco } = useMoedaEmFoco();
@@ -46,6 +48,14 @@ export default function DashboardScreen() {
           setRecebimentosAtrasados(itens.filter((i) => i.status === 'atrasado').length)
         )
         .catch(() => setRecebimentosAtrasados(0));
+      getRepasses()
+        .then((r) =>
+          setRepasses({
+            paraConfirmar: r.para_responder.filter((i) => !i.contestado).length,
+            contestados: r.aguardando.filter((i) => i.contestado).length,
+          })
+        )
+        .catch(() => setRepasses({ paraConfirmar: 0, contestados: 0 }));
     }, [])
   );
 
@@ -125,6 +135,22 @@ export default function DashboardScreen() {
                 : `${recebimentosAtrasados} recebimentos atrasados`
             }
             onPress={() => router.push('/(app)/mais/receitas-fixas')}
+          />
+        )}
+
+        {repasses.paraConfirmar > 0 && (
+          <Alerta
+            tom="positivo"
+            texto={repasses.paraConfirmar === 1 ? '1 repasse esperando sua confirmação' : `${repasses.paraConfirmar} repasses esperando sua confirmação`}
+            onPress={() => router.push('/(app)/mais/repasses' as Href)}
+          />
+        )}
+
+        {repasses.contestados > 0 && (
+          <Alerta
+            tom="negativo"
+            texto={repasses.contestados === 1 ? '1 repasse contestado' : `${repasses.contestados} repasses contestados`}
+            onPress={() => router.push('/(app)/mais/repasses' as Href)}
           />
         )}
 
