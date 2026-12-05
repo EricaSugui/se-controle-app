@@ -98,7 +98,7 @@ export function ComprovantesDaDespesa({ compraId, casaId }: Props) {
         ))
       )}
 
-      <BotoesAnexarComprovante enviando={enviando} onAnexar={anexar} />
+      <BotoesAnexarComprovante casaId={casaId} enviando={enviando} onAnexar={anexar} />
       <RecorteDaFoto pedido={recorte} />
       <ComprovanteRepetidoSheet pergunta={pergunta} />
       <Pressable onPress={abrirCaixa} accessibilityRole="link">

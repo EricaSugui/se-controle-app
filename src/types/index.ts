@@ -1022,6 +1022,11 @@ export type Comprovante = ComprovanteSugestao & {
   privado_de_outro: boolean;
   sou_dono: boolean;
   pode_editar: boolean;
+  /** Apagar para sempre é só de quem enviou (contrato 3.34.0). */
+  pode_apagar?: boolean;
+  /** Só em "Meus comprovantes": a casa e se a pessoa ainda está nela. */
+  casa_nome?: string;
+  sou_membro?: boolean;
 };
 
 export type ComprovanteEnviado = {

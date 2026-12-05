@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Button } from '@/src/components/ui/Button';
-import { esquecerLeituraDisponivel } from '@/src/hooks/useLeituraDisponivel';
+import { esquecerRecursosDeComprovantes } from '@/src/hooks/useLeituraDisponivel';
 import {
   adicionarMembro,
   criarGrupo,
@@ -40,7 +40,7 @@ export function PainelDeGrupos() {
   async function mudar(fazer: () => Promise<unknown>) {
     try {
       await fazer();
-      esquecerLeituraDisponivel(); // a própria conta pode ter ganhado ou perdido acesso
+      esquecerRecursosDeComprovantes(); // a própria conta pode ter ganhado ou perdido acesso
       carregar();
       return true;
     } catch (e: unknown) {

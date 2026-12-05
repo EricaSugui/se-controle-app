@@ -224,3 +224,20 @@ export function erroDoPeriodo(de: string, ate: string): string | null {
 export const caminhoDaExportacao = (casaId: number, de: string, ate: string, incluirArquivados = false, etiquetas: string[] = [], pastas = false) =>
   `/comprovantes/exportacao?casa_id=${casaId}&de=${de}&ate=${ate}${incluirArquivados ? '&arquivados=true' : ''}` +
   `${etiquetas.length > 0 ? `&etiquetas=${encodeURIComponent(etiquetas.join(','))}` : ''}${pastas ? '&pastas=true' : ''}`;
+
+/** O que a pessoa precisa saber antes de enviar; quem vê acompanha a preferência dela na casa. */
+export function textoDoEnvio(visibilidade: 'privado' | 'casa'): string {
+  const quem = visibilidade === 'casa' ? 'Pela sua preferência, as pessoas da casa também veem' : 'Por padrão só você vê';
+  return `O arquivo é guardado como está, com o que aparecer nele (CPF, dados de saúde). ${quem}, e dá para apagar para sempre.`;
+}
+
+/** "Meus comprovantes" por casa: primeiro as casas onde a pessoa ainda está, por nome. */
+export function agruparPorCasa(lista: Comprovante[]): { casaId: number; nome: string; souMembro: boolean; comprovantes: Comprovante[] }[] {
+  const casas = new Map<number, { casaId: number; nome: string; souMembro: boolean; comprovantes: Comprovante[] }>();
+  for (const c of lista) {
+    const casa = casas.get(c.casa_id) ?? { casaId: c.casa_id, nome: c.casa_nome ?? 'Casa', souMembro: c.sou_membro !== false, comprovantes: [] };
+    casa.comprovantes.push(c);
+    casas.set(c.casa_id, casa);
+  }
+  return [...casas.values()].sort((a, b) => Number(b.souMembro) - Number(a.souMembro) || a.nome.localeCompare(b.nome, 'pt-BR'));
+}

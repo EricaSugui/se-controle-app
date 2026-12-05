@@ -38,6 +38,10 @@ const SECOES = [
     texto: 'Use os relatórios para acompanhar despesas por período, categoria e pessoa, além de consultar os fechamentos disponíveis.',
   },
   {
+    titulo: 'Comprovantes',
+    texto: 'O comprovante é de quem enviou. Por padrão só você vê o arquivo, e você pode compartilhar com a casa. Em Mais → Meus comprovantes está tudo o que você enviou, inclusive em casas de onde saiu, para ver, baixar e apagar para sempre. Quem administra a casa pode arquivar o que foi compartilhado, não apagar. O arquivo é guardado como está, com o que aparecer nele.',
+  },
+  {
     titulo: 'Convites',
     texto: 'Convide alguém pela área de casas. A pessoa poderá criar ou vincular sua conta e confirmar a entrada antes de participar.',
   },

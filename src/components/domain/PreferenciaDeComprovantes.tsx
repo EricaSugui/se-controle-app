@@ -16,7 +16,7 @@ const OPCOES: { valor: Visibilidade; rotulo: string }[] = [
  * ponto de partida: em cada comprovante dá para mudar ("Compartilhar com a
  * casa" / "Deixar privado"). Não muda o que já foi enviado.
  */
-export function PreferenciaDeComprovantes({ casaId }: { casaId: number }) {
+export function PreferenciaDeComprovantes({ casaId, aoMudar }: { casaId: number; aoMudar?: () => void }) {
   const [atual, setAtual] = useState<Visibilidade | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -33,6 +33,7 @@ export function PreferenciaDeComprovantes({ casaId }: { casaId: number }) {
     try {
       const p = await definirPreferenciaDeComprovantes(casaId, v);
       setAtual(p.visibilidade_padrao);
+      aoMudar?.();
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
     } finally {
