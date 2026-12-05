@@ -1,9 +1,12 @@
 import { api } from './client';
 import type {
   CompraParaEstorno,
+  ConferenciaDaImportacao,
+  ConferenciaSaldo,
   DecisaoMovimentoInput,
   FiltroRevisao,
   ImportacaoExtratoListada,
+  OpcaoDeAcerto,
   ResumoImportacaoExtrato,
   RevisaoImportacao,
 } from '../../types';
@@ -40,4 +43,20 @@ export function getComprasParaEstorno(movimentoId: number, busca = ''): Promise<
 
 export function desfazerDecisaoMovimento(id: number): Promise<void> {
   return api.delete<void>(`/movimentos-bancarios/${id}/decisao`);
+}
+
+export function getConferenciaDaImportacao(importacaoId: number): Promise<ConferenciaDaImportacao> {
+  return api.get<ConferenciaDaImportacao>(`/importacoes-extrato/${importacaoId}/conferencia-saldo`);
+}
+
+export function getConferenciaDaConta(contaId: number, data: string, saldo: number): Promise<ConferenciaSaldo> {
+  return api.get<ConferenciaSaldo>(`/cartoes-contas/${contaId}/conferencia-saldo?data=${data}&saldo=${saldo.toFixed(2)}`);
+}
+
+export function corrigirSaldoDePartida(contaId: number, { opcao, data, saldo }: OpcaoDeAcerto): Promise<void> {
+  return api.post<void>(`/cartoes-contas/${contaId}/correcoes-de-saldo`, { opcao, data, saldo });
+}
+
+export function desfazerCorrecaoDeSaldo(contaId: number, correcaoId: number): Promise<void> {
+  return api.delete<void>(`/cartoes-contas/${contaId}/correcoes-de-saldo/${correcaoId}`);
 }

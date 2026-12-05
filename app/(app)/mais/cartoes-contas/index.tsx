@@ -54,6 +54,10 @@ export default function CartoesContasScreen() {
     });
   }
 
+  function conferirSaldo(item: CartaoConta) {
+    router.push({ pathname: '/(app)/mais/cartoes-contas/conferir', params: { cartaoId: item.id, nome: item.nome } });
+  }
+
   function confirmarDesativar(item: CartaoConta) {
     confirmar(
       { titulo: 'Desativar', mensagem: `Deseja desativar "${item.nome}"?`, textoConfirmar: 'Desativar' },
@@ -123,6 +127,12 @@ export default function CartoesContasScreen() {
                     <Text style={styles.editar}>Compartilhar</Text>
                   </Pressable>
                 )}
+                {/* pode_editar não basta: só titular e quem gerencia veem a conferência */}
+                {item.tipo !== 'credito' && (item.papel === 'titular' || item.papel === 'gestor') && (
+                  <Pressable onPress={() => conferirSaldo(item)}>
+                    <Text style={styles.editar}>Conferir saldo</Text>
+                  </Pressable>
+                )}
                 {item.tipo === 'credito' && (
                   <Pressable onPress={() => verFaturas(item)}>
                     <Text style={styles.editar}>Faturas</Text>
@@ -159,7 +169,7 @@ const styles = StyleSheet.create({
   itemInfo:        { flex: 1 },
   itemNome:        { fontSize: 15, fontWeight: '500' },
   itemTipo:        { fontSize: 12, color: '#777', marginTop: 2 },
-  acoes:           { flexDirection: 'row', gap: 16 },
+  acoes:           { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 16, maxWidth: '65%' },
   editar:          { color: '#1565c0', fontSize: 14 },
   desativar:       { color: '#c62828', fontSize: 14 },
   ativar:          { color: '#2e7d32', fontSize: 14 },

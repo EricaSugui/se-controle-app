@@ -78,7 +78,8 @@ com Receitas e com "Despesas fixas".
   dia; "Hoje"/"Ontem" só no mês atual), linha compacta com ›, e o toque abre
   a janela de detalhes com Editar e Excluir. Desktop: tabela ordenável e
   edição em painel lateral. Lançamentos vinculados a conta recorrente
-  levam o ↻.
+  levam o ↻. A tela de edição também tem **Excluir despesa** (com
+  confirmação), para quem chegou a ela por outro caminho.
 - **Nova despesa** (formulário único, `NovaDespesa`): no topo, a pergunta
   opcional "É pagamento de uma conta recorrente?". Ligada, funciona como um
   campo de seleção: a lista (mês de referência com ‹ ›, busca, situação de
@@ -211,8 +212,10 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 - **Gerenciar casas** — só as casas compartilhadas (o espaço pessoal não aparece aqui);
   lista, nova, detalhe (membros com e-mail e
   papéis), **combinado de custeio** (percentuais por mês) e **acerto de
-  contas** (saldo corrente entre as pessoas, extrato mensal, registrar
-  pagamento/adiantamento), histórico de acertos confirmados e detalhe do
+  contas** (saldo corrente entre as pessoas, quadro **quem paga quem** com a sugestão
+  de transferências para zerar, que preenche o registro ao tocar, extrato mensal, registrar
+  pagamento/adiantamento; despesas excluídas depois de um acerto aparecem à
+  parte, sem contar como pagamento), histórico de acertos confirmados e detalhe do
   relatório persistente. O usuário pode exportar o snapshot em PDF ou CSV.
   O combinado pode ser desativado para a casa quando não houver rateio entre
   pessoas; nesse caso cada gasto conta integralmente para quem pagou.
@@ -260,6 +263,17 @@ sem meio padrão etc.) — guiam, não bloqueiam.
    estorno de uma compra" pergunta de qual, com as mais prováveis no alto; se
    a despesa já tem um estorno desse valor registrado à mão, pergunta se é
    aquele (só liga) ou outro (cria).
+
+## Conferir saldo
+
+Na revisão de um extrato de conta, o quadro **Conferência** compara o saldo que
+o arquivo informa no último dia com o saldo do Tenência e separa a diferença:
+linhas sem efeito, faturas, lançamentos sem linha, datas ou valores diferentes e
+o que fica sem explicação. O quadro mostra o saldo de partida usado e oferece
+**Corrigir saldo de partida**: começar pelo primeiro saldo do extrato ou acertar
+pelo dia conferido, com o resultado antes de confirmar e desfazer depois. Se o arquivo não traz saldo, e também em Cartões e
+contas → **Conferir saldo**, a pessoa digita o saldo e o dia. Só o titular e
+quem gerencia a conta. Nenhum lançamento é criado ou alterado.
 
 ## O que a tela NÃO faz (por design)
 
