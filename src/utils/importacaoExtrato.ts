@@ -168,6 +168,7 @@ export const rotuloDoCandidato = (c: Pick<CandidatoMovimento, 'tipo' | 'valor'>,
 /** Texto curto de uma linha resolvida, na lista da revisão. */
 export function resumoCurtoDaDecisao(d: DecisaoMovimento): string {
   if (d.tipo === 'sem_lancamento') return ROTULO_MOTIVO[d.motivo];
+  if (d.tipo === 'acerto') return `Acerto · ${d.registro.de_nome} → ${d.registro.para_nome}`;
   if (d.tipo === 'receita') return `Receita${d.registro.origem_nome ? ` · ${d.registro.origem_nome}` : ''}`;
   const parcela = d.parcela && d.registro.total_parcelas ? ` · parcela ${d.parcela}/${d.registro.total_parcelas}` : '';
   const tipo = d.registro.estorno_de_id || d.registro.estorno_a_identificar ? 'Estorno' : 'Despesa';
@@ -210,6 +211,8 @@ export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}, entrada =
       const motivo = ROTULO_MOTIVO[s.motivo];
       return s.origem === 'memoria' ? `Como da última vez: ${motivo.toLowerCase()}${s.nota ? ` (${s.nota})` : ''}` : motivo;
     }
+    case 'acerto':
+      return 'Parece um pagamento de acerto já registrado';
     case 'vinculo':
       if (s.parcela) return `Parece a parcela ${s.parcela} de uma compra que você já lançou`;
       if (s.tipo === 'receita') return 'Parece uma receita que você já lançou';

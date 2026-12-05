@@ -4,6 +4,8 @@ import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
 import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar';
+import { PagamentoDeAcerto } from '@/src/components/domain/PagamentoDeAcerto';
+import { cabePagamentoDeAcerto } from '@/src/utils/pagamentoDeAcerto';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import {
@@ -22,13 +24,13 @@ import {
   tituloDoMovimento,
 } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
-import type { DecisaoMovimentoInput, FormaPagamento, MotivoSemLancamento, MovimentoRevisao, SugestaoMovimento } from '@/src/types';
+import type { CasaParaAcerto, DecisaoMovimentoInput, FormaPagamento, MotivoSemLancamento, MovimentoRevisao, SugestaoMovimento } from '@/src/types';
 
 // Painel de revisão de uma linha do extrato (P4a, plano seção 8): a
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
 // só sugerem — a pessoa confirma.
 
-type Modo = 'escolher' | 'criar' | 'vinculo' | 'estorno' | 'sem_lancamento';
+type Modo = 'escolher' | 'criar' | 'vinculo' | 'estorno' | 'acerto' | 'sem_lancamento';
 
 // compra e receita têm numeração própria: o candidato se identifica pelos dois
 const chaveDoCandidato = (c: { tipo: string; id: number }) => `${c.tipo}-${c.id}`;
@@ -47,6 +49,8 @@ type Props = {
   formas: FormaPagamento[];
   /** Tipo da conta do extrato: na fatura do cartão (credito), crédito não vira receita. */
   contaTipo?: string | null;
+  /** Casas em que a linha pode virar pagamento de acerto. */
+  casasParaAcerto?: CasaParaAcerto[];
   /** Grava a decisão; o pai recarrega a lista e decide se vai para a próxima. */
   onDecidir: (decisao: DecisaoMovimentoInput) => Promise<void>;
   onDesfazer: () => Promise<void>;
@@ -66,6 +70,10 @@ function resumoDecisao(m: MovimentoRevisao): string {
     const parcela = d.parcela && r.total_parcelas ? ` (parcela ${d.parcela} de ${r.total_parcelas})` : '';
     return `Despesa${r.categoria_nome ? ` em ${r.categoria_nome}` : ''}${r.descricao ? `: ${r.descricao}` : ''}${parcela}`;
   }
+  if (d.tipo === 'acerto') {
+    const r = d.registro;
+    return `Pagamento de acerto: ${r.de_nome} → ${r.para_nome} · ${r.casa_nome}`;
+  }
   if (d.tipo === 'receita') {
     const r = d.registro;
     return `Receita${r.origem_nome ? ` (${r.origem_nome})` : ''}${r.descricao ? `: ${r.descricao}` : ''}`;
@@ -73,7 +81,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -81,6 +89,13 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
   const candidato = m.candidatos.find((c) => chaveDoCandidato(c) === chave) ?? null;
   const [estorno, setEstorno] = useState<DecisaoMovimentoInput | null>(null);
   const [semCompra, setSemCompra] = useState(false); // "já lancei, mas não sei qual"
+  const [acerto, setAcerto] = useState<DecisaoMovimentoInput | null>(null);
+  // com um só pagamento parecido, ele já vem marcado
+  const unicoPagamento = m.pagamentos_de_acerto?.length === 1 ? m.pagamentos_de_acerto[0] : null;
+  function abrirAcerto() {
+    setAcerto(unicoPagamento ? { acerto_pagamento_id: unicoPagamento.id } : null);
+    setModo('acerto');
+  }
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
@@ -101,6 +116,10 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
       setMotivo(s.motivo);
       setNota(s.nota ?? '');
       setModo('sem_lancamento');
+      return;
+    }
+    if (s.decisao === 'acerto') {
+      abrirAcerto();
       return;
     }
     if (s.decisao === 'vinculo') {
@@ -141,7 +160,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
         <Text style={styles.ajuda}>
           {m.decisao?.tipo === 'compra' && (m.decisao.registro.estorno_de_id || m.decisao.registro.estorno_a_identificar)
             ? 'Desfazer não apaga o estorno; para apagar, exclua em Despesas.'
-            : 'Desfazer não apaga a despesa ou receita criada.'}
+            : m.decisao?.tipo === 'acerto'
+              ? 'Desfazer não apaga o pagamento; para apagar, exclua no acerto da casa.'
+              : 'Desfazer não apaga a despesa ou receita criada.'}
         </Text>
       </ScrollView>
     );
@@ -213,6 +234,12 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
                 : 'Ligar a um registro que já existe.'}
             </Text>
           </Pressable>
+          {cabePagamentoDeAcerto(m, casasParaAcerto, contaTipo) && (
+            <Pressable style={styles.opcao} onPress={abrirAcerto}>
+              <Text style={styles.opcaoTitulo}>Pagamento de acerto</Text>
+              <Text style={styles.opcaoTexto}>{saida ? 'Você acertou contas com alguém da casa.' : 'Alguém da casa acertou contas.'}</Text>
+            </Pressable>
+          )}
           <Pressable style={styles.opcao} onPress={() => setModo('sem_lancamento')}>
             <Text style={styles.opcaoTitulo}>{saida ? 'Não é gasto' : 'Não é receita'}</Text>
             <Text style={styles.opcaoTexto}>{saida ? 'Transferência, fatura, estorno...' : 'Transferência, fatura ou outro motivo.'}</Text>
@@ -295,6 +322,20 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               setSemCompra(false);
               setModo('escolher');
             }}
+            irParaProxima={irParaProxima}
+            onAlternarProxima={onAlternarProxima}
+          />
+        </View>
+      )}
+
+      {modo === 'acerto' && (
+        <View style={styles.bloco}>
+          <PagamentoDeAcerto movimento={m} casas={casasParaAcerto} saida={saida} onEscolher={setAcerto} />
+          <Rodape
+            podeConcluir={acerto != null && !gravando}
+            gravando={gravando}
+            onConcluir={() => gravar(acerto!)}
+            onVoltar={() => setModo('escolher')}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}
           />
