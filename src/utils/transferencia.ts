@@ -1,8 +1,8 @@
 // Transferência entre contas na revisão do extrato. Entre contas de titulares
 // diferentes é um repasse.
 
-import { formatDate } from './formatters';
-import type { ContaDeTransferencia, DecisaoMovimentoInput, MovimentoRevisao, ParDeTransferencia, SugestaoMovimento, TransferenciaRegistrada } from '../types';
+import { formatCurrency, formatDate } from './formatters';
+import type { EventoDaTransferencia, ContaDeTransferencia, DecisaoMovimentoInput, MovimentoRevisao, ParDeTransferencia, SugestaoMovimento, TransferenciaRegistrada } from '../types';
 
 /** Só em linha de conta; `contas` ausente é um backend anterior à transferência. */
 export const cabeTransferencia = (contas: ContaDeTransferencia[] | undefined, contaTipo: string | null) =>
@@ -29,12 +29,32 @@ export function textoDaRegistrada(t: TransferenciaRegistrada, saida: boolean): {
 }
 
 /** "Transferência para Nubank": o par, visto da linha desta conta. */
-export const tituloDoPar = (m: Pick<MovimentoRevisao, 'valor'>, p: ParDeTransferencia) =>
+export const tituloDoPar = (m: Pick<MovimentoRevisao, 'valor'>, p: Pick<ParDeTransferencia, 'repasse' | 'conta_nome' | 'titular_nome'>) =>
   tituloDaTransferencia(Number(m.valor) < 0 ? 'para' : 'de', { repasse: p.repasse, outra_conta_nome: p.conta_nome, outra_titular_nome: p.titular_nome });
 
-export function textoDoPar(p: ParDeTransferencia): string {
+export function textoDoPar(p: Pick<ParDeTransferencia, 'data' | 'titulo' | 'dias_de_diferenca'>): string {
   const dias = p.dias_de_diferenca;
   return `${formatDate(p.data)}${dias > 0 ? ` (${dias} ${dias === 1 ? 'dia' : 'dias'} de diferença)` : ''} · ${p.titulo}`;
+}
+
+/** Os dois valores e a diferença, sem sinal: é o que cada conta vai usar. */
+export function textoDaDiferenca(aqui: number, la: number): string {
+  const a = Math.round(Math.abs(aqui) * 100);
+  const b = Math.round(Math.abs(la) * 100);
+  if (a === b) return 'Mesmo valor nas duas contas.';
+  return `Aqui ${formatCurrency(a / 100)}, na outra conta ${formatCurrency(b / 100)}: diferença de ${formatCurrency(Math.abs(a - b) / 100)}. Cada conta usa o próprio valor.`;
+}
+
+const ACAO_DO_EVENTO: Record<EventoDaTransferencia['tipo'], string> = {
+  criada: 'registrou',
+  linha_ligada: 'ligou a linha',
+  linha_solta: 'soltou a linha',
+  desfeita: 'desfez',
+};
+
+export function textoDoEvento(e: EventoDaTransferencia): string {
+  const conta = e.tipo.startsWith('linha') ? ` de ${e.conta_nome ?? 'outra conta'}` : '';
+  return `${formatDate(e.em.slice(0, 10))} · ${e.pessoa_nome ?? 'Alguém'} ${ACAO_DO_EVENTO[e.tipo]}${conta}`;
 }
 
 export type ParParaConfirmar = { movimento: MovimentoRevisao; par: ParDeTransferencia };

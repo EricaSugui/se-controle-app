@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, paresDaImportacao, textoDaRegistrada, tituloDaTransferencia, tituloDoPar } from './transferencia';
+import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, paresDaImportacao, textoDaDiferenca, textoDoEvento, textoDaRegistrada, tituloDaTransferencia, tituloDoPar } from './transferencia';
 import type { MovimentoRevisao } from '../types';
 
 const conta = (id: number, repasse = false) => ({ id, nome: `Conta ${id}`, tipo: 'debito' as const, titular_nome: repasse ? 'Bia' : 'Ana', repasse });
@@ -24,6 +24,18 @@ describe('pares entre extratos', () => {
     expect(decisaoDaEscolha(escolhaInicial(linha(3, [par(13, false, false), par(14, false, false)]), [conta(1)]))).toBeNull();
     expect(tituloDoPar({ valor: -500 }, par(11))).toBe('Transferência para Outro banco');
     expect(tituloDoPar({ valor: 500 }, par(12, true))).toBe('Repasse de Bia (Outro banco)');
+  });
+});
+
+describe('casos difíceis', () => {
+  it('mostra os dois valores e a diferença', () => {
+    expect(textoDaDiferenca(-500, 500)).toBe('Mesmo valor nas duas contas.');
+    expect(textoDaDiferenca(-500, 490).replace(/\s/g, ' ')).toBe('Aqui R$ 500,00, na outra conta R$ 490,00: diferença de R$ 10,00. Cada conta usa o próprio valor.');
+  });
+
+  it('conta o histórico em português', () => {
+    expect(textoDoEvento({ tipo: 'linha_solta', pessoa_nome: 'Ana', conta_nome: null, em: '2026-09-05T15:00:00Z' })).toBe('05/09/2026 · Ana soltou a linha de outra conta');
+    expect(textoDoEvento({ tipo: 'desfeita', pessoa_nome: null, conta_nome: null, em: '2026-09-05T15:00:00Z' })).toBe('05/09/2026 · Alguém desfez');
   });
 });
 

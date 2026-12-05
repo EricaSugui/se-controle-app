@@ -764,6 +764,7 @@ export type DecisaoMovimento =
         outra_titular_nome: string;
         repasse: boolean; // titulares diferentes
         falta_outro_lado: boolean;
+        valor_outra_linha?: number | null; // com sinal; nulo se só esta linha está ligada
       };
     };
 
@@ -792,6 +793,20 @@ export type ParDeTransferencia = {
   titulo: string;
   dias_de_diferenca: number;
   unico: boolean; // cada uma das duas linhas só tem a outra como par
+};
+
+// o que dá para ligar à mão: qualquer valor, até 15 dias
+export type OpcoesDeTransferencia = {
+  valor: number;
+  linhas: Omit<ParDeTransferencia, 'unico'>[];
+  transferencias: TransferenciaRegistrada[];
+};
+
+export type EventoDaTransferencia = {
+  tipo: 'criada' | 'linha_ligada' | 'linha_solta' | 'desfeita';
+  pessoa_nome: string | null;
+  conta_nome: string | null; // nulo sem acesso à conta
+  em: string;
 };
 
 export type PagamentoDeAcertoCandidato = {
@@ -903,6 +918,7 @@ export type DecisaoMovimentoInput =
   | { transferencia_id: number }
   | { transferencia_nova: { conta_id: number } }
   | { transferencia_par: { movimento_id: number } }
+  | { transferencia_manual: { movimento_id: number } | { transferencia_id: number } }
   | { motivo: MotivoSemLancamento; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────

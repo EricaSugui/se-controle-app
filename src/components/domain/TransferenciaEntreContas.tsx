@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LigarAMao } from '@/src/components/domain/LigarAMao';
 import { formatCurrency } from '@/src/utils/formatters';
 import { decisaoDaEscolha, textoDaRegistrada, textoDoPar, tituloDoPar, type EscolhaInicial } from '@/src/utils/transferencia';
 import { cores, raio } from '@/src/theme/tokens';
@@ -31,11 +32,28 @@ export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial,
     onEscolher(decisaoDaEscolha(nova));
   }
 
+  const [aMao, setAMao] = useState(false);
+  function alternarAMao() {
+    onEscolher(aMao ? decisaoDaEscolha(escolha) : null);
+    setAMao(!aMao);
+  }
+
   const ficha = (c: ContaDeTransferencia, rotulo: string) => (
     <Pressable key={c.id} style={[styles.ficha, escolha.contaId === c.id && styles.ativa]} onPress={() => escolher({ transferenciaId: null, contaId: c.id })}>
       <Text style={styles.fichaTexto}>{rotulo}</Text>
     </Pressable>
   );
+
+  if (aMao) {
+    return (
+      <View style={styles.bloco}>
+        <Pressable onPress={alternarAMao}>
+          <Text style={styles.link}>‹ Voltar às opções</Text>
+        </Pressable>
+        <LigarAMao movimento={m} saida={saida} onEscolher={onEscolher} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.bloco}>
@@ -93,6 +111,9 @@ export function TransferenciaEntreContas({ movimento: m, contas, saida, inicial,
       )}
       {contas.length === 0 && <Text style={styles.detalhe}>Não há outra conta que você acompanhe no Tenência.</Text>}
 
+      <Pressable onPress={alternarAMao}>
+        <Text style={styles.link}>Os valores ou as datas não batem: ligar à mão</Text>
+      </Pressable>
       <Pressable onPress={onCadastrarConta}>
         <Text style={styles.link}>A outra conta não está aqui: cadastrar</Text>
       </Pressable>

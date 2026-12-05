@@ -6,8 +6,9 @@ import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
 import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar';
 import { PagamentoDeAcerto } from '@/src/components/domain/PagamentoDeAcerto';
 import { TransferenciaEntreContas } from '@/src/components/domain/TransferenciaEntreContas';
+import { HistoricoDaTransferencia } from '@/src/components/domain/HistoricoDaTransferencia';
 import { cabePagamentoDeAcerto } from '@/src/utils/pagamentoDeAcerto';
-import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, tituloDaTransferencia, type EscolhaInicial } from '@/src/utils/transferencia';
+import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaDiferenca, tituloDaTransferencia, type EscolhaInicial } from '@/src/utils/transferencia';
 import { confirmar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { formatarEmMoeda } from '@/src/utils/moeda';
@@ -62,6 +63,8 @@ type Props = {
   /** Grava a decisão; o pai recarrega a lista e decide se vai para a próxima. */
   onDecidir: (decisao: DecisaoMovimentoInput) => Promise<void>;
   onDesfazer: () => Promise<void>;
+  /** Solta só esta linha da transferência; a outra ponta fica. */
+  onSoltar: () => Promise<void>;
   irParaProxima: boolean;
   onAlternarProxima: (valor: boolean) => void;
 };
@@ -84,7 +87,8 @@ function resumoDecisao(m: MovimentoRevisao): string {
   }
   if (d.tipo === 'transferencia') {
     const r = d.registro;
-    return `${tituloDaTransferencia(r.sentido, r)}${r.falta_outro_lado ? '. Falta ligar a linha do extrato da outra conta.' : ''}`;
+    const diferenca = r.valor_outra_linha != null && Math.abs(r.valor_outra_linha) !== Math.abs(Number(m.valor));
+    return `${tituloDaTransferencia(r.sentido, r)}${r.falta_outro_lado ? '. Falta ligar a linha do extrato da outra conta.' : ''}${diferenca ? `. ${textoDaDiferenca(Number(m.valor), r.valor_outra_linha!)}` : ''}`;
   }
   if (d.tipo === 'receita') {
     const r = d.registro;
@@ -93,7 +97,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, onCadastrarConta, onDecidir, onDesfazer, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, onCadastrarConta, onDecidir, onDesfazer, onSoltar, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -232,6 +236,23 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           <Pressable style={styles.opcao} onPress={() => abrirTransferencia()}>
             <Text style={styles.opcaoTitulo}>Informar a outra conta</Text>
             <Text style={styles.opcaoTexto}>Hoje o saldo da outra conta não muda.</Text>
+          </Pressable>
+        )}
+        {m.decisao?.tipo === 'transferencia' && <HistoricoDaTransferencia transferenciaId={m.decisao.transferencia_id} />}
+        {m.decisao?.tipo === 'transferencia' && m.decisao.registro.valor_outra_linha != null && (
+          <Pressable
+            onPress={() =>
+              confirmar(
+                {
+                  titulo: 'Soltar só esta linha',
+                  mensagem: 'Ela volta para revisão. A linha da outra conta e a transferência continuam, e dá para ligar de novo.',
+                  textoConfirmar: 'Soltar',
+                },
+                () => { onSoltar(); }
+              )
+            }
+          >
+            <Text style={styles.link}>Soltar só esta linha</Text>
           </Pressable>
         )}
         <Pressable onPress={desfazer}>
