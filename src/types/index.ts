@@ -489,7 +489,8 @@ export type TipoEventoProjecao =
   | 'receita_esperada'
   | 'parcela_debito'
   | 'fatura'
-  | 'despesa_esperada';
+  | 'despesa_esperada'
+  | 'pagamento_acerto';
 
 export type EventoProjecao = {
   data: string;
@@ -748,7 +749,21 @@ export type DecisaoMovimento =
       registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null; total_parcelas?: number | null; estorno_de_id?: number | null; estorno_a_identificar?: boolean };
     }
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
-  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string };
+  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string }
+  | { tipo: 'acerto'; pagamento_id: number; decidido_em: string; registro: { casa_nome: string; de_nome: string; para_nome: string; valor: number; data: string } };
+
+export type PagamentoDeAcertoCandidato = {
+  id: number;
+  casa_id: number;
+  casa_nome: string;
+  de_nome: string;
+  para_nome: string;
+  valor: number;
+  data: string;
+  dias_de_diferenca: number;
+};
+
+export type CasaParaAcerto = { casa_id: number; casa_nome: string; pessoas: { id: number; nome: string }[] };
 
 export type PreenchimentoDespesa = {
   casa_id?: number | null;
@@ -769,7 +784,8 @@ export type SugestaoMovimento =
   | { origem: 'memoria' | 'juros'; decisao: 'compra'; preenchimento: PreenchimentoDespesa }
   | { origem: 'memoria'; decisao: 'receita'; preenchimento: PreenchimentoReceita }
   | { origem: 'memoria' | 'fatura' | 'transferencia' | 'estorno'; decisao: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null }
-  | { origem: 'candidato'; decisao: 'vinculo'; tipo: 'compra' | 'receita'; id: number; parcela?: number | null };
+  | { origem: 'candidato'; decisao: 'vinculo'; tipo: 'compra' | 'receita'; id: number; parcela?: number | null }
+  | { origem: 'candidato'; decisao: 'acerto'; pagamento_id: number };
 
 export type CandidatoMovimento = {
   tipo: 'compra' | 'receita';
@@ -807,6 +823,7 @@ export type MovimentoRevisao = {
   decisao: DecisaoMovimento | null;
   sugestoes: SugestaoMovimento[];
   candidatos: CandidatoMovimento[];
+  pagamentos_de_acerto?: PagamentoDeAcertoCandidato[]; // ausente em back antigo
 };
 
 export type FiltroRevisao = 'todos' | 'pendentes' | 'resolvidos';
@@ -825,6 +842,7 @@ export type RevisaoImportacao = {
   contagem: { todos: number; pendentes: number; resolvidos: number };
   movimentos: MovimentoRevisao[];
   conferencia?: ConferenciaFatura | null;
+  casas_para_acerto?: CasaParaAcerto[];
 };
 
 export type DecisaoMovimentoInput =
@@ -832,6 +850,8 @@ export type DecisaoMovimentoInput =
   | { receita_id: number }
   | { estorno_de: number }
   | { estorno_a_identificar: { casa_id: number; categoria_id: number } }
+  | { acerto_pagamento_id: number }
+  | { acerto_novo: { casa_id: number; pessoa_id: number } }
   | { motivo: MotivoSemLancamento; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
@@ -970,7 +990,7 @@ export type RevisaoFiscal = {
 // Conferência com o saldo do banco (contrato 3.25.0). `total` de cada grupo é
 // quanto ele pesa na diferença (banco − Tenência).
 export type ItemConferencia = {
-  tipo: 'linha' | 'compra' | 'receita' | 'fatura';
+  tipo: 'linha' | 'compra' | 'receita' | 'fatura' | 'acerto';
   id: number;
   data: string;
   valor: number;
