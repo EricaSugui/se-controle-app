@@ -22,6 +22,7 @@ export default function MaisScreen() {
       <Link href={'/(app)/mais/repasses' as Href}>Repasses</Link>
       {/* cast: os tipos de rota gerados listam esta pasta como .../comprovantes/index */}
       {comprovantesAtivos && <Link href={'/(app)/mais/comprovantes' as Href}>Comprovantes</Link>}
+      {comprovantesAtivos && <Link href={'/(app)/mais/comprovantes/meus' as Href}>Meus comprovantes</Link>}
       {/* cast: os tipos de rota gerados listam esta pasta como .../imposto-de-renda/index */}
       {jornadaFiscalAtiva && <Link href={'/(app)/mais/imposto-de-renda' as Href}>Imposto de renda</Link>}
       <Link href="/(app)/mais/despesas-fixas">Despesas fixas</Link>

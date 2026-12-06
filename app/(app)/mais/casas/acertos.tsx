@@ -2,8 +2,9 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { listarAcertos } from '@/src/services/api/acerto';
-import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { formatCurrency } from '@/src/utils/formatters';
 import type { AcertoRelatorioResumo } from '@/src/types';
+import { dataDoAcerto, resumoNaLista } from '@/src/utils/acertoRelatorio';
 import { useMoedas } from '@/src/context/MoedasContext';
 
 export default function AcertosScreen() {
@@ -31,7 +32,7 @@ export default function AcertosScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.intro}>Relatórios permanentes dos acertos confirmados desta casa.</Text>
+      <Text style={styles.intro}>Cada acerto confirmado fica guardado aqui, com as contas do seu período.</Text>
       {error && (
         <View style={styles.center}>
           <Text style={styles.error}>{error}</Text>
@@ -39,7 +40,9 @@ export default function AcertosScreen() {
         </View>
       )}
       {!error && acertos.length === 0 && <Text style={styles.empty}>Nenhum acerto confirmado ainda.</Text>}
-      {acertos.map((acerto) => (
+      {acertos.map((acerto) => {
+        const resumo = resumoNaLista(acerto);
+        return (
         <Pressable
           key={acerto.id}
           style={styles.card}
@@ -49,13 +52,14 @@ export default function AcertosScreen() {
           })}
         >
           <View style={styles.row}>
-            <Text style={styles.title}>Acerto de {formatDate(acerto.confirmado_em)}</Text>
-            <Text style={styles.total}>{formatCurrency(acerto.total, moedaDaCasa(casaId))}</Text>
+            <Text style={styles.title}>Acerto de {dataDoAcerto(acerto.confirmado_em)}</Text>
+            <Text style={styles.total}>{formatCurrency(resumo.valor, moedaDaCasa(casaId))}</Text>
           </View>
-          <Text style={styles.detail}>{acerto.nome_casa} · {acerto.moeda}</Text>
+          <Text style={styles.detail}>{resumo.legenda}</Text>
           <Text style={styles.link}>Ver relatório ›</Text>
         </Pressable>
-      ))}
+        );
+      })}
     </ScrollView>
   );
 }

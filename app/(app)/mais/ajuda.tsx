@@ -23,7 +23,7 @@ const SECOES = [
   },
   {
     titulo: 'Acerto de contas',
-    texto: 'Compara quanto cada pessoa deveria pagar com quanto realmente desembolsou, mostrando o saldo entre as pessoas da casa.',
+    texto: 'Compara quanto cada pessoa deveria pagar com quanto realmente desembolsou, mostrando o saldo entre as pessoas da casa. Cada acerto confirmado fica guardado no histórico com o PDF das contas do seu período: o saldo que veio, as despesas novas, o que mudou e os pagamentos. Ver tudo desde o começo mostra a conta inteira.',
   },
   {
     titulo: 'Importar extrato e fatura',
@@ -36,6 +36,10 @@ const SECOES = [
   {
     titulo: 'Relatórios',
     texto: 'Use os relatórios para acompanhar despesas por período, categoria e pessoa, além de consultar os fechamentos disponíveis.',
+  },
+  {
+    titulo: 'Comprovantes',
+    texto: 'O comprovante é de quem enviou. Por padrão só você vê o arquivo, e você pode compartilhar com a casa. Em Mais → Meus comprovantes está tudo o que você enviou, inclusive em casas de onde saiu, para ver, baixar e apagar para sempre. Quem administra a casa pode arquivar o que foi compartilhado, não apagar. O arquivo é guardado como está, com o que aparecer nele.',
   },
   {
     titulo: 'Convites',

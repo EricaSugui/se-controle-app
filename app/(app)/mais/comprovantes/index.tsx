@@ -34,6 +34,7 @@ export default function ComprovantesScreen() {
   const [verCaixa, setVerCaixa] = useState(false);
   const [verEtiquetas, setVerEtiquetas] = useState(false);
   const [verExportar, setVerExportar] = useState(false);
+  const [preferencia, setPreferencia] = useState(0);
   // o que acabou de ser ligado a uma despesa: vai para o topo dos ligados, e a tela rola até lá
   const [ligadoAgora, setLigadoAgora] = useState<number | null>(null);
   const rolagem = useRef<ScrollView>(null);
@@ -186,14 +187,16 @@ export default function ComprovantesScreen() {
     <ScrollView ref={rolagem} contentContainerStyle={styles.container}>
       <Text style={styles.intro}>
         Guarde a nota (foto ou PDF) e ligue a uma despesa. Por padrão, só quem enviou vê o arquivo; você pode compartilhar com a casa.
-        Os arquivos ficam guardados por até 5 anos depois do fim do ano da despesa e depois são apagados (a despesa continua). Você pode arquivar (sai da lista, o arquivo fica guardado) ou apagar para sempre, quando quiser.
+        O que você enviou é seu: está em Mais → Meus comprovantes, mesmo que você saia da casa.
+        Os arquivos ficam guardados por até 5 anos depois do fim do ano da despesa e depois são apagados (a despesa continua). Você pode arquivar (sai da lista, o arquivo fica guardado) ou apagar para sempre o que enviou, quando quiser.
       </Text>
 
       {!soEspacoPessoal(casas) && <SeletorDeCasa casas={casas} valor={casaId} onChange={setCasaId} />}
 
-      {casaId != null && <PreferenciaDeComprovantes casaId={casaId} />}
+      {casaId != null && <PreferenciaDeComprovantes casaId={casaId} aoMudar={() => setPreferencia((v) => v + 1)} />}
 
-      <BotoesAnexarComprovante enviando={enviando} onAnexar={anexar} />
+      {/* a chave faz o aviso do envio acompanhar a preferência recém-mudada */}
+      <BotoesAnexarComprovante key={preferencia} casaId={casaId} enviando={enviando} onAnexar={anexar} />
       <RecorteDaFoto pedido={recorte} />
       <ComprovanteRepetidoSheet pergunta={pergunta} />
 

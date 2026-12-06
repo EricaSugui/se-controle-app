@@ -43,8 +43,12 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, aoLiga
       </View>
     );
   }
+  // casa de onde a pessoa saiu: o comprovante é dela, a casa e a despesa não
+  const fora = c.sou_membro === false;
+  const podeApagar = c.pode_apagar ?? c.pode_editar;
+  const mudaVisibilidade = c.sou_dono && (fora ? c.visibilidade === 'casa' : !arquivado);
   // sem despesa ainda: é a hora de achar a que combina (ou criar uma)
-  const semDespesa = c.compra_id == null && !arquivado;
+  const semDespesa = c.compra_id == null && !arquivado && !fora;
   const linhas = linhasDaSugestao(c);
 
   async function ver() {
@@ -125,7 +129,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, aoLiga
         titulo: 'Apagar para sempre?',
         mensagem:
           'O arquivo e os dados lidos da nota serão apagados e não dá para recuperar. A despesa continua. ' +
-          'Se precisar do arquivo, exporte os comprovantes antes (em Mais > Comprovantes).',
+          'Se precisar do arquivo, baixe antes (em Mais > Meus comprovantes).',
         textoConfirmar: 'Apagar para sempre',
       },
       async () => {
@@ -185,7 +189,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, aoLiga
         </Text>
       ))}
 
-      <EtiquetasDoComprovante comprovante={c} aoMudar={aoMudar} />
+      <EtiquetasDoComprovante comprovante={fora ? { ...c, sou_dono: false } : c} aoMudar={aoMudar} />
 
       <View style={styles.acoes}>
         <Pressable onPress={ver} disabled={abrindo} accessibilityRole="link">
@@ -211,12 +215,12 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, aoLiga
             <Text style={styles.link}>Achar despesa</Text>
           </Pressable>
         )}
-        {!arquivado && c.sou_dono && (
+        {mudaVisibilidade && (
           <Pressable onPress={mudarVisibilidade} accessibilityRole="link">
             <Text style={styles.link}>{c.visibilidade === 'casa' ? 'Deixar privado' : 'Compartilhar com a casa'}</Text>
           </Pressable>
         )}
-        {!arquivado && c.sou_dono && !c.lido_em && !lidaAgora && temLeitura && !leituraIndisponivel && (
+        {!arquivado && !fora && c.sou_dono && !c.lido_em && !lidaAgora && temLeitura && !leituraIndisponivel && (
           <Pressable onPress={lerANota} disabled={lendo} accessibilityRole="link">
             {lendo ? <ActivityIndicator size="small" /> : <Text style={styles.link}>Ler a nota</Text>}
           </Pressable>
@@ -231,7 +235,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, aoLiga
             <Text style={styles.linkPerigo}>Arquivar</Text>
           </Pressable>
         )}
-        {c.pode_editar && (
+        {podeApagar && (
           <Pressable onPress={apagarParaSempre} accessibilityRole="link">
             <Text style={styles.linkPerigo}>Apagar para sempre</Text>
           </Pressable>
