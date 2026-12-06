@@ -172,7 +172,7 @@ cards, sem hover, sem tokens, sem breakpoint:
   suficiente entre telas redesenhadas — hoje há duas, é cedo para saber a escala certa.
 - [ ] **Tokens nas telas restantes.** 44 das ~54 telas em `app/` ainda têm literais de cor.
   Não é uma tarefa própria: sai junto com o passo 1 da receita.
-- [ ] **Verificação em runtime pela Erica.** Nada de layout é verificável por tipos ou probe
+- [ ] **Verificação em runtime pela autora.** Nada de layout é verificável por tipos ou probe
   de bundle, e o login exige Supabase real — toda etapa termina em roteiro manual.
 
 ## Verificação

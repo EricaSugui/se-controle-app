@@ -1,6 +1,6 @@
 # Arquitetura do app
 
-> Atualizado em 2026-11-18. O que cada tela FAZ está em
+> Atualizado em 2026-12-05. O que cada tela FAZ está em
 > [`fluxo-telas.md`](./fluxo-telas.md); este documento é o mapa técnico.
 > Onboarding e ajuda: [`onboarding.md`](./onboarding.md).
 > Aprendizados técnicos: [`lessons-learned/`](./lessons-learned/).
@@ -48,11 +48,16 @@ app/
     └── mais/                  ← hub de gestão
         ├── index              ← menu
         ├── metas/             ← index, novo, [id]
-        ├── cartoes-contas/    ← index, novo, [id], faturas, fatura, visibilidade
+        ├── cartoes-contas/    ← index, novo, [id], faturas, fatura, visibilidade,
+        │                         conferir (saldo)
         ├── importar-extrato/  ← index (importar + lotes), [id] (revisão, com
         │                         PainelMovimento)
         ├── repasses           ← repasses esperando confirmação (confirmar,
         │                         contestar, desfazer)
+        ├── comprovantes/      ← index (caixa de entrada, ligados, arquivados,
+        │                         exportar), meus (tudo o que a pessoa enviou)
+        ├── imposto-de-renda/  ← revisão das dedutíveis do ano e pacote (só com
+        │                         EXPO_PUBLIC_JORNADA_FISCAL)
         ├── despesas-fixas/    ← index (status), contratos, novo, [id], pagamento (→ NovaDespesa), justificar, reajuste
         ├── receitas-fixas/    ← index (status), contratos, novo, [id], recebimento (→ NovaReceita), justificar, reajuste
         ├── relatorios/        ← index (fechamento mensal), despesas (matriz categoria×pessoa)
@@ -60,8 +65,9 @@ app/
         │                         acertos (histórico), acerto-detalhe (snapshot)
         ├── convidar
         ├── ajuda              ← central "Ajuda e como usar"
-        ├── perfil             ← fuso horário e casa principal
-        └── administracao      ← catálogos; só admin_sistema
+        ├── perfil             ← fuso horário, casa principal, país e moeda do
+        │                         espaço pessoal
+        └── administracao      ← catálogos e grupos; só admin_sistema
 ```
 
 - `(auth)` e `(app)` são route groups — não viram segmento de URL.
@@ -94,15 +100,22 @@ src/
 │   │                            QR no app pelo módulo local modules/leitor-qr, com ZXing)
 │   └── domain/                ← conhece o domínio: forms de compra/receita/
 │                                contratos/meta/cartão, OnboardingChecklist,
-│                                charts (projeção, gastos) e PainelMovimento
-│                                (revisão de uma linha do extrato). NovaDespesa
+│                                charts (projeção, gastos), PainelMovimento
+│                                (revisão de uma linha do extrato, com estorno,
+│                                transferência e pagamento de acerto), conferência
+│                                de saldo, comprovantes, fiscal e painel de grupos.
+│                                NovaDespesa
 │                                e NovaReceita aceitam preValores e devolvem o
 │                                registro criado
 │
 ├── context/
 │   ├── AuthContext            ← sessão Supabase, pessoa logada (/auth/me)
+│   ├── MoedasContext          ← moeda de cada casa
 │   └── OnboardingContext      ← estado do onboarding da pessoa
-├── hooks/                     ← useBreakpoint, useDashboard, useHover
+├── hooks/                     ← useBreakpoint, useDashboard, useHover,
+│                                useCotacaoSugerida, useEnvioComprovante,
+│                                useLeituraDisponivel (o que o back libera para a
+│                                pessoa: envio e leitura), useNaturezasFiscais
 ├── navigation/abas.ts         ← fonte única das abas (Tabs + Sidebar leem daqui)
 │
 ├── services/
@@ -120,7 +133,10 @@ src/
                                  casasCompartilhadas, soEspacoPessoal, casaInicial),
                                  importacaoExtrato.ts (regras da revisão: próximo
                                  pendente, pré-preenchimento, forma de pagamento,
-                                 textos das sugestões)
+                                 textos das sugestões); e uma regra pura por
+                                 assunto, com teste ao lado (acertoRelatorio,
+                                 estorno, transferencia, conferenciaSaldo,
+                                 comprovantes, qrDaNota, moeda, versaoApp...)
 ```
 
 `NotificationBell` consulta convites internos pendentes e é exibido no
@@ -180,8 +196,12 @@ de senha, convites internos e exibição dos membros da casa.
 - **Todo acesso a dados passa por `services/api`** — componente nunca
   chama fetch direto; `client.ts` injeta o token.
 - **Contrato manda**: tipos e services seguem o OpenAPI do backend
-  (`se-controle-backend/openapi.yml`); mudanças chegam via
-  handoffs (`se-controle-backend/docs/handoff-frontend-*.md`).
+  (`se-controle-backend/openapi.yml`).
+- **O app diz o que sabe tratar** no cabeçalho `X-App-Suporta`
+  (`services/api/client.ts`): o back esconde de APKs antigas o que elas não
+  entendem. Recurso novo que muda o que a lista devolve entra ali.
+- **O que depende do back ou do grupo** (enviar comprovante, ler nota) é
+  perguntado em `/comprovantes/recursos`, não decidido no build.
 - **`components/ui` não conhece negócio**; o que conhece domínio vive em
   `components/domain`.
 - **Competência** é `MMM-AA` em português (JAN..DEZ) — helpers em
@@ -229,6 +249,8 @@ Variáveis lidas pelo bundle (modelo em `.env.example`):
 | `EXPO_PUBLIC_SUPABASE_URL` | projeto Supabase |
 | `EXPO_PUBLIC_SUPABASE_API_KEY` | anon key do Supabase |
 | `EXPO_PUBLIC_APP_ENV` | `desenvolvimento`, `tcc` ou `homologacao` exibem o `EnvironmentBanner` (rótulo em `src/utils/ambiente.ts`); `producao` ou ausente, não |
+| `EXPO_PUBLIC_COMPROVANTES` | `true` mostra Comprovantes no menu Mais (ambiente com armazenamento no back) |
+| `EXPO_PUBLIC_JORNADA_FISCAL` | `true` mostra Imposto de renda e o bloco fiscal; desligada desde 01/12/2026 (`src/utils/recursos.ts`) |
 
 `REACT_APP_*` não é consumida pelo app. Os valores ficam em `.env.dev`,
 `.env.tcc` e `.env.prod` (fora do git; modelo em `.env.example`). Os
