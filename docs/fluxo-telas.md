@@ -183,6 +183,14 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   planilha (indice.csv, para abrir no Excel) que liga cada arquivo à
   despesa, com a conferência de que nenhum arquivo foi alterado. O período
   vale pela data da despesa; sem comprovantes no período, avisa. Em ambiente sem armazenamento (TCC) a seção some.
+  Abaixo dos botões de envio, o aviso de que o arquivo é guardado como está
+  (CPF, dados de saúde) e quem vê. Enviar é liberado por grupo (Administração
+  → Grupos → Envio de comprovantes); quem não está vê só o aviso, e continua
+  vendo e apagando o que já enviou. **Apagar para sempre** é só de quem
+  enviou; o admin da casa arquiva.
+- **Meus comprovantes** — tudo o que a pessoa enviou, agrupado por casa, com
+  **Baixar tudo (ZIP)** e por casa. Em casa de onde saiu: ver, baixar, deixar
+  privado e apagar, sem os dados da despesa.
 - **Imposto de renda** — revisão das despesas **dedutíveis** do ano (hoje o
   Brasil: saúde e educação). A categoria só **sugere**; aqui você decide,
   despesa por despesa: **dedutível** (com a natureza e o **beneficiário**, a
@@ -216,7 +224,9 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   de transferências para zerar, que preenche o registro ao tocar, extrato mensal, registrar
   pagamento/adiantamento; despesas excluídas depois de um acerto aparecem à
   parte, sem contar como pagamento), histórico de acertos confirmados e detalhe do
-  relatório persistente. O usuário pode exportar o snapshot em PDF ou CSV.
+  relatório persistente. Cada acerto mostra **só o seu período** (saldo anterior, despesas
+  novas, mudanças em despesas já acertadas e pagamentos), a lista traz o total do período e
+  **Ver tudo desde o começo** abre a conta inteira. PDF e CSV seguem o que está na tela.
   O combinado pode ser desativado para a casa quando não houver rateio entre
   pessoas; nesse caso cada gasto conta integralmente para quem pagou.
 - **Convidar** — gera convite para entrar numa casa.

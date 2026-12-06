@@ -44,6 +44,8 @@ export function baixarArquivoAcerto(
   casaId: number,
   acertoId: number,
   formato: 'pdf' | 'csv',
+  /** A conta desde o começo, em vez de só o período do acerto. */
+  completo = false,
 ): Promise<{ data: ArrayBuffer; filename: string | null }> {
-  return api.getBinary(`/casas/${casaId}/acertos/${acertoId}/arquivo?formato=${formato}`);
+  return api.getBinary(`/casas/${casaId}/acertos/${acertoId}/arquivo?formato=${formato}${completo ? '&completo=true' : ''}`);
 }

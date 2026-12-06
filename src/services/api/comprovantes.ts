@@ -72,8 +72,18 @@ export function lerNotaDoComprovante(id: number): Promise<Comprovante> {
   return api.post<Comprovante>(`/comprovantes/${id}/ler`, {});
 }
 
-/** O que este ambiente oferece (hoje: a leitura da nota). */
-export function getRecursosDeComprovantes(): Promise<{ leitura: boolean }> {
+/** Tudo o que a pessoa enviou, inclusive em casas de onde saiu. */
+export function getMeusComprovantes(): Promise<Comprovante[]> {
+  return api.get<Comprovante[]>('/comprovantes/meus');
+}
+
+/** ZIP com o que a pessoa enviou; sem casa, de todas. */
+export function baixarMeusComprovantes(casaId?: number): Promise<{ data: ArrayBuffer; filename: string | null }> {
+  return api.getBinary(`/comprovantes/meus/exportacao${casaId === undefined ? '' : `?casa_id=${casaId}`}`);
+}
+
+/** O que vale para quem está usando: enviar e ler a nota. Back antigo não manda `envio`. */
+export function getRecursosDeComprovantes(): Promise<{ leitura: boolean; envio?: boolean }> {
   return api.get('/comprovantes/recursos');
 }
 

@@ -1,3 +1,4 @@
+import { agruparPorCasa, textoDoEnvio } from './comprovantes';
 import { describe, expect, it } from '@jest/globals';
 import {
   bytesDoBase64,
@@ -190,5 +191,18 @@ describe('pacote para o contador (C3)', () => {
     expect(caminhoDaExportacao(7, '2026-01-01', '2026-12-31', false, ['Médico', 'Doações'], true)).toBe(
       '/comprovantes/exportacao?casa_id=7&de=2026-01-01&ate=2026-12-31&etiquetas=M%C3%A9dico%2CDoa%C3%A7%C3%B5es&pastas=true'
     );
+  });
+});
+
+describe('meus comprovantes e envio', () => {
+  it('o aviso do envio diz quem vê', () => {
+    expect(textoDoEnvio('privado')).toContain('Por padrão só você vê, e dá para apagar para sempre.');
+    expect(textoDoEnvio('casa')).toContain('as pessoas da casa também veem');
+  });
+
+  it('agrupa por casa, com as de onde a pessoa saiu no fim', () => {
+    const c = (id: number, casa_id: number, casa_nome: string, sou_membro: boolean) => ({ id, casa_id, casa_nome, sou_membro }) as any;
+    const grupos = agruparPorCasa([c(1, 5, 'Antiga', false), c(2, 7, 'Zona', true), c(3, 5, 'Antiga', false)]);
+    expect(grupos.map((g) => [g.nome, g.souMembro, g.comprovantes.length])).toEqual([['Zona', true, 1], ['Antiga', false, 2]]);
   });
 });
