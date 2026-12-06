@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
+import { LigarOutraDespesa } from '@/src/components/domain/LigarOutraDespesa';
 import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar';
 import { PagamentoDeAcerto } from '@/src/components/domain/PagamentoDeAcerto';
 import { TransferenciaEntreContas } from '@/src/components/domain/TransferenciaEntreContas';
@@ -11,6 +12,7 @@ import { cabePagamentoDeAcerto } from '@/src/utils/pagamentoDeAcerto';
 import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaDiferenca, textoDaSituacao, textoDeDesfazer, type EscolhaInicial } from '@/src/utils/transferencia';
 import { confirmar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { situacaoDosVinculos, valorParaCriar } from '@/src/utils/vinculosDaLinha';
 import { formatarEmMoeda } from '@/src/utils/moeda';
 import {
   dataReal,
@@ -34,7 +36,7 @@ import type { CasaParaAcerto, ContaDeTransferencia, DecisaoMovimentoInput, Forma
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
 // só sugerem — a pessoa confirma.
 
-type Modo = 'escolher' | 'criar' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento';
+type Modo = 'escolher' | 'criar' | 'ligar_outra' | 'criar_outra' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento';
 
 // compra e receita têm numeração própria: o candidato se identifica pelos dois
 const chaveDoCandidato = (c: { tipo: string; id: number }) => `${c.tipo}-${c.id}`;
@@ -65,6 +67,10 @@ type Props = {
   /** Grava a decisão; o pai recarrega a lista e decide se vai para a próxima. */
   onDecidir: (decisao: DecisaoMovimentoInput) => Promise<void>;
   onDesfazer: () => Promise<void>;
+  /** P6: liga mais uma despesa a uma linha de saída que já tem despesa. */
+  onLigar: (entrada: { compra_id: number; parcela?: number | null }) => Promise<void>;
+  /** P6: solta uma despesa da linha, sem apagá-la. */
+  onSoltarDespesa: (compraId: number, parcela: number | null) => Promise<void>;
   /** Solta só esta linha da transferência; a outra ponta fica. */
   onSoltar: () => Promise<void>;
   irParaProxima: boolean;
@@ -83,6 +89,10 @@ function resumoDecisao(m: MovimentoRevisao): string {
     const parcela = d.parcela && r.total_parcelas ? ` (parcela ${d.parcela} de ${r.total_parcelas})` : '';
     return `Despesa${r.categoria_nome ? ` em ${r.categoria_nome}` : ''}${r.descricao ? `: ${r.descricao}` : ''}${parcela}`;
   }
+  if (d.tipo === 'compras') {
+    const n = d.vinculos.length;
+    return `${n} ${n === 1 ? 'despesa' : 'despesas'} · ${situacaoDosVinculos(d.diferenca)}`;
+  }
   if (d.tipo === 'acerto') {
     const r = d.registro;
     return `Pagamento de acerto: ${r.de_nome} → ${r.para_nome} · ${r.casa_nome}`;
@@ -99,7 +109,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onSoltar, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onLigar, onSoltarDespesa, onSoltar, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -126,6 +136,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
+  const [outra, setOutra] = useState<{ compra_id: number; parcela?: number } | null>(null);
 
   async function gravar(decisao: DecisaoMovimentoInput) {
     setGravando(true);
@@ -227,14 +238,92 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     );
   }
 
+  async function ligarOutra(entrada: { compra_id: number; parcela?: number | null }) {
+    setGravando(true);
+    try {
+      await onLigar(entrada);
+      setOutra(null);
+      setModo('escolher');
+    } finally {
+      setGravando(false);
+    }
+  }
+
+  if (m.status === 'resolvido' && m.decisao?.tipo === 'compras' && modo === 'ligar_outra') {
+    return (
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        {evidencia}
+        <Text style={styles.detalhe}>{situacaoDosVinculos(m.decisao.diferenca)}</Text>
+        <LigarOutraDespesa movimentoId={m.id} onEscolher={setOutra} />
+        <Pressable style={[styles.botao, (!outra || gravando) && styles.botaoDesabilitado]} disabled={!outra || gravando} onPress={() => ligarOutra(outra!)}>
+          {gravando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Ligar</Text>}
+        </Pressable>
+        <Pressable onPress={() => { setOutra(null); setModo('escolher'); }}>
+          <Text style={styles.link}>‹ Voltar</Text>
+        </Pressable>
+      </ScrollView>
+    );
+  }
+
+  if (m.status === 'resolvido' && m.decisao?.tipo === 'compras' && modo === 'criar_outra') {
+    const faltante = valorParaCriar(m.decisao.diferenca);
+    const pre = { ...preValoresDespesa(m, contaId, sugestaoParaFormulario(m), formas, contaTipo), totalParcelas: undefined };
+    return (
+      <View style={{ flex: 1 }}>
+        <View style={styles.barraVoltar}>
+          <Pressable onPress={() => setModo('escolher')}>
+            <Text style={styles.link}>‹ Voltar</Text>
+          </Pressable>
+          <Text style={styles.detalhe}>{situacaoDosVinculos(m.decisao.diferenca)}</Text>
+        </View>
+        <NovaDespesa key={`o-${m.id}`} soCasasEmReais preValores={{ ...pre, ...(faltante != null ? { valorParcela: faltante } : {}), descricao: '' }} aoSalvar={(registro: { id: number }) => ligarOutra({ compra_id: registro.id })} />
+      </View>
+    );
+  }
+
   if (m.status === 'resolvido') {
     return (
       <ScrollView contentContainerStyle={styles.container}>
         {evidencia}
-        <View style={styles.resolvido}>
-          <Text style={styles.resolvidoTitulo}>Resolvido</Text>
-          <Text style={styles.resolvidoTexto}>{resumoDecisao(m)}</Text>
-        </View>
+        {m.decisao?.tipo === 'compras' ? (
+          <View style={styles.resolvido}>
+            <Text style={styles.resolvidoTitulo}>Resolvido</Text>
+            {m.decisao.vinculos.map((v) => (
+              <View key={`${v.compra_id}-${v.parcela ?? 0}`} style={styles.vinculo}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.resolvidoTexto}>{v.registro.descricao || v.registro.categoria_nome || 'Despesa'}</Text>
+                  <Text style={styles.detalhe}>
+                    {v.registro.valor != null ? formatCurrency(Math.abs(v.registro.valor)) : ''}
+                    {v.parcela && v.registro.total_parcelas ? ` · parcela ${v.parcela} de ${v.registro.total_parcelas}` : ''} · {formatDate(v.registro.data)} · {v.registro.casa_nome}
+                  </Text>
+                </View>
+                <Pressable disabled={gravando} onPress={() => onSoltarDespesa(v.compra_id, v.parcela)}>
+                  <Text style={styles.link}>Soltar</Text>
+                </Pressable>
+              </View>
+            ))}
+            <Text style={styles.resolvidoTexto}>
+              {formatCurrency(m.decisao.total_ligado)} de {formatCurrency(Math.abs(Number(m.valor)))} · {situacaoDosVinculos(m.decisao.diferenca)}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.resolvido}>
+            <Text style={styles.resolvidoTitulo}>Resolvido</Text>
+            <Text style={styles.resolvidoTexto}>{resumoDecisao(m)}</Text>
+          </View>
+        )}
+        {m.decisao?.tipo === 'compras' && (
+          <View style={styles.opcoes}>
+            <Pressable style={styles.opcao} onPress={() => setModo('ligar_outra')}>
+              <Text style={styles.opcaoTitulo}>Ligar outra despesa</Text>
+              <Text style={styles.opcaoTexto}>Uma compra já lançada que também está nesta linha.</Text>
+            </Pressable>
+            <Pressable style={styles.opcao} onPress={() => setModo('criar_outra')}>
+              <Text style={styles.opcaoTitulo}>Criar despesa</Text>
+              <Text style={styles.opcaoTexto}>Ainda não está no Tenência. O valor já vem com o que falta.</Text>
+            </Pressable>
+          </View>
+        )}
         {semOutraConta && (
           <Pressable style={styles.opcao} onPress={() => abrirTransferencia()}>
             <Text style={styles.opcaoTitulo}>Informar a outra conta</Text>
@@ -268,6 +357,8 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               ? 'Desfazer não apaga o pagamento; para apagar, exclua no acerto da casa.'
               : m.decisao?.tipo === 'transferencia'
               ? 'Desfazer cancela a operação inteira e os saldos voltam.'
+              : m.decisao?.tipo === 'compras'
+              ? 'Desfazer solta todas as despesas desta linha; elas não são apagadas.'
               : 'Desfazer não apaga a despesa ou receita criada.'}
         </Text>
       </ScrollView>
@@ -551,6 +642,7 @@ const styles = StyleSheet.create({
   caixa:             { fontSize: 16, color: cores.primaria },
   resolvido:         { backgroundColor: cores.positivoSuave, borderRadius: raio.md, padding: 12, gap: 2 },
   resolvidoTitulo:   { fontSize: 12, color: cores.positivo, fontWeight: '600', textTransform: 'uppercase' },
+  vinculo:           { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   resolvidoTexto:    { fontSize: 14, color: cores.textoForte },
   barraVoltar:       { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 24, paddingTop: 12 },
 });

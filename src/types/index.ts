@@ -769,6 +769,7 @@ export type DecisaoMovimento =
       decidido_em: string;
       registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null; total_parcelas?: number | null; estorno_de_id?: number | null; estorno_a_identificar?: boolean };
     }
+  | ({ tipo: 'compras'; decidido_em: string } & ResumoDosVinculos)
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
   | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string }
   | { tipo: 'acerto'; pagamento_id: number; decidido_em: string; registro: { casa_nome: string; de_nome: string; para_nome: string; valor: number; data: string } }
@@ -791,6 +792,37 @@ export type DecisaoMovimento =
         quita_casa_nome?: string | null;
       };
     };
+
+// P6: várias despesas para uma linha de saída (capability conciliacao-multipla)
+export type VinculoDaLinha = {
+  compra_id: number;
+  parcela: number | null;
+  registro: { descricao: string | null; data: string; valor: number | null; categoria_nome: string | null; casa_nome: string; total_parcelas: number | null; estorno_de_id?: number | null; estorno_a_identificar?: boolean };
+};
+
+export type ResumoDosVinculos = {
+  vinculos: VinculoDaLinha[];
+  total_ligado: number; // valor absoluto
+  diferenca: number; // valor da linha - total_ligado; negativa: passa do extrato
+  avisos?: string[];
+};
+
+export type DespesaParaVincular = {
+  id: number;
+  data: string;
+  descricao: string | null;
+  casa_nome: string;
+  categoria_nome: string | null;
+  valor: number;
+  total_parcelas: number;
+  parcelas_livres: number[];
+  parcela_sugerida: number | null;
+  dias_de_diferenca: number;
+  valor_igual_a_diferenca: boolean;
+  moeda_original?: MoedaEstrangeira;
+  valor_original?: number;
+  conversao?: EstadoConversao;
+};
 
 export type CasaParaQuitar = { id: number; nome: string };
 

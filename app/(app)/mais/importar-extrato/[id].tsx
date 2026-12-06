@@ -8,7 +8,7 @@ import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { getFormasPagamento } from '@/src/services/api/formasPagamento';
-import { decidirMovimento, desfazerDecisaoMovimento, getConferenciaDaImportacao, getRevisaoImportacao, soltarLinhaDaTransferencia } from '@/src/services/api/importacoesExtrato';
+import { decidirMovimento, desfazerDecisaoMovimento, getConferenciaDaImportacao, getRevisaoImportacao, ligarDespesaALinha, soltarDespesaDaLinha, soltarLinhaDaTransferencia } from '@/src/services/api/importacoesExtrato';
 import { getOrigensReceita } from '@/src/services/api/origensReceita';
 import { nomeCasa } from '@/src/utils/casas';
 import { competenciaAtual } from '@/src/utils/competencia';
@@ -16,6 +16,7 @@ import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { dataReal, ehSaida, proximoPendente, resumoCurtoDaDecisao, textoSugestao, tituloDoMovimento } from '@/src/utils/importacaoExtrato';
 import type { ParParaConfirmar } from '@/src/utils/transferencia';
+import { normalizarDecisao } from '@/src/utils/vinculosDaLinha';
 import { cores, raio } from '@/src/theme/tokens';
 import type { ConferenciaDaImportacao, DecisaoMovimentoInput, FiltroRevisao, FormaPagamento, MovimentoRevisao, RevisaoImportacao } from '@/src/types';
 
@@ -55,9 +56,11 @@ export default function RevisaoImportacaoScreen() {
     getConferenciaDaImportacao(importacaoId).then(setSaldo).catch(() => setSaldo(null));
     try {
       const r = await getRevisaoImportacao(importacaoId, 'todos');
-      setDados(r);
+      // entrada com estorno segue 1:1; a lista de despesas é só da saída
+      const revisao = { ...r, movimentos: r.movimentos.map(normalizarDecisao) };
+      setDados(revisao);
       setErro(null);
-      return r;
+      return revisao;
     } catch (e: unknown) {
       setErro((e as Error).message);
       return null;
@@ -118,6 +121,28 @@ export default function RevisaoImportacaoScreen() {
   async function desfazer(m: MovimentoRevisao) {
     try {
       await desfazerDecisaoMovimento(m.id);
+      setTerminou(false);
+      await carregar();
+    } catch (e: unknown) {
+      notificar('Erro', (e as Error).message);
+    }
+  }
+
+  // P6: mais uma despesa na mesma linha; a pessoa fica nela para ver o que ainda falta
+  async function ligarOutra(m: MovimentoRevisao, entrada: { compra_id: number; parcela?: number | null }) {
+    try {
+      const { avisos } = await ligarDespesaALinha(m.id, entrada);
+      if (avisos && avisos.length > 0) notificar('Salvo', avisos.join('\n'));
+      await carregar();
+    } catch (e: unknown) {
+      notificar('Não deu para ligar', (e as Error).message);
+      throw e;
+    }
+  }
+
+  async function soltarDespesa(m: MovimentoRevisao, compraId: number, parcela: number | null) {
+    try {
+      await soltarDespesaDaLinha(m.id, compraId, parcela);
       setTerminou(false);
       await carregar();
     } catch (e: unknown) {
@@ -188,6 +213,8 @@ export default function RevisaoImportacaoScreen() {
       }}
       onDecidir={(d) => decidir(selecionado, d)}
       onDesfazer={() => desfazer(selecionado)}
+      onLigar={(e) => ligarOutra(selecionado, e)}
+      onSoltarDespesa={(compraId, parcela) => soltarDespesa(selecionado, compraId, parcela)}
       onSoltar={() => soltar(selecionado)}
       irParaProxima={irParaProxima}
       onAlternarProxima={setIrParaProxima}

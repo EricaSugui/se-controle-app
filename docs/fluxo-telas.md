@@ -105,6 +105,14 @@ com Receitas e com "Despesas fixas".
 - **Estorno a identificar**: na revisão do extrato, "Já lancei a compra, mas
   não sei qual é" pede só casa e categoria. No detalhe dele, "Dizer de qual
   compra" liga depois.
+- **Várias despesas numa linha do extrato** (saída): a linha fica resolvida na primeira
+  despesa ligada e mostra o total ligado e o que falta ("Faltam R$ 160,00",
+  "Fechada" ou "Passa R$ X"; passar só avisa). "Ligar outra despesa" busca em todas
+  as casas da pessoa (sem texto, as próximas da data, com as de valor igual ao que
+  falta primeiro; com texto ou valor, qualquer data; parcelada pede a parcela quando a
+  linha não diz). "Criar despesa" já vem com o valor que falta. "Soltar" tira uma
+  despesa sem apagá-la; "Desfazer" solta todas. Entrada (estorno) continua 1:1. O app
+  avisa o back com `conciliacao-multipla` no `X-App-Suporta`.
 - **A loja parou de cobrar** (despesa parcelada): para parcelas que não vão
   aparecer na fatura (a dica ⓘ explica quando é estorno). Escolhe-se de qual
   parcela em diante. As parcelas saem da despesa, com "Desfazer cancelamento"; se ela
