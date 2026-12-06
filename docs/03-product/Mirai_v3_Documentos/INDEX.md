@@ -295,7 +295,7 @@ Se discordar de algo:
 - ✅ Consolidado em arquivo único
 - ✅ Índice criado
 - ✅ Rascunho revisado
-- ⏳ Aguardando: revisão da Erica
+- ⏳ Aguardando: revisão da autora
 
 ---
 

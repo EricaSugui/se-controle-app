@@ -41,8 +41,8 @@ O Metro só compila sob demanda. Para forçar e pegar erros de bundle/import:
   TCC, sempre com a casa fixture. Nunca criar dados de teste na produção. No
   backend, use `db:reset`/`db:clean` (DEV) ou `db:reset:tcc`/`db:clean:tcc`
   para preparar e limpar os dados.
-- **Dev client nativo**: módulos nativos novos (ex. react-native-svg) exigem rebuild EAS do
-  dev client; web e Expo Go funcionam sem rebuild.
+- **Dev client nativo**: módulos nativos novos exigem recompilar o app Android
+  (`npm run android`); a web funciona sem isso.
 
 ## Checks que valem a pena
 

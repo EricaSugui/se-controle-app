@@ -1,6 +1,6 @@
 # Fluxo de telas — o que o usuário vê e faz hoje
 
-> Escrito em 2026-07-26 e atualizado em 2026-11-18 para servir de FONTE em
+> Escrito em 2026-07-26 e atualizado em 2026-12-05 para servir de FONTE em
 > conversas de produto/UX (inclusive com IAs externas ao repositório).
 > Descreve as telas e fluxos do **Tenência** como EXISTEM hoje, sem
 > detalhes de implementação. Par de negócio no backend:
@@ -22,7 +22,8 @@
 - **Escolher arquivo** (importar extrato e anexar comprovante) funciona na
   web e no app Android (este a partir da versão 1.2.0), assim como "Tirar
   foto". Nos dois, a foto é reduzida e o QR da NFC-e é lido no aparelho.
-- Em **homologação**, uma faixa no topo avisa "Ambiente de homologação".
+- Fora de produção, uma faixa no topo diz o ambiente (desenvolvimento, TCC ou
+  homologação).
 
 ## Moldura
 
@@ -30,7 +31,7 @@
   com sidebar lateral — nenhuma tela é duplicada, muda só a moldura.
 - Acesso: login por e-mail/senha (Supabase). Cadastro novo, confirmação de
   e-mail, recuperação de senha e entrada por **convite** (link que já
-  vincula a pessoa à casa). Pessoa criada sem login (ex.: Karina) entra
+  vincula a pessoa à casa). Pessoa criada sem login (ex.: uma familiar que ainda não usa o app) entra
   depois vinculando a conta.
 - No app Android, quando há versão nova publicada, uma faixa no topo oferece
   **Atualizar** (abre o endereço de download) ou **Agora não** (volta na
@@ -93,6 +94,10 @@ com Receitas e com "Despesas fixas".
   categoria (selector visual), descrição, valor, parcelas, cartão/conta,
   forma de pagamento, data (competência derivada da data, editável). Ao
   salvar, volta para a lista. Ajuda curta junto dos conceitos.
+- **Outra moeda**: cada casa tem a sua. Um gasto em outra moeda (por enquanto
+  só à vista) guarda o valor original e o da casa, com a cotação sugerida, que
+  fica como estimada até a pessoa confirmar o valor da fatura ou do extrato.
+  Vale também para receitas e contas recorrentes.
 - **Detalhe/edição** de uma compra, com rateio por pagadores quando a
   compra é exceção ao combinado. Em casas sem combinado, o bloco "Acerto
   de contas" não aparece.
@@ -188,6 +193,15 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   → Grupos → Envio de comprovantes); quem não está vê só o aviso, e continua
   vendo e apagando o que já enviou. **Apagar para sempre** é só de quem
   enviou; o admin da casa arquiva.
+  Cada comprovante nasce **privado** (há a preferência "Quem vê os
+  comprovantes que eu envio" por casa) e quem enviou pode compartilhar com a
+  casa; os outros só sabem que existe um privado na despesa. **Ler a nota**
+  (para quem está liberado) manda o arquivo ao serviço de leitura da
+  Microsoft, preenche o que estiver vazio e fica "Leitura a conferir"; nota
+  fiscal com QR traz "Conferir no portal". **Etiquetas** livres filtram a
+  lista e podem virar pastas no ZIP. A tela tem ainda os **ligados** a
+  despesas e os **arquivados** (Desarquivar). Arquivo que parece repetido
+  pergunta antes de guardar.
 - **Meus comprovantes** — tudo o que a pessoa enviou, agrupado por casa, com
   **Baixar tudo (ZIP)** e por casa. Em casa de onde saiu: ver, baixar, deixar
   privado e apagar, sem os dados da despesa.
@@ -219,7 +233,9 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   de casa).
 - **Gerenciar casas** — só as casas compartilhadas (o espaço pessoal não aparece aqui);
   lista, nova, detalhe (membros com e-mail e
-  papéis), **combinado de custeio** (percentuais por mês) e **acerto de
+  papéis, **Convidar pessoa**, **Pessoa sem acesso ao app** só pelo nome, país e
+  moeda da casa; a moeda só muda antes do primeiro lançamento),
+  **combinado de custeio** (percentuais por mês) e **acerto de
   contas** (saldo corrente entre as pessoas, quadro **quem paga quem** com a sugestão
   de transferências para zerar, que preenche o registro ao tocar, extrato mensal, registrar
   pagamento/adiantamento; despesas excluídas depois de um acerto aparecem à
@@ -229,13 +245,20 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   **Ver tudo desde o começo** abre a conta inteira. PDF e CSV seguem o que está na tela.
   O combinado pode ser desativado para a casa quando não houver rateio entre
   pessoas; nesse caso cada gasto conta integralmente para quem pagou.
-- **Convidar** — gera convite para entrar numa casa.
+- **Convidar amigos** — manda um convite por e-mail para conhecer o app. O
+  convite para entrar numa casa fica em Gerenciar casas → casa.
 - **Ajuda e como usar** — primeiros passos, como registrar um gasto, caixa
   e competência, combinado, acerto, importar extrato e fatura, relatórios e
   convites; permite rever o wizard de primeiro uso.
-- **Perfil** — dados da pessoa, fuso horário e **casa principal**.
+- **Repasses** — os que esperam a sua confirmação (dizendo a conta, ou
+  contestando) e os que você registrou e esperam outra pessoa (dá para
+  desfazer), com o histórico.
+- **Perfil** — dados da pessoa, fuso horário, **casa principal** e país e moeda
+  do espaço pessoal.
 - **Administração** — só para admin do sistema: gestão dos catálogos
-  (categorias, formas de pagamento, origens de receita).
+  (categorias, formas de pagamento, origens de receita) e dos **grupos** (quem
+  pode enviar comprovantes e quem pode ler notas, pelo e-mail do login, com o
+  uso do mês). Grupo daqui não decide quem recebe a APK.
 
 ## Fluxos que cruzam telas (os que importam para pensar UX)
 
@@ -257,7 +280,7 @@ sem meio padrão etc.) — guiam, não bloqueiam.
    registra o pagamento/adiantamento quando a transferência acontece. O
    histórico permite consultar o snapshot e gerar novamente PDF/CSV.
 6. **Entrada de um familiar**: quem convida gera o convite em Mais →
-   Convidar; usuários existentes aceitam pelo sino e novos usuários
+   Gerenciar casas → casa → Convidar pessoa; usuários existentes aceitam pelo sino e novos usuários
    definem nome e senha pelo link do e-mail, entram na casa certa e voltam
    para o login.
 7. **Esqueci a senha**: login → recuperar senha → link no e-mail →
@@ -267,10 +290,10 @@ sem meio padrão etc.) — guiam, não bloqueiam.
    memória do que foi decidido antes aceleram) → as despesas e receitas
    criadas aparecem em Despesas, Receitas e no Dashboard como qualquer
    lançamento. Importar de novo o mesmo período não duplica; dá para parar e
-   continuar depois. Numa entrada de dinheiro (ou crédito na fatura), "É
-   Tocar em "Revisar" numa sugestão nunca grava sozinho: abre o passo já
-   preenchido, e só "Concluir" (ou salvar o formulário) decide. "É
-   estorno de uma compra" pergunta de qual, com as mais prováveis no alto; se
+   continuar depois. Tocar em "Revisar" numa sugestão nunca grava sozinho:
+   abre o passo já preenchido, e só "Concluir" (ou salvar o formulário)
+   decide. Numa entrada de dinheiro (ou crédito na fatura), "É estorno de uma
+   compra" pergunta de qual, com as mais prováveis no alto; se
    a despesa já tem um estorno desse valor registrado à mão, pergunta se é
    aquele (só liga) ou outro (cria).
 
