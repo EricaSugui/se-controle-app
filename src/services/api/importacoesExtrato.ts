@@ -2,6 +2,7 @@ import { api } from './client';
 import type {
   CompraParaEstorno,
   ConferenciaDaImportacao,
+  CombinacaoPorSoma,
   ConferenciaSaldo,
   DecisaoMovimentoInput,
   DespesaParaVincular,
@@ -90,4 +91,8 @@ export function soltarDespesaDaLinha(movimentoId: number, compraId: number, parc
 export function getDespesasParaVincular(movimentoId: number, busca = ''): Promise<DespesaParaVincular[]> {
   const query = busca.trim() ? `?busca=${encodeURIComponent(busca.trim())}` : '';
   return api.get<DespesaParaVincular[]>(`/movimentos-bancarios/${movimentoId}/despesas-para-vincular${query}`);
+}
+
+export function getCombinacoesPorSoma(movimentoId: number): Promise<CombinacaoPorSoma[]> {
+  return api.get<CombinacaoPorSoma[]>(`/movimentos-bancarios/${movimentoId}/combinacoes-por-soma`);
 }

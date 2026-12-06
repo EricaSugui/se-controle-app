@@ -140,6 +140,16 @@ export default function RevisaoImportacaoScreen() {
     }
   }
 
+  // sugestão por soma: liga as despesas uma a uma (a primeira resolve a linha); uma falha não desfaz as já ligadas
+  async function ligarVarias(m: MovimentoRevisao, entradas: { compra_id: number; parcela?: number | null }[]) {
+    try {
+      for (const e of entradas) await ligarDespesaALinha(m.id, e);
+    } catch (e: unknown) {
+      notificar('Não deu para ligar tudo', (e as Error).message);
+    }
+    await carregar();
+  }
+
   async function soltarDespesa(m: MovimentoRevisao, compraId: number, parcela: number | null) {
     try {
       await soltarDespesaDaLinha(m.id, compraId, parcela);
@@ -214,6 +224,7 @@ export default function RevisaoImportacaoScreen() {
       onDecidir={(d) => decidir(selecionado, d)}
       onDesfazer={() => desfazer(selecionado)}
       onLigar={(e) => ligarOutra(selecionado, e)}
+      onLigarVarias={(e) => ligarVarias(selecionado, e)}
       onSoltarDespesa={(compraId, parcela) => soltarDespesa(selecionado, compraId, parcela)}
       onSoltar={() => soltar(selecionado)}
       irParaProxima={irParaProxima}

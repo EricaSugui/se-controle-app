@@ -4,6 +4,7 @@ import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
 import { LigarOutraDespesa } from '@/src/components/domain/LigarOutraDespesa';
+import { SugestaoPorSoma } from '@/src/components/domain/SugestaoPorSoma';
 import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar';
 import { PagamentoDeAcerto } from '@/src/components/domain/PagamentoDeAcerto';
 import { TransferenciaEntreContas } from '@/src/components/domain/TransferenciaEntreContas';
@@ -69,6 +70,8 @@ type Props = {
   onDesfazer: () => Promise<void>;
   /** P6: liga mais uma despesa a uma linha de saída que já tem despesa. */
   onLigar: (entrada: { compra_id: number; parcela?: number | null }) => Promise<void>;
+  /** P6: liga de uma vez as despesas de uma sugestão por soma. */
+  onLigarVarias: (entradas: { compra_id: number; parcela?: number }[]) => Promise<void>;
   /** P6: solta uma despesa da linha, sem apagá-la. */
   onSoltarDespesa: (compraId: number, parcela: number | null) => Promise<void>;
   /** Solta só esta linha da transferência; a outra ponta fica. */
@@ -109,7 +112,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onLigar, onSoltarDespesa, onSoltar, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onLigar, onLigarVarias, onSoltarDespesa, onSoltar, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -312,6 +315,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
             <Text style={styles.resolvidoTexto}>{resumoDecisao(m)}</Text>
           </View>
         )}
+        {m.decisao?.tipo === 'compras' && m.decisao.diferenca > 0 && (
+          <SugestaoPorSoma movimentoId={m.id} onLigar={onLigarVarias} versao={`${m.decisao.vinculos.length}`} />
+        )}
         {m.decisao?.tipo === 'compras' && (
           <View style={styles.opcoes}>
             <Pressable style={styles.opcao} onPress={() => setModo('ligar_outra')}>
@@ -405,6 +411,8 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           ))}
         </View>
       )}
+
+      {modo === 'escolher' && saida && <SugestaoPorSoma movimentoId={m.id} onLigar={onLigarVarias} />}
 
       {modo === 'escolher' && (
         <View style={styles.opcoes}>

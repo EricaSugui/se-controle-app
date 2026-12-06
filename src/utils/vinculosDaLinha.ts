@@ -2,7 +2,7 @@
 // saída do extrato. Plano: se-controle-workspace, docs/planos/conciliacao-1n.md.
 
 import { formatCurrency } from './formatters';
-import type { DespesaParaVincular, DecisaoMovimentoInput, MovimentoRevisao } from '../types';
+import type { CombinacaoPorSoma, DespesaParaVincular, DecisaoMovimentoInput, MovimentoRevisao } from '../types';
 
 const centavos = (v: number) => Math.round(v * 100);
 
@@ -42,3 +42,9 @@ export function normalizarDecisao<M extends Pick<MovimentoRevisao, 'valor' | 'de
   if (!primeiro) return m;
   return { ...m, decisao: { tipo: 'compra', compra_id: primeiro.compra_id, parcela: primeiro.parcela, decidido_em: d.decidido_em, registro: primeiro.registro } };
 }
+
+/** O que enviar, uma a uma, para ligar todas as despesas da combinação. */
+export const entradasDaCombinacao = (c: CombinacaoPorSoma): { compra_id: number; parcela?: number }[] =>
+  c.despesas.map((d) => (d.parcela ? { compra_id: d.id, parcela: d.parcela } : { compra_id: d.id }));
+
+export const textoDaCombinacao = (c: CombinacaoPorSoma) => `${c.despesas.length} despesas somam ${formatCurrency(c.total)}`;

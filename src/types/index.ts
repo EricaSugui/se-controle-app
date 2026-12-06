@@ -807,6 +807,12 @@ export type ResumoDosVinculos = {
   avisos?: string[];
 };
 
+// P6 entrega 3: despesas sem vínculo que, juntas, somam o que falta na linha
+export type CombinacaoPorSoma = {
+  total: number;
+  despesas: { id: number; parcela: number | null; descricao: string | null; data: string; valor: number; casa_nome: string; categoria_nome: string | null; total_parcelas: number }[];
+};
+
 export type DespesaParaVincular = {
   id: number;
   data: string;

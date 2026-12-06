@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { formatCurrency } from './formatters';
-import { normalizarDecisao, decisaoDaDespesa, ehParceladaSemParcela, situacaoDosVinculos, valorParaCriar } from './vinculosDaLinha';
+import { entradasDaCombinacao, textoDaCombinacao, normalizarDecisao, decisaoDaDespesa, ehParceladaSemParcela, situacaoDosVinculos, valorParaCriar } from './vinculosDaLinha';
 import { resumoCurtoDaDecisao } from './importacaoExtrato';
 import type { DespesaParaVincular } from '../types';
 
@@ -81,5 +81,17 @@ describe('normalizarDecisao', () => {
   it('outras decisões e linhas pendentes passam sem mudar', () => {
     const pendente = linha(-40, null);
     expect(normalizarDecisao(pendente)).toBe(pendente);
+  });
+});
+
+describe('combinação por soma', () => {
+  const d = (id: number, parcela: number | null, valor: number) => ({ id, parcela, descricao: 'x', data: '2026-08-12', valor, casa_nome: 'Casa', categoria_nome: null, total_parcelas: parcela ? 3 : 1 });
+  const comb = { total: 360, despesas: [d(1, null, 200), d(2, 2, 160)] };
+  it('as entradas ligam cada despesa, com a parcela quando há', () => {
+    expect(entradasDaCombinacao(comb)).toEqual([{ compra_id: 1 }, { compra_id: 2, parcela: 2 }]);
+  });
+  it('o texto diz quantas despesas e quanto somam', () => {
+    expect(textoDaCombinacao(comb)).toBe(`2 despesas somam ${formatCurrency(360)}`);
+    expect(textoDaCombinacao({ total: 90, despesas: [d(1, null, 30), d(2, null, 30), d(3, null, 30)] })).toBe(`3 despesas somam ${formatCurrency(90)}`);
   });
 });

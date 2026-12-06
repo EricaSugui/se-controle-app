@@ -113,6 +113,9 @@ com Receitas e com "Despesas fixas".
   linha não diz). "Criar despesa" já vem com o valor que falta. "Soltar" tira uma
   despesa sem apagá-la; "Desfazer" solta todas. Entrada (estorno) continua 1:1. O app
   avisa o back com `conciliacao-multipla` no `X-App-Suporta`.
+  Quando duas ou três despesas sem extrato, da mesma conta e até 15 dias da linha, somam
+  exatamente o que falta, a tela sugere "Estas despesas somam o valor" com "Ligar as N";
+  só sugere, e a pessoa confere antes.
 - **A loja parou de cobrar** (despesa parcelada): para parcelas que não vão
   aparecer na fatura (a dica ⓘ explica quando é estorno). Escolhe-se de qual
   parcela em diante. As parcelas saem da despesa, com "Desfazer cancelamento"; se ela
