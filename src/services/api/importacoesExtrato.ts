@@ -2,13 +2,16 @@ import { api } from './client';
 import type {
   CompraParaEstorno,
   ConferenciaDaImportacao,
+  CombinacaoPorSoma,
   ConferenciaSaldo,
   DecisaoMovimentoInput,
+  DespesaParaVincular,
   EventoDaTransferencia,
   FiltroRevisao,
   ImportacaoExtratoListada,
   OpcaoDeAcerto,
   OpcoesDeTransferencia,
+  ResumoDosVinculos,
   ResumoImportacaoExtrato,
   RevisaoImportacao,
 } from '../../types';
@@ -73,4 +76,23 @@ export function corrigirSaldoDePartida(contaId: number, { opcao, data, saldo }: 
 
 export function desfazerCorrecaoDeSaldo(contaId: number, correcaoId: number): Promise<void> {
   return api.delete<void>(`/cartoes-contas/${contaId}/correcoes-de-saldo/${correcaoId}`);
+}
+
+// P6: várias despesas para uma linha de saída
+export function ligarDespesaALinha(movimentoId: number, entrada: { compra_id: number; parcela?: number | null }): Promise<ResumoDosVinculos> {
+  return api.post<ResumoDosVinculos>(`/movimentos-bancarios/${movimentoId}/vinculos`, entrada);
+}
+
+export function soltarDespesaDaLinha(movimentoId: number, compraId: number, parcela?: number | null): Promise<ResumoDosVinculos> {
+  const query = parcela ? `?parcela=${parcela}` : '';
+  return api.delete<ResumoDosVinculos>(`/movimentos-bancarios/${movimentoId}/vinculos/${compraId}${query}`);
+}
+
+export function getDespesasParaVincular(movimentoId: number, busca = ''): Promise<DespesaParaVincular[]> {
+  const query = busca.trim() ? `?busca=${encodeURIComponent(busca.trim())}` : '';
+  return api.get<DespesaParaVincular[]>(`/movimentos-bancarios/${movimentoId}/despesas-para-vincular${query}`);
+}
+
+export function getCombinacoesPorSoma(movimentoId: number): Promise<CombinacaoPorSoma[]> {
+  return api.get<CombinacaoPorSoma[]>(`/movimentos-bancarios/${movimentoId}/combinacoes-por-soma`);
 }

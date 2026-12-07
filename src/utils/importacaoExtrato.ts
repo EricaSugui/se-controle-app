@@ -1,7 +1,8 @@
 // Regras de tela da importação de extrato (P4a). Plano: se-controle-workspace,
 // docs/planos/importacao-extrato-p4a.md, seções 5 e 8.
 
-import { situacaoCurta, textoDoOutroLado, tituloDaTransferencia, tituloDoPar } from './transferencia';
+import { situacaoDosVinculos } from './vinculosDaLinha';
+import { situacaoCurta,textoDoOutroLado, tituloDaTransferencia, tituloDoPar } from './transferencia';
 import type {
   CandidatoMovimento,
   DecisaoMovimento,
@@ -20,6 +21,8 @@ export const ROTULO_MOTIVO: Record<MotivoSemLancamento, string> = {
   estorno: 'Estorno ou reembolso',
   outro: 'Outro motivo',
 };
+
+const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 export const ehSaida = (m: Pick<MovimentoRevisao, 'valor'>) => Number(m.valor) < 0;
 
@@ -177,6 +180,10 @@ export function resumoCurtoDaDecisao(d: DecisaoMovimento): string {
     return `${tituloDaTransferencia(r.sentido, r)}${falta ? ` · ${falta}` : ''}`;
   }
   if (d.tipo === 'receita') return `Receita${d.registro.origem_nome ? ` · ${d.registro.origem_nome}` : ''}`;
+  if (d.tipo === 'compras') {
+    const n = d.vinculos.length;
+    return `${n} ${n === 1 ? 'despesa' : 'despesas'} · ${minuscula(situacaoDosVinculos(d.diferenca))}`;
+  }
   const parcela = d.parcela && d.registro.total_parcelas ? ` · parcela ${d.parcela}/${d.registro.total_parcelas}` : '';
   const tipo = d.registro.estorno_de_id || d.registro.estorno_a_identificar ? 'Estorno' : 'Despesa';
   return `${tipo}${d.registro.categoria_nome ? ` · ${d.registro.categoria_nome}` : ''}${parcela}`;
