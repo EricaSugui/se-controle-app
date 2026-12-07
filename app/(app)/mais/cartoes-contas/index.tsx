@@ -52,7 +52,7 @@ export default function CartoesContasScreen() {
   function verFaturas(item: CartaoConta) {
     router.push({
       pathname: '/(app)/mais/cartoes-contas/faturas',
-      params: { cartaoId: item.id, nome: item.nome },
+      params: { cartaoId: item.id, nome: item.nome, moeda: moedaDaConta(item) },
     });
   }
 

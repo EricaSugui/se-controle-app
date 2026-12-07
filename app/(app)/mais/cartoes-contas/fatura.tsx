@@ -14,7 +14,7 @@ type FormDatas = {
 };
 
 export default function FaturaScreen() {
-  const { faturaId } = useLocalSearchParams<{ faturaId: string }>();
+  const { faturaId, moeda } = useLocalSearchParams<{ faturaId: string; moeda?: string }>();
   const navigation = useNavigation();
   const id = Number(faturaId);
 
@@ -109,11 +109,11 @@ export default function FaturaScreen() {
 
       {parcelas.length > 0 && (
         <>
-          <Text style={styles.secaoTitulo}>Parcelas · total {formatCurrency(total)}</Text>
+          <Text style={styles.secaoTitulo}>Parcelas · total {formatCurrency(total, moeda)}</Text>
           {parcelas.map((p) => (
             <View key={p.id} style={styles.parcelaItem}>
               <Text style={styles.parcelaTexto}>
-                {`Parcela ${p.numero_parcela} — ${formatCurrency(p.valor)} — compra #${p.compra_id}`}
+                {`Parcela ${p.numero_parcela} — ${formatCurrency(p.valor, moeda)} — compra #${p.compra_id}`}
               </Text>
               {p.data_caixa && <Text style={styles.parcelaData}>{formatDate(p.data_caixa)}</Text>}
             </View>

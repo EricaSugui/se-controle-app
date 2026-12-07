@@ -179,7 +179,7 @@ export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = 
       {values.tipo === 'credito' && (
         <>
           <Text style={styles.label}>Limite</Text>
-          <CurrencyInput value={values.limite} onChange={(v) => set('limite', v)} />
+          <CurrencyInput moeda={values.moeda} value={values.limite} onChange={(v) => set('limite', v)} />
 
           <Text style={styles.label}>Dia de fechamento</Text>
           <TextInput
@@ -232,7 +232,7 @@ export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = 
       {values.tipo !== 'credito' && (
         <>
           <Text style={styles.label}>Saldo atual (opcional)</Text>
-          <CurrencyInput value={values.saldoBase} onChange={(v) => set('saldoBase', v)} />
+          <CurrencyInput moeda={values.moeda} value={values.saldoBase} onChange={(v) => set('saldoBase', v)} />
 
           <Text style={styles.label}>Data do saldo</Text>
           <View style={styles.dataRow}>
