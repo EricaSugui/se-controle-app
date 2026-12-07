@@ -13,6 +13,8 @@ import { EnvironmentBanner } from '@/src/components/ui/EnvironmentBanner';
 import { AvisoDeVersao } from '@/src/components/ui/AvisoDeVersao';
 import { useOnboarding } from '@/src/context/OnboardingContext';
 import { NotificationBell } from '@/src/components/ui/NotificationBell';
+import { PerguntaPaisDeResidencia } from '@/src/components/domain/PerguntaPaisDeResidencia';
+import { precisaPerguntarPais } from '@/src/utils/paisDeResidencia';
 
 // Uma árvore de rotas só para mobile e desktop: o que muda com a largura é a
 // moldura (abas embaixo × sidebar na lateral) e o limite de largura do
@@ -30,6 +32,8 @@ export default function AppLayout() {
     router.replace('/(app)/onboarding' as never);
   }, [user, loading, onboarding?.status, segments]);
   if (initializing) return null;
+  // primeiro acesso depois do espaço por moeda: pergunta o país uma vez
+  if (precisaPerguntarPais(user)) return <PerguntaPaisDeResidencia />;
 
   return (
     <View style={[styles.shell, amplo && styles.shellAmplo]}>

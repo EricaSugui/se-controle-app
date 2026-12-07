@@ -45,6 +45,10 @@
 
 ## Primeiro uso
 
+- **"Onde você mora?"** (espaço por moeda): quem ainda não respondeu vê uma tela cheia, uma vez, logo
+  depois do login, com Brasil, Estados Unidos e Japão (cada um com a moeda). O país define a moeda do
+  espaço pessoal ("Pessoal"); se o espaço ainda não tem lançamento, ele muda para a moeda do país. Só
+  aparece quando o back devolve `pais_residencia: null` em `/auth/me`; sem o campo (back antigo), não.
 - Quem ainda não começou o onboarding é levado ao wizard **"Comece aqui"**:
   escolhe como pretende usar (vida financeira própria, casa compartilhada
   ou entrada por convite) e segue os passos sugeridos. Na etapa 2: "Seu
