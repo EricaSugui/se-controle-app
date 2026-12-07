@@ -142,3 +142,19 @@ export function moedaParaApi(v: CamposMoeda) {
 export function moedaSugeridaPeloPais(pais: string): MoedaEstrangeira | null {
   return ({ BR: 'BRL', US: 'USD', JP: 'JPY' } as Record<string, MoedaEstrangeira>)[pais] ?? null;
 }
+
+/** Moeda em que a conta opera; contas antigas, sem o campo, são em reais. */
+export const moedaDaConta = (conta: { moeda?: string | null }): string => conta.moeda ?? MOEDA_DA_CASA;
+
+/** Só as contas da moeda da casa: a despesa ou receita liga a conta na mesma moeda. */
+export function contasDaMoeda<T extends { moeda?: string | null }>(contas: T[], moeda: string = MOEDA_DA_CASA): T[] {
+  return contas.filter((c) => moedaDaConta(c) === moeda);
+}
+
+/** "Em dólar", "Em euro"...: para a lista de contas; vazio para reais. */
+export function rotuloMoedaDaConta(conta: { moeda?: string | null }): string {
+  const m = moedaDaConta(conta);
+  if (m === MOEDA_DA_CASA) return '';
+  const nome = MOEDAS.find((x) => x.codigo === m)?.nome ?? m;
+  return `${nome} (${simboloDaMoeda(m)})`;
+}

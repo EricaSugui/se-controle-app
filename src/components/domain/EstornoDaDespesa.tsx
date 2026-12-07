@@ -1,3 +1,4 @@
+import { contasDaMoeda } from '@/src/utils/moeda';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -121,7 +122,7 @@ export function EstornoDaDespesa({ compra, moeda, cartoes, onMudou }: Props) {
           <DatePickerField valor={data} onSelecionar={setData} />
 
           <Text style={styles.rotulo}>Onde o dinheiro voltou</Text>
-          <CartaoContaSelector contas={cartoes} contaSelecionadaId={contaId} onSelect={setContaId} />
+          <CartaoContaSelector contas={contasDaMoeda(cartoes, moeda)} moeda={moeda} contaSelecionadaId={contaId} onSelect={setContaId} />
 
           <Text style={styles.ajuda}>
             O estorno entra como valor negativo no mês em que o dinheiro voltou, dividido como a despesa. A despesa
