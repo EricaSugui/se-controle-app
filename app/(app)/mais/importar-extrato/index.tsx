@@ -1,3 +1,4 @@
+import { moedaDaConta } from '@/src/utils/moeda';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -44,7 +45,7 @@ export default function ImportarExtratoScreen() {
       .then(([todas, importacoes]) => {
         // extrato de conta corrente ou fatura de cartão, de quem é titular ou gerencia
         const minhas = todas.filter(
-          (c) => (c.tipo === 'debito' || c.tipo === 'credito') && (c.papel === 'titular' || c.papel === 'gestor')
+          (c) => (c.tipo === 'debito' || c.tipo === 'credito') && moedaDaConta(c) === 'BRL' && (c.papel === 'titular' || c.papel === 'gestor')
         );
         setContas(minhas);
         setLotes(importacoes);

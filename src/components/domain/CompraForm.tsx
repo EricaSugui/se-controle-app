@@ -14,6 +14,8 @@ import { soEspacoPessoal } from '@/src/utils/casas';
 import {
   aplicarSugestao,
   confirmarManual,
+  contasDaMoeda,
+  moedaDaConta,
   nomeDaMoeda,
   opcoesDeMoeda,
   SEM_MOEDA,
@@ -113,6 +115,14 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
     // trocar de moeda recomeça a conversão: estimada, e só à vista
     onChange({ ...values, moedaOriginal: codigo, conversao: 'estimada', conversaoFonte: null, totalParcelas: '1' });
   }
+
+  // a conta tem de ser da moeda da casa: trocar de casa solta a conta de outra moeda
+  const cartoesDaMoeda = contasDaMoeda(cartoes, moedaDaCasa);
+  useEffect(() => {
+    const atual = cartoes.find((c) => c.id === values.cartaoContaId);
+    if (atual && moedaDaConta(atual) !== moedaDaCasa) onChange({ ...values, cartaoContaId: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moedaDaCasa, cartoes]);
 
   const cartaoSelecionado = cartoes.find((c) => c.id === values.cartaoContaId);
   const formaSelecionada = formas.find((f) => f.id === values.formaPagamentoId);
@@ -244,7 +254,8 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
         <>
           <Text style={styles.label}>Cartão/conta</Text>
           <CartaoContaSelector
-            contas={cartoes}
+            contas={cartoesDaMoeda}
+            moeda={moedaDaCasa}
             contaSelecionadaId={values.cartaoContaId}
             onSelect={selecionarCartaoConta}
           />

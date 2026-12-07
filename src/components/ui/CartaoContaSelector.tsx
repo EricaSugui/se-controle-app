@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { CartaoConta, TipoCartaoConta } from '@/src/types';
 import { Sheet } from '@/src/components/ui/Sheet';
+import { nomeDaMoeda, rotuloMoedaDaConta } from '@/src/utils/moeda';
 import { cores, raio } from '@/src/theme/tokens';
 
 // tipo é um enum fixo de 3 valores — ao contrário de categoria, não há
@@ -30,9 +31,11 @@ type Props = {
   contaSelecionadaId: number | null;
   onSelect: (contaId: number | null) => void;
   nenhumLabel?: string;
+  // moeda da casa: sem conta nela, o aviso diz o que fazer
+  moeda?: string;
 };
 
-export function CartaoContaSelector({ contas, contaSelecionadaId, onSelect, nenhumLabel = 'Nenhum' }: Props) {
+export function CartaoContaSelector({ contas, contaSelecionadaId, onSelect, nenhumLabel = 'Nenhum', moeda }: Props) {
   const [aberto, setAberto] = useState(false);
 
   const contaSelecionada = contas.find((c) => c.id === contaSelecionadaId);
@@ -66,6 +69,12 @@ export function CartaoContaSelector({ contas, contaSelecionadaId, onSelect, nenh
             </Text>
           </Pressable>
 
+          {contas.length === 0 && moeda && moeda !== 'BRL' && (
+            <Text style={styles.itemSubtexto}>
+              Nenhuma conta em {nomeDaMoeda(moeda)}. Cadastre uma em Mais → Cartões e contas.
+            </Text>
+          )}
+
           {contas.map((conta) => {
             const selecionado = conta.id === contaSelecionadaId;
             return (
@@ -77,7 +86,7 @@ export function CartaoContaSelector({ contas, contaSelecionadaId, onSelect, nenh
                   <Text style={[styles.itemTexto, selecionado && styles.itemTextoSelecionado]}>
                     {conta.nome}
                   </Text>
-                  <Text style={styles.itemSubtexto}>{LABEL_TIPO[conta.tipo]}</Text>
+                  <Text style={styles.itemSubtexto}>{LABEL_TIPO[conta.tipo]}{rotuloMoedaDaConta(conta) ? ` · ${rotuloMoedaDaConta(conta)}` : ''}</Text>
                 </View>
               </Pressable>
             );

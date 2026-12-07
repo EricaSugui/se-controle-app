@@ -11,7 +11,8 @@ import {
   type CartaoContaFormValues,
 } from '@/src/components/domain/CartaoContaForm';
 import { notificar } from '@/src/utils/confirmar';
-import type { CartaoConta, Pessoa, TipoCartaoConta } from '@/src/types';
+import { MOEDAS } from '@/src/utils/moeda';
+import type { CartaoConta, MoedaEstrangeira, Pessoa, TipoCartaoConta } from '@/src/types';
 
 function parseTipo(tipo: string | undefined): TipoCartaoConta {
   if (tipo === 'debito' || tipo === 'aplicacao') return tipo;
@@ -28,6 +29,7 @@ export default function EditarCartaoContaScreen() {
     diaFechamento?: string;
     diaVencimento?: string;
     contaDebitoId?: string;
+    moeda?: string;
     saldoBase?: string;
     saldoBaseData?: string;
   }>();
@@ -44,6 +46,7 @@ export default function EditarCartaoContaScreen() {
       diaFechamento: params.diaFechamento ?? '',
       diaVencimento: params.diaVencimento ?? '',
       contaDebitoId: params.contaDebitoId ? Number(params.contaDebitoId) : null,
+      moeda: MOEDAS.some((m) => m.codigo === params.moeda) ? (params.moeda as MoedaEstrangeira) : 'BRL',
       saldoBase: params.saldoBase ? Number(params.saldoBase) : null,
       saldoBaseData: params.saldoBaseData ?? '',
       gestoresIds: [],
@@ -61,6 +64,11 @@ export default function EditarCartaoContaScreen() {
   useEffect(() => {
     if (conta) setValues((v) => ({ ...v, gestoresIds: conta.gestores.map((g) => g.pessoa_id) }));
   }, [conta?.id, conta?.gestores.length]);
+
+  // a moeda vem da conta carregada: os params não sobrevivem a recarregar a página ou abrir pelo endereço
+  useEffect(() => {
+    if (conta?.moeda) setValues((v) => ({ ...v, moeda: conta.moeda! }));
+  }, [conta?.id, conta?.moeda]);
 
   // A tela é reaproveitada ao navegar de um cartão/conta para outro (mesma
   // rota [id]), então o estado precisa ser resincronizado quando o id muda.

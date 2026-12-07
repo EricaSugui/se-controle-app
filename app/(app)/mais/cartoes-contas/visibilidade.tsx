@@ -7,11 +7,13 @@ import { notificar } from '@/src/utils/confirmar';
 import { competenciaAtual } from '@/src/utils/competencia';
 import type { CartaoCasaVisibilidade, CasaDashboard } from '@/src/types';
 import { casasCompartilhadas } from '@/src/utils/casas';
+import { useMoedas } from '@/src/context/MoedasContext';
 
 type CampoVisibilidade = 'compartilhado' | 'compartilha_saldo';
 
 export default function VisibilidadeCartaoContaScreen() {
-  const { cartaoId, nome } = useLocalSearchParams<{ cartaoId: string; nome: string }>();
+  const { cartaoId, nome, moeda } = useLocalSearchParams<{ cartaoId: string; nome: string; moeda?: string }>();
+  const { moedaDaCasa } = useMoedas();
   const navigation = useNavigation();
   const id = Number(cartaoId);
 
@@ -99,7 +101,12 @@ export default function VisibilidadeCartaoContaScreen() {
         <Text style={styles.vazio}>Você ainda não faz parte de nenhuma casa.</Text>
       )}
 
-      {casas.map((casa) => {
+      {/* a conta só se compartilha com casa da mesma moeda */}
+      {casas.filter((c) => moedaDaCasa(c.id) === (moeda ?? 'BRL')).length === 0 && casas.length > 0 && (
+        <Text style={styles.vazio}>Nenhuma das suas casas usa a moeda desta conta ({moeda}).</Text>
+      )}
+
+      {casas.filter((c) => moedaDaCasa(c.id) === (moeda ?? 'BRL')).map((casa) => {
         const entrada = entradas.find((e) => e.casa_id === casa.id);
         const compartilhado = entrada?.compartilhado ?? false;
         const compartilhaSaldo = entrada?.compartilha_saldo ?? false;

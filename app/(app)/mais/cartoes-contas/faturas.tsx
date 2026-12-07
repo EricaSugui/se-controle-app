@@ -6,7 +6,7 @@ import { formatDate } from '@/src/utils/formatters';
 import type { Fatura } from '@/src/types';
 
 export default function FaturasScreen() {
-  const { cartaoId, nome } = useLocalSearchParams<{ cartaoId: string; nome: string }>();
+  const { cartaoId, nome, moeda } = useLocalSearchParams<{ cartaoId: string; nome: string; moeda?: string }>();
   const navigation = useNavigation();
   const id = Number(cartaoId);
 
@@ -65,7 +65,7 @@ export default function FaturasScreen() {
         renderItem={({ item }: { item: Fatura }) => (
           <Pressable
             style={styles.item}
-            onPress={() => router.push({ pathname: '/(app)/mais/cartoes-contas/fatura', params: { faturaId: item.id } })}
+            onPress={() => router.push({ pathname: '/(app)/mais/cartoes-contas/fatura', params: { faturaId: item.id, moeda } })}
           >
             <Text style={styles.itemMes}>{item.mes_referencia}</Text>
             <Text style={styles.itemDatas}>

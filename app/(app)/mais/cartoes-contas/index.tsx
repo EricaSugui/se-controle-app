@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { EmptyState } from '@/src/components/ui/EmptyState';
 import { ativarCartaoConta, desativarCartaoConta, getCartoesContas } from '@/src/services/api/cartoesContas';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { moedaDaConta, rotuloMoedaDaConta } from '@/src/utils/moeda';
 import type { CartaoConta } from '@/src/types';
 
 export default function CartoesContasScreen() {
@@ -34,6 +35,7 @@ export default function CartoesContasScreen() {
         diaFechamento: item.dia_fechamento != null ? String(item.dia_fechamento) : '',
         diaVencimento: item.dia_vencimento != null ? String(item.dia_vencimento) : '',
         contaDebitoId: item.conta_debito_id != null ? String(item.conta_debito_id) : '',
+        moeda: moedaDaConta(item),
         saldoBase: item.saldo_base != null ? String(item.saldo_base) : '',
         saldoBaseData: item.saldo_base_data ?? '',
       },
@@ -43,14 +45,14 @@ export default function CartoesContasScreen() {
   function compartilhar(item: CartaoConta) {
     router.push({
       pathname: '/(app)/mais/cartoes-contas/visibilidade',
-      params: { cartaoId: item.id, nome: item.nome },
+      params: { cartaoId: item.id, nome: item.nome, moeda: moedaDaConta(item) },
     });
   }
 
   function verFaturas(item: CartaoConta) {
     router.push({
       pathname: '/(app)/mais/cartoes-contas/faturas',
-      params: { cartaoId: item.id, nome: item.nome },
+      params: { cartaoId: item.id, nome: item.nome, moeda: moedaDaConta(item) },
     });
   }
 
@@ -113,6 +115,7 @@ export default function CartoesContasScreen() {
               <Text style={styles.itemNome}>{item.nome}</Text>
               <Text style={styles.itemTipo}>
                 {item.tipo === 'credito' ? 'Crédito' : item.tipo === 'debito' ? 'Débito' : 'Aplicação'}
+                {rotuloMoedaDaConta(item) ? ` · ${rotuloMoedaDaConta(item)}` : ''}
                 {item.papel === 'gestor' ? ' · você gerencia' : ''}
               </Text>
             </View>
@@ -128,7 +131,7 @@ export default function CartoesContasScreen() {
                   </Pressable>
                 )}
                 {/* pode_editar não basta: só titular e quem gerencia veem a conferência */}
-                {item.tipo !== 'credito' && (item.papel === 'titular' || item.papel === 'gestor') && (
+                {item.tipo !== 'credito' && moedaDaConta(item) === 'BRL' && (item.papel === 'titular' || item.papel === 'gestor') && (
                   <Pressable onPress={() => conferirSaldo(item)}>
                     <Text style={styles.editar}>Conferir saldo</Text>
                   </Pressable>
