@@ -65,6 +65,11 @@ export default function EditarCartaoContaScreen() {
     if (conta) setValues((v) => ({ ...v, gestoresIds: conta.gestores.map((g) => g.pessoa_id) }));
   }, [conta?.id, conta?.gestores.length]);
 
+  // a moeda vem da conta carregada: os params não sobrevivem a recarregar a página ou abrir pelo endereço
+  useEffect(() => {
+    if (conta?.moeda) setValues((v) => ({ ...v, moeda: conta.moeda! }));
+  }, [conta?.id, conta?.moeda]);
+
   // A tela é reaproveitada ao navegar de um cartão/conta para outro (mesma
   // rota [id]), então o estado precisa ser resincronizado quando o id muda.
   useEffect(() => {
