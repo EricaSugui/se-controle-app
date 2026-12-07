@@ -14,7 +14,7 @@ import type {
 } from '@/src/types';
 import { ROTULO_PESSOAL, nomeCasa, soEspacoPessoal } from '@/src/utils/casas';
 import { formatDate } from '@/src/utils/formatters';
-import { converter, nomeDaMoeda, opcoesDeMoeda, simboloDaMoeda, textoFonteCotacao } from '@/src/utils/moeda';
+import { contasDaMoeda, converter, moedaDaConta, nomeDaMoeda, opcoesDeMoeda, simboloDaMoeda, textoFonteCotacao } from '@/src/utils/moeda';
 import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
@@ -126,7 +126,12 @@ export function ReceitaFixaForm({ values, onChange, casas, origens, contas, esco
   }
 
   const casaAtual = casas.find((c) => c.id === values.casaId);
-  const contasDestino = contas.filter((c) => c.tipo !== 'credito' && c.ativo);
+  const contasDestino = contasDaMoeda(contas.filter((c) => c.tipo !== 'credito' && c.ativo), moedaDaCasa);
+  useEffect(() => {
+    const atual = contas.find((c) => c.id === values.contaDestinoId);
+    if (atual && moedaDaConta(atual) !== moedaDaCasa) onChange({ ...values, contaDestinoId: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moedaDaCasa, contas]);
 
   return (
     <View style={styles.form}>

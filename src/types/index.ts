@@ -134,6 +134,8 @@ export type CartaoContaInput = {
   conta_debito_id: number | null; // só credito; conta debito/aplicacao do MESMO titular
   saldo_base: number | null; // só debito/aplicacao; par com saldo_base_data
   saldo_base_data: string | null; // AAAA-MM-DD; par com saldo_base
+  // moeda em que a conta opera (reais por padrão); só muda sem lançamentos
+  moeda?: MoedaEstrangeira;
   // quem gerencia além do titular (importa extratos e edita a conta). Só o
   // titular envia; ausente = não muda a lista.
   gestores_ids?: number[];

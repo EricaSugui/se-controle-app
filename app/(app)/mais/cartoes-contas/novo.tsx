@@ -23,6 +23,7 @@ function valoresIniciais(titularId: number | null, tipo: TipoCartaoConta = 'cred
     diaFechamento: '',
     diaVencimento: '',
     contaDebitoId: null,
+    moeda: 'BRL',
     saldoBase: null,
     saldoBaseData: '',
     gestoresIds: [],

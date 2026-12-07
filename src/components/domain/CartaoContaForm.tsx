@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
-import type { CartaoConta, CartaoContaInput, Pessoa, TipoCartaoConta } from '@/src/types';
+import type { CartaoConta, CartaoContaInput, MoedaEstrangeira, Pessoa, TipoCartaoConta } from '@/src/types';
+import { contasDaMoeda, MOEDAS, nomeDaMoeda } from '@/src/utils/moeda';
 import { SeletorDePessoa } from '@/src/components/ui/SeletorDePessoa';
 
 export type CartaoContaFormValues = {
@@ -12,6 +13,7 @@ export type CartaoContaFormValues = {
   diaFechamento: string;
   diaVencimento: string;
   contaDebitoId: number | null;
+  moeda: MoedaEstrangeira;
   saldoBase: number | null;
   saldoBaseData: string; // AAAA-MM-DD ou ''
   // quem gerencia além do titular (importa extratos e edita a conta)
@@ -43,6 +45,7 @@ export function cartaoContaParaInput(
     nome: values.nome.trim(),
     tipo: values.tipo,
     titular_id: values.titularId!,
+    moeda: values.moeda,
     limite: ehCredito ? values.limite : null,
     dia_fechamento: ehCredito && values.diaFechamento ? Number(values.diaFechamento) : null,
     dia_vencimento: ehCredito && values.diaVencimento ? Number(values.diaVencimento) : null,
@@ -74,8 +77,9 @@ export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = 
     onChange({ ...values, [key]: value });
   }
 
-  const contasDebito = contas.filter(
-    (c) => c.tipo !== 'credito' && c.ativo && c.titular_id === values.titularId
+  const contasDebito = contasDaMoeda(
+    contas.filter((c) => c.tipo !== 'credito' && c.ativo && c.titular_id === values.titularId),
+    values.moeda
   );
 
   return (
@@ -102,6 +106,27 @@ export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = 
           </Pressable>
         ))}
       </View>
+
+      <Text style={styles.label}>Moeda</Text>
+      <View style={styles.opcoesContainer}>
+        {MOEDAS.map((m) => (
+          <Pressable
+            key={m.codigo}
+            style={[styles.opcao, values.moeda === m.codigo && styles.opcaoAtiva]}
+            // a conta que paga a fatura tem de ser da mesma moeda: trocar invalida a escolha anterior
+            onPress={() => onChange({ ...values, moeda: m.codigo, contaDebitoId: null })}
+          >
+            <Text style={[styles.opcaoTexto, values.moeda === m.codigo && styles.opcaoTextoAtivo]}>
+              {m.simbolo} {m.nome}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {values.moeda !== 'BRL' && (
+        <Text style={styles.ajuda}>
+          Só despesas e receitas de uma casa em {nomeDaMoeda(values.moeda)} ligam a esta conta. A moeda não muda depois que a conta tem lançamentos; importar extrato e conferir saldo ainda não valem para ela.
+        </Text>
+      )}
 
       {pessoas.length > 1 && podeTrocarTitular && (
         <>

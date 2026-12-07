@@ -11,6 +11,8 @@ import {
   aplicarSugestaoEm,
   confirmarManual,
   nomeDaMoeda,
+  contasDaMoeda,
+  moedaDaConta,
   opcoesDeMoeda,
   SEM_MOEDA,
   simboloDaMoeda,
@@ -72,6 +74,12 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
   // moeda; só preenche o valor em reais se ele ainda está vazio.
   const moedaDaCasa = useMoedaDaCasa(values.casaId);
   const { cotacao } = useCotacaoSugerida(values.casaId, values.moedaOriginal, 'entrada');
+  // a conta de destino tem de ser da moeda da casa: trocar de casa solta a de outra moeda
+  useEffect(() => {
+    const atual = typeof values.contaDestino === 'number' ? contas.find((c) => c.id === values.contaDestino) : undefined;
+    if (atual && moedaDaConta(atual) !== moedaDaCasa) onChange({ ...values, contaDestino: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moedaDaCasa, contas]);
   useEffect(() => {
     if (!values.moedaOriginal || !cotacao || values.valorLiquido != null) return;
     const novo = aplicarSugestaoEm(values, 'valorLiquido', cotacao, moedaDaCasa);
@@ -243,8 +251,7 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
             Nenhuma
           </Text>
         </Pressable>
-        {contas
-          .filter((c) => c.tipo !== 'credito' && c.ativo)
+        {contasDaMoeda(contas.filter((c) => c.tipo !== 'credito' && c.ativo), moedaDaCasa)
           .map((c) => (
             <Pressable
               key={c.id}

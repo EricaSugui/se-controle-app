@@ -11,7 +11,8 @@ import {
   type CartaoContaFormValues,
 } from '@/src/components/domain/CartaoContaForm';
 import { notificar } from '@/src/utils/confirmar';
-import type { CartaoConta, Pessoa, TipoCartaoConta } from '@/src/types';
+import { MOEDAS } from '@/src/utils/moeda';
+import type { CartaoConta, MoedaEstrangeira, Pessoa, TipoCartaoConta } from '@/src/types';
 
 function parseTipo(tipo: string | undefined): TipoCartaoConta {
   if (tipo === 'debito' || tipo === 'aplicacao') return tipo;
@@ -28,6 +29,7 @@ export default function EditarCartaoContaScreen() {
     diaFechamento?: string;
     diaVencimento?: string;
     contaDebitoId?: string;
+    moeda?: string;
     saldoBase?: string;
     saldoBaseData?: string;
   }>();
@@ -44,6 +46,7 @@ export default function EditarCartaoContaScreen() {
       diaFechamento: params.diaFechamento ?? '',
       diaVencimento: params.diaVencimento ?? '',
       contaDebitoId: params.contaDebitoId ? Number(params.contaDebitoId) : null,
+      moeda: MOEDAS.some((m) => m.codigo === params.moeda) ? (params.moeda as MoedaEstrangeira) : 'BRL',
       saldoBase: params.saldoBase ? Number(params.saldoBase) : null,
       saldoBaseData: params.saldoBaseData ?? '',
       gestoresIds: [],

@@ -16,7 +16,7 @@ import type {
 } from '@/src/types';
 import { ROTULO_PESSOAL, nomeCasa, soEspacoPessoal } from '@/src/utils/casas';
 import { formatDate } from '@/src/utils/formatters';
-import { converter, nomeDaMoeda, opcoesDeMoeda, simboloDaMoeda, textoFonteCotacao } from '@/src/utils/moeda';
+import { contasDaMoeda, converter, moedaDaConta, nomeDaMoeda, opcoesDeMoeda, simboloDaMoeda, textoFonteCotacao } from '@/src/utils/moeda';
 import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
 import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
@@ -128,7 +128,12 @@ export function DespesaFixaForm({ values, onChange, casas, categorias, cartoesCo
   }
 
   const casaAtual = casas.find((c) => c.id === values.casaId);
-  const meiosPagamento = cartoesContas.filter((c) => c.ativo);
+  const meiosPagamento = contasDaMoeda(cartoesContas.filter((c) => c.ativo), moedaDaCasa);
+  useEffect(() => {
+    const atual = cartoesContas.find((c) => c.id === values.cartaoContaPadraoId);
+    if (atual && moedaDaConta(atual) !== moedaDaCasa) onChange({ ...values, cartaoContaPadraoId: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moedaDaCasa, cartoesContas]);
 
   return (
     <View style={styles.form}>
@@ -273,6 +278,7 @@ export function DespesaFixaForm({ values, onChange, casas, categorias, cartoesCo
       <Text style={styles.label}>Meio de pagamento padrão (opcional)</Text>
       <CartaoContaSelector
         contas={meiosPagamento}
+        moeda={moedaDaCasa}
         contaSelecionadaId={values.cartaoContaPadraoId}
         onSelect={(id) => set('cartaoContaPadraoId', id)}
       />
