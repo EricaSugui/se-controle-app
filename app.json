@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tenência",
     "slug": "se-controle",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "secontrolern",
@@ -13,7 +13,7 @@
     "android": {
       "package": "com.ericasugui.secontrole",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#FDF6EF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
