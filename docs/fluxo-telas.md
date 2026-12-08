@@ -5,7 +5,7 @@
 > Descreve as telas e fluxos do **Tenência** como EXISTEM hoje, sem
 > detalhes de implementação. Par de negócio no backend:
 > `se-controle-backend/docs/visao-dominio.md` (modelo mental),
-> [`03-product/tenencia.md`](./03-product/tenencia.md) (marca e
+> `tenencia.md`, no workspace privado, em `docs/produto/visao/` (marca e
 > posicionamento) e `backlog.md` (roadmap).
 >
 > Primeiro uso, ajuda contextual e estados vazios em detalhe:
