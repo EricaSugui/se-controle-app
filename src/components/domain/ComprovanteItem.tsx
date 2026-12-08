@@ -73,7 +73,7 @@ export function ComprovanteItem({ comprovante: c, acaoDeLigacao, aoMudar, aoLiga
       {
         titulo: 'Ler a nota?',
         mensagem:
-          'A imagem é enviada à Microsoft (Azure, nos EUA). O que for lido (estabelecimento, data, valor e moeda) é salvo nos dados da nota, ' +
+          'A imagem é enviada à Microsoft (Azure) para ser lida. O que for lido(estabelecimento, data, valor e moeda) é salvo nos dados da nota, ' +
           'e você pode corrigir ou descartar. Cada nota é lida uma vez só.',
         textoConfirmar: 'Ler a nota',
         destrutivo: false,
