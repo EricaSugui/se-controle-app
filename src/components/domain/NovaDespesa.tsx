@@ -115,7 +115,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
     useCallback(() => {
       getDashboard(competenciaAtual()).then((d) => setCasas(soCasasEmReais ? d.casas.filter((c) => (c.moeda ?? 'BRL') === 'BRL') : d.casas)).catch(() => {});
       getCategorias(true).then(setCategorias).catch(() => {});
-      getCartoesContas(true).then(setCartoes).catch(() => {});
+      getCartoesContas(true, { comCarteiras: true }).then(setCartoes).catch(() => {});
       getFormasPagamento(true).then(setFormas).catch(() => {});
     }, [])
   );
@@ -165,6 +165,9 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
     values.valorParcela != null &&
     !salvando;
 
+  // em dinheiro, a conta vazia é a carteira: não herda a do contrato
+  const emDinheiro = formas.find((f) => f.id === values.formaPagamentoId)?.usa_carteira === true;
+
   async function salvar() {
     if (values.casaId == null || values.pessoaId == null || values.categoriaId == null) return;
     if (!values.data || values.valorParcela == null) return;
@@ -178,7 +181,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
         descricao: values.descricao.trim() || null,
         // Vinculado e sem cartão escolhido: omite a chave para o backend
         // herdar o cartão/conta padrão da conta recorrente.
-        ...(vinculo && values.cartaoContaId === null ? {} : { cartao_conta_id: values.cartaoContaId }),
+        ...(vinculo && values.cartaoContaId === null && !emDinheiro ? {} : { cartao_conta_id: values.cartaoContaId }),
         forma_pagamento_id: values.formaPagamentoId,
         data: values.data,
         competencia: values.competencia,
@@ -224,7 +227,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
           cartoes={cartoes}
           formas={formas}
         />
-        {vinculo && values.cartaoContaId === null && (
+        {vinculo && values.cartaoContaId === null && !emDinheiro && (
           <Text style={styles.hint}>Sem cartão/conta escolhido, vale o padrão da conta recorrente.</Text>
         )}
 

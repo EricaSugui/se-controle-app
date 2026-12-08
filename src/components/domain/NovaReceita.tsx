@@ -109,7 +109,7 @@ export function NovaReceita({ preVinculo = null, preValores = null, aoSalvar, so
     useCallback(() => {
       getDashboard(competenciaAtual()).then((d) => setCasas(soCasasEmReais ? d.casas.filter((c) => (c.moeda ?? 'BRL') === 'BRL') : d.casas)).catch(() => {});
       getOrigensReceita(true).then(setOrigens).catch(() => {});
-      getCartoesContas(true).then(setContas).catch(() => {});
+      getCartoesContas(true, { comCarteiras: true }).then(setContas).catch(() => {});
     }, [])
   );
 

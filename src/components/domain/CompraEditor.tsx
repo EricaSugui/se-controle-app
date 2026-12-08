@@ -132,7 +132,7 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
     useCallback(() => {
       getDashboard(competenciaAtual()).then((d) => setCasas(d.casas)).catch(() => {});
       getCategorias(true).then(setCategorias).catch(() => {});
-      getCartoesContas(true).then(setCartoes).catch(() => {});
+      getCartoesContas(true, { comCarteiras: true }).then(setCartoes).catch(() => {});
       getFormasPagamento(true).then(setFormas).catch(() => {});
     }, [])
   );
@@ -303,6 +303,9 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
           categorias={categorias}
           cartoes={cartoes}
           formas={formas}
+          semCarteiraAntes={
+            salva?.cartao_conta_id == null && formas.find((f) => f.id === salva?.forma_pagamento_id)?.usa_carteira === true
+          }
         />
 
         {parcelas.length > 0 && (
