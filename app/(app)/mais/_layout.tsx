@@ -40,6 +40,7 @@ export default function MaisLayout() {
       <Stack.Screen name="cartoes-contas/faturas" options={{ title: 'Faturas' }} />
       <Stack.Screen name="cartoes-contas/visibilidade" options={{ title: 'Visibilidade' }} />
       <Stack.Screen name="cartoes-contas/conferir" options={{ title: 'Conferir saldo' }} />
+      <Stack.Screen name="cartoes-contas/carteira" options={{ title: 'Carteira' }} />
 
       <Stack.Screen name="despesas-fixas/index" options={{ title: 'Despesas fixas' }} />
       <Stack.Screen name="despesas-fixas/novo" options={{ title: 'Nova despesa fixa' }} />

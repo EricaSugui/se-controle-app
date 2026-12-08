@@ -11,6 +11,7 @@ import { ContextualHelp } from '@/src/components/ui/ContextualHelp';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaDaData } from '@/src/utils/competencia';
 import { soEspacoPessoal } from '@/src/utils/casas';
+import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ehCarteira, ficaNegativa, hojeLocal } from '@/src/utils/carteira';
 import {
   aplicarSugestao,
   confirmarManual,
@@ -63,6 +64,7 @@ const NOMES_FORMA_POR_TIPO: Record<CartaoConta['tipo'], string> = {
   credito: 'credito',
   debito: 'debito',
   aplicacao: 'aplicacao',
+  dinheiro: 'dinheiro',
 };
 
 type Props = {
@@ -73,9 +75,13 @@ type Props = {
   categorias: Categoria[];
   cartoes: CartaoConta[];
   formas: FormaPagamento[];
+  // despesa ainda não salva: avisa se ela vai deixar a carteira negativa
+  nova?: boolean;
+  // edição de despesa em dinheiro lançada antes da carteira: ela continua fora
+  semCarteiraAntes?: boolean;
 };
 
-export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas }: Props) {
+export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false }: Props) {
   const [seletorCompetenciaVisivel, setSeletorCompetenciaVisivel] = useState(false);
 
   function set<K extends keyof CompraFormValues>(key: K, value: CompraFormValues[K]) {
@@ -138,11 +144,37 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
     }
   }, [semEscolhaDePessoa, membros, values, onChange]);
 
+  // dinheiro vivo: de qual carteira sai
+  const emDinheiro = formaSelecionada?.usa_carteira === true && (values.cartaoContaId === null || ehCarteira(cartaoSelecionado));
+  const { minha, deOutros } = carteirasDaDespesa(cartoesDaMoeda, membros.map((m) => m.pessoa_id));
+  const minhaEscolhida = values.cartaoContaId === null || values.cartaoContaId === minha?.id;
+  const carteiraEscolhida = minhaEscolhida ? minha : deOutros.find((c) => c.id === values.cartaoContaId);
+  const foraDaCarteira = semCarteiraAntes && values.cartaoContaId === null;
+  const opcoesDeDono = [
+    { chave: 'minha', rotulo: 'Meu', ativa: minhaEscolhida && !foraDaCarteira, contaId: minha?.id ?? null },
+    ...deOutros.map((c) => ({
+      chave: String(c.id),
+      rotulo: membros.find((m) => m.pessoa_id === c.titular_id)?.nome ?? c.nome,
+      ativa: values.cartaoContaId === c.id,
+      contaId: c.id,
+    })),
+  ];
+
+  // parcelado: só a primeira parcela sai na data da compra
+  const saldoDepois = nova ? ficaNegativa(carteiraEscolhida, values.valorParcela, values.data, hojeLocal()) : null;
+
+  function selecionarForma(id: number | null) {
+    const forma = formas.find((f) => f.id === id);
+    onChange({ ...values, formaPagamentoId: id, cartaoContaId: contaAoTrocarForma(values.cartaoContaId, forma, cartoes) });
+  }
+
   function selecionarCartaoConta(id: number | null) {
     const cartao = cartoes.find((c) => c.id === id);
     const formaCorrespondente = cartao == null
       ? undefined
-      : formas.find((forma) => normalizarNomeFormaPagamento(forma.nome) === NOMES_FORMA_POR_TIPO[cartao.tipo]);
+      : formas.find((forma) =>
+          ehCarteira(cartao) ? forma.usa_carteira : normalizarNomeFormaPagamento(forma.nome) === NOMES_FORMA_POR_TIPO[cartao.tipo]
+        );
 
     onChange({
       ...values,
@@ -159,7 +191,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
       {!soEspacoPessoal(casas) && (
         <>
           <Text style={styles.label}>Lançar em</Text>
-          <SeletorDeCasa casas={casas} valor={values.casaId} titulo="Lançar em" onChange={(id) => onChange({ ...values, casaId: id, pessoaId: null, quemPaga: PADRAO_DA_CASA })} />
+          <SeletorDeCasa casas={casas} valor={values.casaId} titulo="Lançar em" onChange={(id) => onChange({ ...values, casaId: id, pessoaId: null, quemPaga: PADRAO_DA_CASA, cartaoContaId: ehCarteira(cartaoSelecionado) ? null : values.cartaoContaId })} />
         </>
       )}
 
@@ -254,7 +286,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
         <>
           <Text style={styles.label}>Cartão/conta</Text>
           <CartaoContaSelector
-            contas={cartoesDaMoeda}
+            contas={contasDoSeletor(cartoesDaMoeda)}
             moeda={moedaDaCasa}
             contaSelecionadaId={values.cartaoContaId}
             onSelect={selecionarCartaoConta}
@@ -276,8 +308,37 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
           <FormaPagamentoSelector
             formas={formas}
             formaSelecionadaId={values.formaPagamentoId}
-            onSelect={(id) => set('formaPagamentoId', id)}
+            onSelect={selecionarForma}
           />
+        </>
+      )}
+
+      {emDinheiro && (
+        <>
+          {deOutros.length > 0 && (
+            <>
+              <Text style={styles.label}>Dinheiro de quem?</Text>
+              <View style={styles.opcoesContainer}>
+                {opcoesDeDono.map((o) => (
+                  <Pressable key={o.chave} style={[styles.opcao, o.ativa && styles.opcaoAtiva]} onPress={() => set('cartaoContaId', o.contaId)}>
+                    <Text style={[styles.opcaoTexto, o.ativa && styles.opcaoTextoAtivo]}>{o.rotulo}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
+          <Text style={styles.hint}>
+            {foraDaCarteira
+              ? 'Lançada antes da carteira: continua fora dela.'
+              : carteiraEscolhida
+                ? `Sai da carteira${carteiraEscolhida.saldo_atual == null ? '.' : `. Saldo hoje: ${formatCurrency(carteiraEscolhida.saldo_atual, moedaDaCasa)}.`}`
+                : minhaEscolhida
+                  ? 'Sai da sua carteira.'
+                  : 'Sai da carteira de outra pessoa.'}
+          </Text>
+          {saldoDepois !== null && (
+            <Text style={styles.aviso}>Com este gasto a carteira fica com {formatCurrency(saldoDepois, moedaDaCasa)}.</Text>
+          )}
         </>
       )}
 
@@ -344,6 +405,7 @@ const styles = StyleSheet.create({
   label:           { fontSize: 14, color: '#555', marginTop: 10 },
   input:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 16 },
   hint:            { fontSize: 13, color: '#777', marginTop: 4 },
+  aviso:           { fontSize: 13, color: '#e65100', marginTop: 4, fontWeight: '600' },
   linhaHint:       { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   link:            { fontSize: 13, color: '#1565c0', marginTop: 4 },
 

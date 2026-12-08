@@ -123,7 +123,8 @@ export type Pessoa = {
   supabase_user_id?: string | null;
 };
 
-export type TipoCartaoConta = 'credito' | 'debito' | 'aplicacao';
+// 'dinheiro' é a carteira, criada só pelo back
+export type TipoCartaoConta = 'credito' | 'debito' | 'aplicacao' | 'dinheiro';
 
 export type CartaoContaInput = {
   nome: string;
@@ -143,6 +144,27 @@ export type CartaoContaInput = {
   gestores_ids?: number[];
 };
 
+// saque: banco → carteira; deposito: carteira → banco
+export type TipoDeSaque = 'saque' | 'deposito';
+
+export type SaqueOuDepositoInput = {
+  conta_origem_id: number;
+  conta_destino_id: number;
+  valor: number;
+  data: string;
+};
+
+export type SaqueOuDeposito = {
+  id: number;
+  tipo: TipoDeSaque;
+  valor: number;
+  data: string;
+  conta_nome: string | null; // null: quem consulta não alcança a conta
+  criada_por_nome: string | null;
+  no_extrato: boolean;
+  pode_desfazer: boolean;
+};
+
 export type PapelNaConta = 'titular' | 'gestor';
 
 export type CartaoConta = CartaoContaInput & {
@@ -151,7 +173,10 @@ export type CartaoConta = CartaoContaInput & {
   created_at: string;
   pode_editar: boolean; // titular ou quem gerencia
   papel: PapelNaConta | null; // null = só vê a conta por uma casa
+  // na carteira, quem pode lançar pelo titular
   gestores: { pessoa_id: number; nome: string }[];
+  // só na carteira: saldo-base mais o lançado até hoje; null sem saldo-base
+  saldo_atual?: number | null;
 };
 
 export type CartaoCasaVisibilidadeInput = {
@@ -180,6 +205,7 @@ export type FormaPagamento = {
   id: number;
   nome: string;
   exige_conta: boolean; // true → compra sem cartao_conta_id (após herança) é 400
+  usa_carteira?: boolean; // true → sem conta, a despesa sai da carteira
   ativo: boolean;
   icone: string; // nome de ícone — normalmente MaterialCommunityIcons; ver ICONES_MATERIAL_ICONS
   cor: string; // hex, ex: "#8D6E63"

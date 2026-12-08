@@ -24,6 +24,7 @@ const LABEL_TIPO: Record<TipoCartaoConta, string> = {
   credito: 'Crédito',
   debito: 'Débito',
   aplicacao: 'Aplicação',
+  dinheiro: 'Dinheiro',
 };
 
 // saldo_base e saldo_base_data são um par: o backend rejeita um sem o outro.

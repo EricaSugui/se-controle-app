@@ -34,6 +34,10 @@ const SECOES = [
     texto: 'Dinheiro que mudou de conta não é gasto nem receita: na revisão do extrato, use Transferência ou repasse e escolha a outra conta. Se a conta é de outra pessoa e você não a vê, escolha só a pessoa: o repasse fica pendente até ela confirmar em Mais → Repasses, ou ligar a linha do extrato dela. Ela também pode contestar. Marque Quita o acerto se o dinheiro paga o que se deve numa casa.',
   },
   {
+    titulo: 'Carteira (dinheiro vivo)',
+    texto: 'Cada pessoa tem a sua carteira, em Mais → Cartões e contas. Abra e informe quanto há na mão: dali em diante, o gasto com a forma Dinheiro sai dela na hora, e a receita pode entrar nela. Saquei e Depositei movem o dinheiro entre o banco e a carteira, sem contar como gasto nem receita. O que tem data anterior ao valor informado não muda o saldo, porque já estava contado. Se não bater, informe o valor de novo: antes de guardar, o app mostra quanto falta ou sobra. Saldo negativo avisa, sem impedir. Só você vê a sua carteira, a não ser que marque alguém em Quem pode lançar por você.',
+  },
+  {
     titulo: 'Relatórios',
     texto: 'Use os relatórios para acompanhar despesas por período, categoria e pessoa, além de consultar os fechamentos disponíveis.',
   },
