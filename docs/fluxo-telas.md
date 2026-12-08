@@ -45,6 +45,10 @@
 
 ## Primeiro uso
 
+- **"Onde você mora?"** (espaço por moeda): quem ainda não respondeu vê uma tela cheia, uma vez, logo
+  depois do login, com Brasil, Estados Unidos e Japão (cada um com a moeda). O país define a moeda do
+  espaço pessoal ("Pessoal"); se o espaço ainda não tem lançamento, ele muda para a moeda do país. Só
+  aparece quando o back devolve `pais_residencia: null` em `/auth/me`; sem o campo (back antigo), não.
 - Quem ainda não começou o onboarding é levado ao wizard **"Comece aqui"**:
   escolhe como pretende usar (vida financeira própria, casa compartilhada
   ou entrada por convite) e segue os passos sugeridos. Na etapa 2: "Seu
@@ -146,7 +150,7 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 
 ### 5. Mais (hub de gestão)
 - **Metas** — lista, criação e edição.
-- **Cartões e contas** — lista, novo, detalhe; **faturas** do cartão. **Moeda da conta** (cabeçalho `conta-com-moeda`): o cadastro escolhe a moeda (reais por padrão), a lista mostra a moeda fora de reais e esconde "Conferir saldo"; conta em outra moeda não entra na importação de extrato, só se compartilha com casa da mesma moeda, e os seletores de conta de despesa, receita e contratos mostram só as contas da moeda da casa
+- **Cartões e contas** — lista, novo, detalhe; **faturas** do cartão. **Moeda da conta** (cabeçalho `conta-com-moeda`): o cadastro escolhe a moeda (reais por padrão), a lista mostra a moeda fora de reais e esconde "Conferir saldo"; conta em outra moeda não entra na importação de extrato, só se compartilha com casa da mesma moeda, e os seletores de conta de despesa, receita e contratos mostram só as contas da moeda da casa. **Espaço por moeda** (cabeçalho `espaco-por-moeda`): ao cadastrar uma conta própria numa moeda em que a pessoa não tem casa, o app avisa, confirma e cria o espaço pessoal daquela moeda ("Espaço dólar" etc.) antes de gravar a conta; com casa na moeda (fora de reais), mostra onde a conta fica disponível. O espaço extra aparece com o próprio nome nos seletores, logo depois de "Pessoal"
   (lista e detalhe); **visibilidade/compartilhamento** com casas
   (incl. compartilhar saldo, opt-in). **Quem mais gerencia esta conta**:
   o titular escolhe pessoas (com login, de uma casa em comum) que importam

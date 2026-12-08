@@ -70,9 +70,11 @@ type Props = {
   gestores?: { candidatos: Pessoa[]; editavel: boolean; aviso?: string | null } | null;
   // Quem só gerencia a conta não troca o titular.
   podeTrocarTitular?: boolean;
+  // onde a conta nessa moeda fica disponível, ou que o app vai oferecer o espaço dela
+  avisoDaMoeda?: string | null;
 };
 
-export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = null, podeTrocarTitular = true }: Props) {
+export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = null, podeTrocarTitular = true, avisoDaMoeda = null }: Props) {
   function set<K extends keyof CartaoContaFormValues>(key: K, value: CartaoContaFormValues[K]) {
     onChange({ ...values, [key]: value });
   }
@@ -122,6 +124,7 @@ export function CartaoContaForm({ values, onChange, pessoas, contas, gestores = 
           </Pressable>
         ))}
       </View>
+      {avisoDaMoeda && <Text style={styles.ajuda}>{avisoDaMoeda}</Text>}
       {values.moeda !== 'BRL' && (
         <Text style={styles.ajuda}>
           Só despesas e receitas de uma casa em {nomeDaMoeda(values.moeda)} ligam a esta conta. A moeda não muda depois que a conta tem lançamentos; importar extrato e conferir saldo ainda não valem para ela.

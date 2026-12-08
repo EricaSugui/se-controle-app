@@ -11,8 +11,11 @@ import {
   type CartaoContaFormValues,
 } from '@/src/components/domain/CartaoContaForm';
 import { useAuth } from '@/src/context/AuthContext';
-import { notificar } from '@/src/utils/confirmar';
-import type { CartaoConta, Pessoa, TipoCartaoConta } from '@/src/types';
+import { confirmar, notificar } from '@/src/utils/confirmar';
+import { useMoedas } from '@/src/context/MoedasContext';
+import { criarEspacoPessoal, getCasas } from '@/src/services/api/casas';
+import { avisoDaMoedaDaConta, espacoDaMoedaDaConta } from '@/src/utils/casas';
+import type { Casa, CartaoConta, Pessoa, TipoCartaoConta } from '@/src/types';
 
 function valoresIniciais(titularId: number | null, tipo: TipoCartaoConta = 'credito'): CartaoContaFormValues {
   return {
@@ -41,6 +44,9 @@ export default function NovoCartaoContaScreen() {
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [contas, setContas] = useState<CartaoConta[]>([]);
   const [salvando, setSalvando] = useState(false);
+  // null enquanto não chega: sem a lista não se oferece espaço nenhum
+  const [casas, setCasas] = useState<Casa[] | null>(null);
+  const { recarregar } = useMoedas();
 
   // A tela fica montada entre navegações — sem o reset, reabrir "+ Novo
   // cartão/conta" mostraria o que foi digitado na última vez.
@@ -54,6 +60,7 @@ export default function NovoCartaoContaScreen() {
     useCallback(() => {
       getPessoasRelacionadas(true).then(setPessoas).catch(() => {});
       getCartoesContas(true).then(setContas).catch(() => {});
+      getCasas().then(setCasas).catch(() => {});
     }, [])
   );
 
@@ -62,11 +69,34 @@ export default function NovoCartaoContaScreen() {
 
   const podeSalvar = values.nome.trim() !== '' && values.titularId != null && parSaldoCompleto(values);
 
-  async function salvar() {
-    if (!podeSalvar) return;
+  // o espaço é da própria pessoa: cadastrando para outra, não se oferece
+  const espaco = casas && souTitular ? espacoDaMoedaDaConta(casas, values.moeda) : null;
 
+  function salvar() {
+    if (!podeSalvar) return;
+    if (!espaco?.criar) {
+      gravar(false);
+      return;
+    }
+    confirmar(
+      {
+        titulo: `Criar o ${espaco.nomeDoEspaco}?`,
+        mensagem: `Vamos criar o ${espaco.nomeDoEspaco} para os lançamentos desta conta.`,
+        textoConfirmar: 'Criar',
+        destrutivo: false,
+      },
+      () => gravar(true)
+    );
+  }
+
+  async function gravar(criarEspaco: boolean) {
     setSalvando(true);
     try {
+      // antes da conta: se ela falhar, o espaço fica e é reaproveitado na próxima tentativa
+      if (criarEspaco) {
+        await criarEspacoPessoal(values.moeda);
+        await recarregar();
+      }
       // Para outra pessoa: quem cadastra passa a gerenciar (o backend faz).
       await createCartaoConta(cartaoContaParaInput(values, { enviarGestores: souTitular }));
       router.back();
@@ -85,6 +115,7 @@ export default function NovoCartaoContaScreen() {
           onChange={setValues}
           pessoas={pessoas}
           contas={contas}
+          avisoDaMoeda={espaco ? avisoDaMoedaDaConta(espaco, values.moeda) : null}
           gestores={
             souTitular
               ? { candidatos: candidatosAGestor(pessoas, values.titularId), editavel: true }

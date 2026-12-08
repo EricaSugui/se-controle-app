@@ -4,6 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'exp
 import { getMeta, updateMeta } from '@/src/services/api/metas';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { MetaForm, type MetaFormValues } from '@/src/components/domain/MetaForm';
+import { ehEspacoExtra } from '@/src/utils/casas';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
@@ -94,9 +95,11 @@ export default function EditarMetaScreen() {
 
   const casaDaMeta = casas.find((c) => c.id === values.casaId);
   // meta no espaço pessoal também é "pessoal" (nunca "Meta da casa Pessoal")
-  const nomeEscopo = values.pessoaId != null || casaDaMeta?.pessoal
-    ? 'Meta pessoal'
-    : `Meta da casa ${casaDaMeta?.nome ?? `#${values.casaId}`}`;
+  const nomeEscopo = casaDaMeta && ehEspacoExtra(casaDaMeta)
+    ? `Meta do ${casaDaMeta.nome}`
+    : values.pessoaId != null || casaDaMeta?.pessoal
+      ? 'Meta pessoal'
+      : `Meta da casa ${casaDaMeta?.nome ?? `#${values.casaId}`}`;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

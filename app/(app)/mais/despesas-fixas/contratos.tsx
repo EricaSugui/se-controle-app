@@ -23,6 +23,7 @@ function hojeISO(): string {
 }
 
 export default function ContratosScreen() {
+  const { rotuloDaCasa } = useMoedas();
   const { moedaDaCasa } = useMoedas();
   const [filtro, setFiltro] = useState<Filtro>('vigentes');
   const [itens, setItens] = useState<DespesaFixa[]>([]);
@@ -96,7 +97,7 @@ export default function ContratosScreen() {
                       item.categoria_nome,
                       item.periodicidade === 'mensal' ? 'Mensal' : 'Anual',
                       `dia ${item.dia_esperado}`,
-                      item.casa_id != null ? 'Casa' : 'Pessoal',
+                      item.casa_id != null ? rotuloDaCasa(item.casa_id) : 'Pessoal',
                       encerrada ? 'Encerrada' : null,
                     ]
                       .filter(Boolean)
