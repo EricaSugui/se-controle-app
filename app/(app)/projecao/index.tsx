@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
+import { useDadosDaTela } from '@/src/hooks/useDadosDaTela';
 import { getSaldoProjetado } from '@/src/services/api/saldoProjetado';
 import { ProjecaoChart, CORES_SERIES } from '@/src/components/domain/ProjecaoChart';
 import { useAuth } from '@/src/context/AuthContext';
@@ -50,22 +51,11 @@ function ateDoHorizonte(h: Horizonte): string | undefined {
 export default function ProjecaoScreen() {
   const { user } = useAuth();
   const [horizonte, setHorizonte] = useState<Horizonte>('padrao');
-  const [data, setData] = useState<SaldoProjetado | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   // null = todas as contas
   const [contaFiltroId, setContaFiltroId] = useState<number | null>(null);
 
-  const carregar = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    getSaldoProjetado(ateDoHorizonte(horizonte))
-      .then(setData)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [horizonte]);
-
-  useFocusEffect(carregar);
+  const buscar = useCallback(() => getSaldoProjetado(ateDoHorizonte(horizonte)), [horizonte]);
+  const { dados: data, carregando: loading, erro: error, recarregar: carregar } = useDadosDaTela<SaldoProjetado>(buscar);
 
   function editarConta(c: ContaProjetada) {
     router.push({
