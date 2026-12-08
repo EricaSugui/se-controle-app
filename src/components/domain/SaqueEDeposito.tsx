@@ -5,7 +5,7 @@ import { getCartoesContas, saldoNegativoDaCarteira } from '@/src/services/api/ca
 import { desfazerSaqueOuDeposito, getSaquesEDepositos, registrarSaqueOuDeposito } from '@/src/services/api/saques';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
-import { AVISO_SALDO_NEGATIVO, contasParaSaque, hojeLocal, lancamentoDoSaque, rotuloDoSaque } from '@/src/utils/carteira';
+import { antesDoValorNaMao, AVISO_SALDO_NEGATIVO, contasParaSaque, hojeLocal, lancamentoDoSaque, rotuloDoSaque } from '@/src/utils/carteira';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { moedaDaConta } from '@/src/utils/moeda';
@@ -112,6 +112,12 @@ export function SaqueEDeposito({ carteira, onMudou }: { carteira: CartaoConta; o
 
           <Text style={styles.label}>Data</Text>
           <DatePickerField valor={data} onSelecionar={setData} />
+          {antesDoValorNaMao(carteira, data) && (
+            <Text style={styles.aviso}>
+              Data anterior ao valor na mão ({formatDate(carteira.saldo_base_data!)}): o saldo da carteira não muda,
+              porque esse dinheiro já estava contado. O da conta do banco muda.
+            </Text>
+          )}
 
           <Pressable style={[styles.botao, !podeSalvar && styles.botaoDesabilitado]} disabled={!podeSalvar} onPress={salvar}>
             <Text style={styles.botaoTexto}>{tipo === 'saque' ? 'Guardar saque' : 'Guardar depósito'}</Text>
@@ -151,6 +157,7 @@ const styles = StyleSheet.create({
   titulo:            { fontSize: 16, fontWeight: '600' },
   label:             { fontSize: 14, color: '#555', marginTop: 10 },
   ajuda:             { fontSize: 13, color: '#777' },
+  aviso:             { fontSize: 13, color: '#e65100' },
   fichas:            { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   ficha:             { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },
   fichaAtiva:        { borderColor: '#1565c0', backgroundColor: '#e3f2fd' },

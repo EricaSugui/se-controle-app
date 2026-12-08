@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, contasParaSaque, ficaNegativa, hojeLocal, lancamentoDoSaque, rotuloDoSaque, textoDaDiferenca } from './carteira';
+import { antesDoValorNaMao, carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, contasParaSaque, ficaNegativa, hojeLocal, lancamentoDoSaque, rotuloDoSaque, textoDaDiferenca } from './carteira';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 const conta = (id: number, tipo: CartaoConta['tipo'], papel: CartaoConta['papel'] = 'titular', titular = 1) =>
@@ -66,6 +66,15 @@ describe('saque e depósito', () => {
     expect(lancamentoDoSaque('saque', 9, 1, 50, '2026-12-08')).toMatchObject({ conta_origem_id: 1, conta_destino_id: 9 });
     expect(lancamentoDoSaque('deposito', 9, 1, 50, '2026-12-08')).toMatchObject({ conta_origem_id: 9, conta_destino_id: 1 });
     expect(rotuloDoSaque({ tipo: 'saque', conta_nome: null })).toBe('Saque de outra conta');
+  });
+});
+
+describe('data anterior ao valor na mão', () => {
+  it('só quando há valor na mão e a data vem antes dele', () => {
+    const desde = { saldo_base_data: '2026-12-08T03:00:00.000Z' };
+    expect(antesDoValorNaMao(desde, '2026-12-07')).toBe(true);
+    expect(antesDoValorNaMao(desde, '2026-12-08')).toBe(false);
+    expect(antesDoValorNaMao({ saldo_base_data: null }, '2026-12-07')).toBe(false);
   });
 });
 

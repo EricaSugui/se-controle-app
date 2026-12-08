@@ -308,6 +308,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   conta do banco e a carteira (não é gasto nem receita), com a lista dos últimos
   e **Desfazer**. Só aparecem contas que a pessoa cadastrou ou gerencia. Se o
   extrato for importado depois, a linha é oferecida para o mesmo saque.
+- Saque ou depósito com data anterior ao valor na mão avisa que o saldo da
+  carteira não muda.
 - Ainda não: criar o saque a partir da linha do extrato.
 
 ## Conferir saldo

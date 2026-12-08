@@ -74,6 +74,11 @@ export function rotuloDoSaque(r: Pick<SaqueOuDeposito, 'tipo' | 'conta_nome'>): 
   return r.tipo === 'saque' ? `Saque de ${conta}` : `Depósito em ${conta}`;
 }
 
+/** A data cai antes do valor na mão: o lançamento já está contado nele. */
+export function antesDoValorNaMao(carteira: Pick<CartaoConta, 'saldo_base_data'>, data: string): boolean {
+  return !!data && !!carteira.saldo_base_data && data < carteira.saldo_base_data.slice(0, 10);
+}
+
 /** Data de hoje no aparelho, AAAA-MM-DD. */
 export function hojeLocal(agora: Date = new Date()): string {
   const dois = (n: number) => String(n).padStart(2, '0');
