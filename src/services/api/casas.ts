@@ -46,3 +46,8 @@ export function convidarMembro(casaId: number, email: string, papel: 'membro' | 
 export function definirMoedaDaCasa(casaId: number, moeda: MoedaEstrangeira): Promise<{ id: number; moeda: MoedaEstrangeira }> {
   return api.patch<{ id: number; moeda: MoedaEstrangeira }>(`/casas/${casaId}/moeda`, { moeda });
 }
+
+/** O espaço pessoal da pessoa na moeda ("Espaço dólar" etc.): cria, ou devolve o que já existe. */
+export function criarEspacoPessoal(moeda: string): Promise<{ id: number; nome: string; criado: boolean }> {
+  return api.post<{ id: number; nome: string; criado: boolean }>('/espacos-pessoais', { moeda });
+}

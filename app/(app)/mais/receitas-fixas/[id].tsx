@@ -37,6 +37,7 @@ import type {
 } from '@/src/types';
 
 export default function ReceitaFixaDetalheScreen() {
+  const { rotuloDaCasa } = useMoedas();
   const { moedaDaCasa } = useMoedas();
   const params = useLocalSearchParams<{ id: string; descricao?: string }>();
   const id = Number(params.id);
@@ -224,7 +225,7 @@ export default function ReceitaFixaDetalheScreen() {
           <View style={styles.resumo}>
             <Text style={styles.resumoNome}>{receitaFixa.descricao}</Text>
             <Text style={styles.resumoLinha}>
-              {[receitaFixa.origem_nome, receitaFixa.casa_id != null ? 'Casa' : 'Pessoal']
+              {[receitaFixa.origem_nome, receitaFixa.casa_id != null ? rotuloDaCasa(receitaFixa.casa_id) : 'Pessoal']
                 .filter(Boolean)
                 .join(' · ')}
             </Text>

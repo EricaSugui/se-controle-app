@@ -46,6 +46,8 @@ export type Usuario = {
   admin_sistema: boolean;
   fuso_horario: string; // IANA, ex. America/Sao_Paulo
   casa_principal_id: number | null;
+  // país onde mora (espaço por moeda): null = ainda não respondeu, o app pergunta; ausente = back antigo
+  pais_residencia?: 'BR' | 'US' | 'JP' | null;
 };
 
 export type OnboardingPerfil = 'individual' | 'responsavel' | 'convidado';

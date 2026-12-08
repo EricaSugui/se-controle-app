@@ -1,3 +1,4 @@
+import { espacoPessoal } from '@/src/utils/casas';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { EscolhaPaisEMoeda } from '@/src/components/domain/EscolhaPaisEMoeda';
@@ -30,7 +31,7 @@ export function PaisEMoedaDaCasa({ casaId, pessoal = false, podeEditar }: Props)
 
   const carregar = useCallback(() => {
     getCasas()
-      .then((todas) => setCasa(pessoal ? todas.find((c) => c.pessoal) ?? null : todas.find((c) => c.id === casaId) ?? null))
+      .then((todas) => setCasa(pessoal ? espacoPessoal(todas) ?? null : todas.find((c) => c.id === casaId) ?? null))
       .catch(() => setCasa(null));
   }, [casaId, pessoal]);
 
