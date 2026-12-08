@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ficaNegativa, hojeLocal } from './carteira';
+import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ficaNegativa, hojeLocal, textoDaDiferenca } from './carteira';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 const conta = (id: number, tipo: CartaoConta['tipo'], papel: CartaoConta['papel'] = 'titular', titular = 1) =>
@@ -34,6 +34,19 @@ describe('carteira na despesa', () => {
 
   it('hoje no formato da API', () => {
     expect(hojeLocal(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+});
+
+describe('diferença antes de guardar o valor na mão', () => {
+  it('diz se falta ou sobra', () => {
+    expect(textoDaDiferenca(80, 50, 'BRL')).toMatch(/seriam.*80,00. Faltam.*30,00./);
+    expect(textoDaDiferenca(80, 100.5, 'BRL')).toMatch(/Sobram.*20,50./);
+  });
+
+  it('não diz nada quando bate ou quando ainda não há saldo', () => {
+    expect(textoDaDiferenca(80, 80, 'BRL')).toBeNull();
+    expect(textoDaDiferenca(null, 50, 'BRL')).toBeNull();
+    expect(textoDaDiferenca(80, null, 'BRL')).toBeNull();
   });
 });
 

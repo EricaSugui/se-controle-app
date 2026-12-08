@@ -2,6 +2,7 @@
 // A conta 'dinheiro' vem do back só para quem é titular ou foi autorizado.
 
 import type { CartaoConta, FormaPagamento } from '@/src/types';
+import { formatCurrency } from './formatters';
 
 export const ehCarteira = (conta: Pick<CartaoConta, 'tipo'> | undefined): boolean => conta?.tipo === 'dinheiro';
 
@@ -34,6 +35,21 @@ export function contaAoTrocarForma(
 }
 
 export const AVISO_SALDO_NEGATIVO = 'Saldo negativo: falta lançar um dinheiro que entrou ou corrigir o valor na mão.';
+
+/**
+ * Antes de guardar um novo valor na mão: o quanto ele difere do que está
+ * lançado. null sem saldo anterior ou quando os dois batem.
+ */
+export function textoDaDiferenca(saldo: number | null, naMao: number | null, moeda: string): string | null {
+  if (saldo === null || naMao === null) return null;
+  const diferenca = Math.round((naMao - saldo) * 100) / 100;
+  if (diferenca === 0) return null;
+  const quanto = formatCurrency(Math.abs(diferenca), moeda);
+  return `Pelo que está lançado, seriam ${formatCurrency(saldo, moeda)}. ${diferenca < 0 ? 'Faltam' : 'Sobram'} ${quanto}.`;
+}
+
+// quem lança depois de corrigir descontaria o mesmo gasto duas vezes
+export const LANCE_ANTES_DE_GUARDAR = 'Se lembrar de algum gasto ou entrada, lance antes de guardar.';
 
 /** Data de hoje no aparelho, AAAA-MM-DD. */
 export function hojeLocal(agora: Date = new Date()): string {

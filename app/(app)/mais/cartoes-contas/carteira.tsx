@@ -5,7 +5,7 @@ import { getCartoesContas, updateCarteira, type MudancaNaCarteira } from '@/src/
 import { getPessoasRelacionadas } from '@/src/services/api/pessoas';
 import { candidatosAGestor } from '@/src/components/domain/CartaoContaForm';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
-import { AVISO_SALDO_NEGATIVO, hojeLocal } from '@/src/utils/carteira';
+import { AVISO_SALDO_NEGATIVO, hojeLocal, LANCE_ANTES_DE_GUARDAR, textoDaDiferenca } from '@/src/utils/carteira';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency } from '@/src/utils/formatters';
 import { moedaDaConta } from '@/src/utils/moeda';
@@ -67,6 +67,7 @@ export default function CarteiraScreen() {
   const moeda = moedaDaConta(carteira);
   const saldo = carteira.saldo_atual ?? null;
   const candidatos = candidatosAGestor(pessoas, carteira.titular_id);
+  const diferenca = textoDaDiferenca(saldo, naMao, moeda);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -88,6 +89,12 @@ export default function CarteiraScreen() {
         <Text style={styles.ajuda}>
           O que você lançar daqui para a frente, com data de hoje ou depois, desconta deste valor.
         </Text>
+        {diferenca && (
+          <>
+            <Text style={styles.diferenca}>{diferenca}</Text>
+            <Text style={styles.aviso}>{LANCE_ANTES_DE_GUARDAR}</Text>
+          </>
+        )}
         <Pressable
           style={[styles.botao, (naMao === null || salvando) && styles.botaoDesabilitado]}
           disabled={naMao === null || salvando}
@@ -146,6 +153,7 @@ const styles = StyleSheet.create({
   saldo:             { fontSize: 26, fontWeight: '700' },
   negativo:          { color: '#c62828' },
   aviso:             { fontSize: 13, color: '#e65100' },
+  diferenca:         { fontSize: 14, fontWeight: '600', marginTop: 8 },
   ajuda:             { fontSize: 13, color: '#777' },
   botao:             { backgroundColor: '#1565c0', borderRadius: 8, padding: 14, alignItems: 'center', marginTop: 8 },
   botaoDesabilitado: { opacity: 0.5 },
