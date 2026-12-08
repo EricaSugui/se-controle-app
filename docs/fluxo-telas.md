@@ -290,6 +290,29 @@ sem meio padrão etc.) — guiam, não bloqueiam.
    a despesa já tem um estorno desse valor registrado à mão, pergunta se é
    aquele (só liga) ou outro (cria).
 
+## Carteira (dinheiro vivo)
+
+- Cada pessoa com login ganha a **Carteira**, que aparece em Mais → Cartões e
+  contas com o saldo. Não se edita nome, não se desativa e não se compartilha.
+- Ao abrir: **quanto você tem na mão agora** (ponto de partida do saldo; o que
+  for lançado depois, com data de hoje em diante, desconta na hora) e **quem pode
+  lançar por você** (quem for marcado vê a carteira e o saldo).
+- Antes de guardar um valor diferente do lançado, a tela mostra quanto falta ou
+  sobra e pede para lançar antes o que for lembrado.
+- Na despesa, a forma **Dinheiro** tira a conta de banco ou cartão e o gasto sai
+  da carteira. Quem foi autorizado por alguém da casa vê **Dinheiro de quem?**.
+- Despesa em dinheiro lançada antes da carteira continua fora dela.
+- Na receita, a carteira é um dos destinos.
+- Saldo negativo avisa enquanto a despesa é digitada, logo depois de salvar, na
+  lista de contas e na tela da carteira. Só avisa, não impede.
+- Na tela da carteira, **Saquei** e **Depositei** movem o dinheiro entre uma
+  conta do banco e a carteira (não é gasto nem receita), com a lista dos últimos
+  e **Desfazer**. Só aparecem contas que a pessoa cadastrou ou gerencia. Se o
+  extrato for importado depois, a linha é oferecida para o mesmo saque.
+- Saque ou depósito com data anterior ao valor na mão avisa que o saldo da
+  carteira não muda.
+- Ainda não: criar o saque a partir da linha do extrato.
+
 ## Conferir saldo
 
 Na revisão de um extrato de conta, **Transferência ou repasse** registra que o dinheiro foi para

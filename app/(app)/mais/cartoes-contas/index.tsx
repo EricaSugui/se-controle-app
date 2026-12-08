@@ -4,6 +4,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { EmptyState } from '@/src/components/ui/EmptyState';
 import { ativarCartaoConta, desativarCartaoConta, getCartoesContas } from '@/src/services/api/cartoesContas';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { AVISO_SALDO_NEGATIVO } from '@/src/utils/carteira';
+import { formatCurrency } from '@/src/utils/formatters';
 import { moedaDaConta, rotuloMoedaDaConta } from '@/src/utils/moeda';
 import type { CartaoConta } from '@/src/types';
 
@@ -15,7 +17,7 @@ export default function CartoesContasScreen() {
   const carregar = useCallback(() => {
     setLoading(true);
     setError(null);
-    getCartoesContas()
+    getCartoesContas(undefined, { comCarteiras: true })
       .then(setItens)
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false));
@@ -58,6 +60,10 @@ export default function CartoesContasScreen() {
 
   function conferirSaldo(item: CartaoConta) {
     router.push({ pathname: '/(app)/mais/cartoes-contas/conferir', params: { cartaoId: item.id, nome: item.nome } });
+  }
+
+  function abrirCarteira(item: CartaoConta) {
+    router.push({ pathname: '/(app)/mais/cartoes-contas/carteira', params: { cartaoId: item.id } });
   }
 
   function confirmarDesativar(item: CartaoConta) {
@@ -109,7 +115,19 @@ export default function CartoesContasScreen() {
             descricao="Use “+ Novo cartão/conta” para identificar como suas despesas foram pagas."
           />
         )}
-        renderItem={({ item }: { item: CartaoConta }) => (
+        renderItem={({ item }: { item: CartaoConta }) => item.tipo === 'dinheiro' ? (
+          <Pressable style={styles.item} onPress={() => abrirCarteira(item)}>
+            <View style={styles.itemInfo}>
+              <Text style={styles.itemNome}>{item.nome}</Text>
+              <Text style={styles.itemTipo}>
+                Dinheiro{rotuloMoedaDaConta(item) ? ` · ${rotuloMoedaDaConta(item)}` : ''}
+                {item.saldo_atual == null ? ' · informe quanto há na mão' : ` · ${formatCurrency(item.saldo_atual, moedaDaConta(item))}`}
+              </Text>
+              {(item.saldo_atual ?? 0) < 0 && <Text style={styles.avisoSaldo}>{AVISO_SALDO_NEGATIVO}</Text>}
+            </View>
+            <Text style={styles.editar}>Abrir</Text>
+          </Pressable>
+        ) : (
           <View style={[styles.item, !item.ativo && styles.itemInativo]}>
             <View style={styles.itemInfo}>
               <Text style={styles.itemNome}>{item.nome}</Text>
@@ -172,6 +190,7 @@ const styles = StyleSheet.create({
   itemInfo:        { flex: 1 },
   itemNome:        { fontSize: 15, fontWeight: '500' },
   itemTipo:        { fontSize: 12, color: '#777', marginTop: 2 },
+  avisoSaldo:      { fontSize: 12, color: '#e65100', marginTop: 4 },
   acoes:           { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 16, maxWidth: '65%' },
   editar:          { color: '#1565c0', fontSize: 14 },
   desativar:       { color: '#c62828', fontSize: 14 },

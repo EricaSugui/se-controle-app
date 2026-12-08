@@ -4,7 +4,8 @@ import { useFocusEffect } from 'expo-router';
 import { deleteCompra, getCompra, getParcelasCompra, updateCompra } from '@/src/services/api/compras';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getFormasPagamento } from '@/src/services/api/formasPagamento';
-import { getCartoesContas } from '@/src/services/api/cartoesContas';
+import { getCartoesContas, saldoNegativoDaCarteira } from '@/src/services/api/cartoesContas';
+import { AVISO_SALDO_NEGATIVO } from '@/src/utils/carteira';
 import { getMembros } from '@/src/services/api/casas';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { CompraForm, type CompraFormValues } from '@/src/components/domain/CompraForm';
@@ -132,7 +133,7 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
     useCallback(() => {
       getDashboard(competenciaAtual()).then((d) => setCasas(d.casas)).catch(() => {});
       getCategorias(true).then(setCategorias).catch(() => {});
-      getCartoesContas(true).then(setCartoes).catch(() => {});
+      getCartoesContas(true, { comCarteiras: true }).then(setCartoes).catch(() => {});
       getFormasPagamento(true).then(setFormas).catch(() => {});
     }, [])
   );
@@ -204,7 +205,7 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
 
     setSalvando(true);
     try {
-      await updateCompra(id, {
+      const atualizada = await updateCompra(id, {
         casa_id: values.casaId,
         pessoa_id: values.pessoaId,
         categoria_id: values.categoriaId,
@@ -223,6 +224,9 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
         // sempre explícito aqui: este app conhece os campos (null limpa)
         ...moedaParaApi(values),
       });
+      const emDinheiro = formas.find((f) => f.id === values.formaPagamentoId)?.usa_carteira === true;
+      const negativo = emDinheiro ? await saldoNegativoDaCarteira(atualizada.cartao_conta_id) : null;
+      if (negativo !== null) notificar('Carteira negativa', `Saldo: ${formatCurrency(negativo, moedaDaCasa)}. ${AVISO_SALDO_NEGATIVO}`);
       onSalvo();
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
@@ -303,6 +307,9 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
           categorias={categorias}
           cartoes={cartoes}
           formas={formas}
+          semCarteiraAntes={
+            salva?.cartao_conta_id == null && formas.find((f) => f.id === salva?.forma_pagamento_id)?.usa_carteira === true
+          }
         />
 
         {parcelas.length > 0 && (

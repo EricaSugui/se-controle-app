@@ -12,18 +12,21 @@ const ICONE_POR_TIPO: Record<TipoCartaoConta, keyof typeof MaterialCommunityIcon
   credito: 'credit-card-outline',
   debito: 'bank-outline',
   aplicacao: 'chart-line',
+  dinheiro: 'wallet-outline',
 };
 
 const COR_POR_TIPO: Record<TipoCartaoConta, string> = {
   credito: '#5C6BC0',
   debito: '#42A5F5',
   aplicacao: '#66BB6A',
+  dinheiro: '#8D6E63',
 };
 
 const LABEL_TIPO: Record<TipoCartaoConta, string> = {
   credito: 'Crédito',
   debito: 'Débito',
   aplicacao: 'Aplicação',
+  dinheiro: 'Dinheiro',
 };
 
 type Props = {

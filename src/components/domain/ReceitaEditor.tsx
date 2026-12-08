@@ -137,7 +137,7 @@ function FormularioEdicao({ receita, onSalvo }: { receita: ReceitaEditavel; onSa
     useCallback(() => {
       getDashboard(competenciaAtual()).then((d) => setCasas(d.casas)).catch(() => {});
       getOrigensReceita(true).then(setOrigens).catch(() => {});
-      getCartoesContas(true).then(setContas).catch(() => {});
+      getCartoesContas(true, { comCarteiras: true }).then(setContas).catch(() => {});
     }, [])
   );
 
