@@ -1,7 +1,7 @@
 // Carteira de dinheiro vivo: o que a tela de despesa oferece e o que mostra.
 // A conta 'dinheiro' vem do back só para quem é titular ou foi autorizado.
 
-import type { CartaoConta, FormaPagamento } from '@/src/types';
+import type { CartaoConta, FormaPagamento, SaqueOuDeposito, SaqueOuDepositoInput, TipoDeSaque } from '@/src/types';
 import { formatCurrency } from './formatters';
 
 export const ehCarteira = (conta: Pick<CartaoConta, 'tipo'> | undefined): boolean => conta?.tipo === 'dinheiro';
@@ -34,7 +34,7 @@ export function contaAoTrocarForma(
   return carteira === (forma?.usa_carteira === true) ? contaId : null;
 }
 
-export const AVISO_SALDO_NEGATIVO = 'Saldo negativo: falta lançar um dinheiro que entrou ou corrigir o valor na mão.';
+export const AVISO_SALDO_NEGATIVO = 'Saldo negativo: falta lançar um saque ou uma entrada, ou corrigir o valor na mão.';
 
 /**
  * Antes de guardar um novo valor na mão: o quanto ele difere do que está
@@ -50,6 +50,29 @@ export function textoDaDiferenca(saldo: number | null, naMao: number | null, moe
 
 // quem lança depois de corrigir descontaria o mesmo gasto duas vezes
 export const LANCE_ANTES_DE_GUARDAR = 'Se lembrar de algum gasto ou entrada, lance antes de guardar.';
+
+/** Contas do banco que podem entrar num saque ou depósito: as que a pessoa cadastrou ou gerencia, na moeda. */
+export function contasParaSaque(contas: CartaoConta[], moeda: string): CartaoConta[] {
+  return contas.filter(
+    (c) => (c.tipo === 'debito' || c.tipo === 'aplicacao') && c.ativo && c.papel !== null && (c.moeda ?? 'BRL') === moeda
+  );
+}
+
+export function lancamentoDoSaque(
+  tipo: TipoDeSaque,
+  carteiraId: number,
+  contaId: number,
+  valor: number,
+  data: string
+): SaqueOuDepositoInput {
+  const [origem, destino] = tipo === 'saque' ? [contaId, carteiraId] : [carteiraId, contaId];
+  return { conta_origem_id: origem, conta_destino_id: destino, valor, data };
+}
+
+export function rotuloDoSaque(r: Pick<SaqueOuDeposito, 'tipo' | 'conta_nome'>): string {
+  const conta = r.conta_nome ?? 'outra conta';
+  return r.tipo === 'saque' ? `Saque de ${conta}` : `Depósito em ${conta}`;
+}
 
 /** Data de hoje no aparelho, AAAA-MM-DD. */
 export function hojeLocal(agora: Date = new Date()): string {

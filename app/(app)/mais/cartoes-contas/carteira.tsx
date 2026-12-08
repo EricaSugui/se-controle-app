@@ -4,6 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router
 import { getCartoesContas, updateCarteira, type MudancaNaCarteira } from '@/src/services/api/cartoesContas';
 import { getPessoasRelacionadas } from '@/src/services/api/pessoas';
 import { candidatosAGestor } from '@/src/components/domain/CartaoContaForm';
+import { SaqueEDeposito } from '@/src/components/domain/SaqueEDeposito';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { AVISO_SALDO_NEGATIVO, hojeLocal, LANCE_ANTES_DE_GUARDAR, textoDaDiferenca } from '@/src/utils/carteira';
 import { notificar } from '@/src/utils/confirmar';
@@ -102,6 +103,8 @@ export default function CarteiraScreen() {
         >
           <Text style={styles.botaoTexto}>Guardar valor</Text>
         </Pressable>
+
+        <SaqueEDeposito carteira={carteira} onMudou={carregar} />
 
         {souTitular ? (
           <>

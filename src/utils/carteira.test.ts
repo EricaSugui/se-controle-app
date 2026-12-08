@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ficaNegativa, hojeLocal, textoDaDiferenca } from './carteira';
+import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, contasParaSaque, ficaNegativa, hojeLocal, lancamentoDoSaque, rotuloDoSaque, textoDaDiferenca } from './carteira';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 const conta = (id: number, tipo: CartaoConta['tipo'], papel: CartaoConta['papel'] = 'titular', titular = 1) =>
@@ -47,6 +47,25 @@ describe('diferença antes de guardar o valor na mão', () => {
     expect(textoDaDiferenca(80, 80, 'BRL')).toBeNull();
     expect(textoDaDiferenca(null, 50, 'BRL')).toBeNull();
     expect(textoDaDiferenca(80, null, 'BRL')).toBeNull();
+  });
+});
+
+describe('saque e depósito', () => {
+  const ativa = (id: number, tipo: CartaoConta['tipo'], papel: CartaoConta['papel'] = 'titular', moeda: CartaoConta['moeda'] = 'BRL') =>
+    ({ ...conta(id, tipo, papel), ativo: true, moeda }) as CartaoConta;
+
+  it('só oferece conta do banco que a pessoa cadastrou ou gerencia, na moeda', () => {
+    const lista = [
+      ativa(1, 'debito'), ativa(2, 'aplicacao', 'gestor'), ativa(3, 'credito'), ativa(4, 'dinheiro'),
+      ativa(5, 'debito', null), ativa(6, 'debito', 'titular', 'USD'),
+    ];
+    expect(contasParaSaque(lista, 'BRL').map((c) => c.id)).toEqual([1, 2]);
+  });
+
+  it('saque sai do banco; depósito sai da carteira', () => {
+    expect(lancamentoDoSaque('saque', 9, 1, 50, '2026-12-08')).toMatchObject({ conta_origem_id: 1, conta_destino_id: 9 });
+    expect(lancamentoDoSaque('deposito', 9, 1, 50, '2026-12-08')).toMatchObject({ conta_origem_id: 9, conta_destino_id: 1 });
+    expect(rotuloDoSaque({ tipo: 'saque', conta_nome: null })).toBe('Saque de outra conta');
   });
 });
 

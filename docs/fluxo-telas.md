@@ -304,7 +304,11 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 - Na receita, a carteira é um dos destinos.
 - Saldo negativo avisa enquanto a despesa é digitada, logo depois de salvar, na
   lista de contas e na tela da carteira. Só avisa, não impede.
-- Ainda não: saque e depósito.
+- Na tela da carteira, **Saquei** e **Depositei** movem o dinheiro entre uma
+  conta do banco e a carteira (não é gasto nem receita), com a lista dos últimos
+  e **Desfazer**. Só aparecem contas que a pessoa cadastrou ou gerencia. Se o
+  extrato for importado depois, a linha é oferecida para o mesmo saque.
+- Ainda não: criar o saque a partir da linha do extrato.
 
 ## Conferir saldo
 

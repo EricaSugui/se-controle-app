@@ -144,6 +144,27 @@ export type CartaoContaInput = {
   gestores_ids?: number[];
 };
 
+// saque: banco → carteira; deposito: carteira → banco
+export type TipoDeSaque = 'saque' | 'deposito';
+
+export type SaqueOuDepositoInput = {
+  conta_origem_id: number;
+  conta_destino_id: number;
+  valor: number;
+  data: string;
+};
+
+export type SaqueOuDeposito = {
+  id: number;
+  tipo: TipoDeSaque;
+  valor: number;
+  data: string;
+  conta_nome: string | null; // null: quem consulta não alcança a conta
+  criada_por_nome: string | null;
+  no_extrato: boolean;
+  pode_desfazer: boolean;
+};
+
 export type PapelNaConta = 'titular' | 'gestor';
 
 export type CartaoConta = CartaoContaInput & {
