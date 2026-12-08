@@ -17,8 +17,9 @@ import { SeletorMoedaEmFoco } from '@/src/components/ui/SeletorMoedaEmFoco';
 import { useMoedaEmFoco, useMoedas } from '@/src/context/MoedasContext';
 import { rotuloMoedaDaApi } from '@/src/utils/linhaDespesa';
 import { textoValorDuplo } from '@/src/utils/moeda';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
+import { useDadosDaTela } from '@/src/hooks/useDadosDaTela';
 import { ActivityIndicator, FlatList, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
 // Mesmo padrão da lista de Despesas (simetria): cards no celular, tabela com
@@ -40,12 +41,16 @@ export default function ReceitasScreen() {
   const editandoId = params.editar ? Number(params.editar) : null;
 
   const [seletorVisivel, setSeletorVisivel] = useState(false);
-  const [todosItens, setItens] = useState<Receita[]>([]);
+  const buscar = useCallback(() => {
+    const { de, ate } = intervaloDaCompetencia(competencia);
+    return eixo === 'caixa' ? getReceitasPorData(de, ate) : getReceitas(competencia);
+  }, [competencia, eixo]);
+
+  const { dados, carregando: loading, erro: error, recarregar: carregar } = useDadosDaTela<Receita[]>(buscar);
+  const todosItens = useMemo(() => dados ?? [], [dados]);
   // nenhuma soma mistura moedas: a lista mostra as casas da moeda em foco
   const { noFoco, moedaEmFoco } = useMoedaEmFoco();
   const itens = useMemo(() => noFoco(todosItens, (r) => r.casa_id), [todosItens, noFoco]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [ordenacao, setOrdenacao] = useState<{ campo: CampoOrdenacao; direcao: DirecaoOrdenacao }>({
     campo: 'data',
     direcao: 'desc',
@@ -89,18 +94,6 @@ export default function ReceitasScreen() {
   function fecharPainel() {
     router.setParams({ editar: undefined });
   }
-
-  const carregar = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    const { de, ate } = intervaloDaCompetencia(competencia);
-    (eixo === 'caixa' ? getReceitasPorData(de, ate) : getReceitas(competencia))
-      .then(setItens)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [competencia, eixo]);
-
-  useFocusEffect(carregar);
 
   // Só o desktop largo edita no painel. Abaixo disso vai para a tela cheia,
   // que no celular é o único jeito de o gesto de voltar fechar o formulário.

@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { getDashboard } from '../services/api/dashboard';
 import { competenciaAtual } from '../utils/competencia';
+import { useDadosDaTela } from './useDadosDaTela';
 import type { Dashboard } from '../types';
 
 type State =
@@ -13,17 +13,11 @@ export function useDashboard(
   competencia = competenciaAtual(),
   eixo: 'caixa' | 'competencia' = 'caixa',
   casaId?: number
-) {
-  const [state, setState] = useState<State>({ status: 'loading' });
+): State {
+  const buscar = useCallback(() => getDashboard(competencia, eixo, casaId), [competencia, eixo, casaId]);
+  const { dados, carregando, erro } = useDadosDaTela<Dashboard>(buscar);
 
-  useFocusEffect(
-    useCallback(() => {
-      setState({ status: 'loading' });
-      getDashboard(competencia, eixo, casaId)
-        .then((data) => setState({ status: 'success', data }))
-        .catch((err: Error) => setState({ status: 'error', error: err.message }));
-    }, [competencia, eixo, casaId])
-  );
-
-  return state;
+  if (erro) return { status: 'error', error: erro };
+  if (carregando || !dados) return { status: 'loading' };
+  return { status: 'success', data: dados };
 }
