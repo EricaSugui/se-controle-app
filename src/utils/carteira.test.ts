@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, hojeLocal } from './carteira';
+import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ficaNegativa, hojeLocal } from './carteira';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 const conta = (id: number, tipo: CartaoConta['tipo'], papel: CartaoConta['papel'] = 'titular', titular = 1) =>
@@ -34,5 +34,20 @@ describe('carteira na despesa', () => {
 
   it('hoje no formato da API', () => {
     expect(hojeLocal(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+});
+
+describe('aviso antes de salvar', () => {
+  const com = (saldo: number | null) => ({ ...minha, saldo_atual: saldo, saldo_base_data: '2026-12-08T03:00:00.000Z' }) as CartaoConta;
+
+  it('avisa quando o gasto deixa a carteira negativa', () => {
+    expect(ficaNegativa(com(10), 15.5, '2026-12-08', '2026-12-08')).toBe(-5.5);
+    expect(ficaNegativa(com(10), 10, '2026-12-08', '2026-12-08')).toBeNull();
+  });
+
+  it('não avisa sem valor na mão nem para gasto que não desconta já', () => {
+    expect(ficaNegativa(com(null), 15, '2026-12-08', '2026-12-08')).toBeNull();
+    expect(ficaNegativa(com(10), 15, '2026-12-07', '2026-12-08')).toBeNull();
+    expect(ficaNegativa(com(10), 15, '2026-12-09', '2026-12-08')).toBeNull();
   });
 });

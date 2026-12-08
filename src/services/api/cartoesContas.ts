@@ -8,6 +8,14 @@ export async function getCartoesContas(ativo?: boolean, opcoes: { comCarteiras?:
   return opcoes.comCarteiras ? contas : contas.filter((c) => c.tipo !== 'dinheiro');
 }
 
+/** O saldo de uma carteira que ficou negativo depois de um lançamento; null se não ficou ou não se sabe. */
+export async function saldoNegativoDaCarteira(contaId: number | null | undefined): Promise<number | null> {
+  if (contaId == null) return null;
+  const contas = await getCartoesContas(undefined, { comCarteiras: true }).catch(() => []);
+  const carteira = contas.find((c) => c.id === contaId && c.tipo === 'dinheiro');
+  return carteira?.saldo_atual != null && carteira.saldo_atual < 0 ? carteira.saldo_atual : null;
+}
+
 // na carteira só mudam o saldo de partida e quem pode lançar
 export type MudancaNaCarteira = { saldo_base: number; saldo_base_data: string } | { gestores_ids: number[] };
 

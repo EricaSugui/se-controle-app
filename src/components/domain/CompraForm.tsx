@@ -11,7 +11,7 @@ import { ContextualHelp } from '@/src/components/ui/ContextualHelp';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaDaData } from '@/src/utils/competencia';
 import { soEspacoPessoal } from '@/src/utils/casas';
-import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ehCarteira } from '@/src/utils/carteira';
+import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ehCarteira, ficaNegativa, hojeLocal } from '@/src/utils/carteira';
 import {
   aplicarSugestao,
   confirmarManual,
@@ -75,11 +75,13 @@ type Props = {
   categorias: Categoria[];
   cartoes: CartaoConta[];
   formas: FormaPagamento[];
+  // despesa ainda não salva: avisa se ela vai deixar a carteira negativa
+  nova?: boolean;
   // edição de despesa em dinheiro lançada antes da carteira: ela continua fora
   semCarteiraAntes?: boolean;
 };
 
-export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false }: Props) {
+export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false }: Props) {
   const [seletorCompetenciaVisivel, setSeletorCompetenciaVisivel] = useState(false);
 
   function set<K extends keyof CompraFormValues>(key: K, value: CompraFormValues[K]) {
@@ -157,6 +159,9 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
       contaId: c.id,
     })),
   ];
+
+  // parcelado: só a primeira parcela sai na data da compra
+  const saldoDepois = nova ? ficaNegativa(carteiraEscolhida, values.valorParcela, values.data, hojeLocal()) : null;
 
   function selecionarForma(id: number | null) {
     const forma = formas.find((f) => f.id === id);
@@ -331,6 +336,9 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
                   ? 'Sai da sua carteira.'
                   : 'Sai da carteira de outra pessoa.'}
           </Text>
+          {saldoDepois !== null && (
+            <Text style={styles.aviso}>Com este gasto a carteira fica com {formatCurrency(saldoDepois, moedaDaCasa)}.</Text>
+          )}
         </>
       )}
 
@@ -397,6 +405,7 @@ const styles = StyleSheet.create({
   label:           { fontSize: 14, color: '#555', marginTop: 10 },
   input:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, fontSize: 16 },
   hint:            { fontSize: 13, color: '#777', marginTop: 4 },
+  aviso:           { fontSize: 13, color: '#e65100', marginTop: 4, fontWeight: '600' },
   linhaHint:       { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   link:            { fontSize: 13, color: '#1565c0', marginTop: 4 },
 

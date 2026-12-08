@@ -40,3 +40,14 @@ export function hojeLocal(agora: Date = new Date()): string {
   const dois = (n: number) => String(n).padStart(2, '0');
   return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
 }
+
+/**
+ * Quanto a carteira vai ficar com este gasto, se ficar negativa. Só quando o
+ * gasto desconta já: data entre o dia do valor na mão e hoje.
+ */
+export function ficaNegativa(carteira: CartaoConta | null | undefined, valor: number | null, data: string, hoje: string): number | null {
+  if (!carteira || carteira.saldo_atual == null || !carteira.saldo_base_data || valor === null) return null;
+  if (data < carteira.saldo_base_data.slice(0, 10) || data > hoje) return null;
+  const depois = Math.round((carteira.saldo_atual - valor) * 100) / 100;
+  return depois < 0 ? depois : null;
+}

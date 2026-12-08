@@ -4,7 +4,10 @@ import { useFocusEffect } from 'expo-router';
 import { createCompra } from '@/src/services/api/compras';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getFormasPagamento } from '@/src/services/api/formasPagamento';
-import { getCartoesContas } from '@/src/services/api/cartoesContas';
+import { getCartoesContas, saldoNegativoDaCarteira } from '@/src/services/api/cartoesContas';
+import { AVISO_SALDO_NEGATIVO } from '@/src/utils/carteira';
+import { formatCurrency } from '@/src/utils/formatters';
+import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 import { getMembros } from '@/src/services/api/casas';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { CompraForm, type CompraFormValues } from '@/src/components/domain/CompraForm';
@@ -168,6 +171,8 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
   // em dinheiro, a conta vazia é a carteira: não herda a do contrato
   const emDinheiro = formas.find((f) => f.id === values.formaPagamentoId)?.usa_carteira === true;
 
+  const moedaDaCarteira = useMoedaDaCasa(values.casaId);
+
   async function salvar() {
     if (values.casaId == null || values.pessoaId == null || values.categoriaId == null) return;
     if (!values.data || values.valorParcela == null) return;
@@ -192,6 +197,8 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
         ...moedaParaApi(values),
         ...(vinculo ? { despesa_fixa_id: vinculo.id, competencia_referencia: vinculo.competencia } : {}),
       });
+      const negativo = emDinheiro ? await saldoNegativoDaCarteira(compra.cartao_conta_id) : null;
+      if (negativo !== null) notificar('Carteira negativa', `Saldo: ${formatCurrency(negativo, moedaDaCarteira)}. ${AVISO_SALDO_NEGATIVO}`);
       aoSalvar(compra);
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
@@ -226,6 +233,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
           categorias={categorias}
           cartoes={cartoes}
           formas={formas}
+          nova
         />
         {vinculo && values.cartaoContaId === null && !emDinheiro && (
           <Text style={styles.hint}>Sem cartão/conta escolhido, vale o padrão da conta recorrente.</Text>

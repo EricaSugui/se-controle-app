@@ -82,11 +82,11 @@ export default function CarteiraScreen() {
         )}
 
         <Text style={styles.label}>
-          {souTitular ? 'Quanto você tem na mão no fim de hoje?' : 'Quanto há nesta carteira no fim de hoje?'}
+          {souTitular ? 'Quanto você tem na mão agora?' : 'Quanto há nesta carteira agora?'}
         </Text>
         <CurrencyInput moeda={moeda} value={naMao} onChange={setNaMao} />
         <Text style={styles.ajuda}>
-          Conte já tirando os gastos de hoje: o saldo passa a considerar o que tiver data a partir de amanhã.
+          O que você lançar daqui para a frente, com data de hoje ou depois, desconta deste valor.
         </Text>
         <Pressable
           style={[styles.botao, (naMao === null || salvando) && styles.botaoDesabilitado]}

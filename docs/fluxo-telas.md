@@ -293,14 +293,15 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 
 - Cada pessoa com login ganha a **Carteira**, que aparece em Mais → Cartões e
   contas com o saldo. Não se edita nome, não se desativa e não se compartilha.
-- Ao abrir: **quanto você tem na mão no fim de hoje** (ponto de partida do
-  saldo; o que tiver data de hoje já deve estar nesse valor) e **quem pode lançar
-  por você** (quem for marcado vê a carteira e o saldo).
+- Ao abrir: **quanto você tem na mão agora** (ponto de partida do saldo; o que
+  for lançado depois, com data de hoje em diante, desconta na hora) e **quem pode
+  lançar por você** (quem for marcado vê a carteira e o saldo).
 - Na despesa, a forma **Dinheiro** tira a conta de banco ou cartão e o gasto sai
   da carteira. Quem foi autorizado por alguém da casa vê **Dinheiro de quem?**.
 - Despesa em dinheiro lançada antes da carteira continua fora dela.
 - Na receita, a carteira é um dos destinos.
-- Saldo negativo mostra um aviso na lista e na tela da carteira.
+- Saldo negativo avisa enquanto a despesa é digitada, logo depois de salvar, na
+  lista de contas e na tela da carteira. Só avisa, não impede.
 - Ainda não: saque e depósito.
 
 ## Conferir saldo
