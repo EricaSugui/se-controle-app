@@ -21,7 +21,7 @@ trocado sem uma migração planejada:
 | Backend | `se-controle-backend` | repositório e URL da API |
 
 Texto visível ao usuário usa sempre "Tenência". Referência da decisão de
-marca: [`03-product/tenencia.md`](./03-product/tenencia.md).
+marca: `tenencia.md`, no workspace privado (`docs/produto/visao/`).
 
 ## Rotas (Expo Router)
 

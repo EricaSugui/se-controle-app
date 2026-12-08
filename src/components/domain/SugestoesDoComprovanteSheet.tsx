@@ -80,7 +80,7 @@ export function SugestoesDoComprovanteSheet({ visivel, comprovante, onLigado, on
             </Pressable>
           </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.bloco}>
+          <ScrollView style={styles.rolagem} contentContainerStyle={styles.bloco}>
             {sugestoes.candidatas.length > 0 ? (
               <>
                 <Text style={styles.texto}>Parece uma despesa que você já lançou? Ligue, para não lançar duas vezes.</Text>
@@ -104,6 +104,10 @@ export function SugestoesDoComprovanteSheet({ visivel, comprovante, onLigado, on
             )}
           </ScrollView>
         )}
+        {/* Saída à vista: ligar ou criar a despesa não é obrigatório agora. */}
+        <Pressable style={styles.depois} onPress={onFechar} accessibilityRole="button">
+          <Text style={styles.depoisTexto}>Deixar para depois</Text>
+        </Pressable>
       </Sheet>
 
       {/* A despesa nova é o formulário de sempre, já com o que a nota diz; ao
@@ -142,6 +146,9 @@ const styles = StyleSheet.create({
   espaco:         { marginVertical: 24 },
   bloco:          { gap: 12, paddingBottom: 8 },
   texto:          { fontSize: 14, color: cores.textoMedio },
+  rolagem:        { flexShrink: 1 },
+  depois:         { padding: 12, alignItems: 'center' },
+  depoisTexto:    { fontSize: 15, fontWeight: '600', color: cores.primaria },
   candidata:      { backgroundColor: cores.fundoSuave, borderRadius: raio.md, padding: 12, gap: 8 },
   candidataTexto: { fontSize: 14, color: cores.textoForte },
   link:           { fontSize: 14, color: cores.primaria, fontWeight: '600' },

@@ -5,7 +5,7 @@
 > Descreve as telas e fluxos do **Tenência** como EXISTEM hoje, sem
 > detalhes de implementação. Par de negócio no backend:
 > `se-controle-backend/docs/visao-dominio.md` (modelo mental),
-> [`03-product/tenencia.md`](./03-product/tenencia.md) (marca e
+> `tenencia.md`, no workspace privado, em `docs/produto/visao/` (marca e
 > posicionamento) e `backlog.md` (roadmap).
 >
 > Primeiro uso, ajuda contextual e estados vazios em detalhe:
@@ -188,7 +188,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   ("Achar despesa": mesmo valor, até 5 dias da data da nota, nome parecido
   primeiro; abre sozinho ao salvar os dados com valor) para **ligar** em vez
   de lançar de novo, ou **cria a despesa já preenchida** com a nota (em
-  dólar, com o valor em reais pela cotação), e também **liga a uma despesa** (lista
+  dólar, com o valor em reais pela cotação), ou **deixa para depois** (a nota segue
+  na caixa de entrada), e também **liga a uma despesa** (lista
   dos meses, com setas). Excluir só desativa: o arquivo fica guardado. O
   mesmo bloco aparece **dentro da despesa** (editar): lista os comprovantes
   dela, anexa, liga um da caixa de entrada ou tira da despesa. Arquivo
