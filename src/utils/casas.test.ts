@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { casaInicial, casasCompartilhadas, espacoDaMoedaDaConta, espacoPessoal, nomeCasa, ordenarCasas, soEspacoPessoal } from './casas';
+import { avisoDaMoedaDaConta, casaInicial, casasCompartilhadas, espacoDaMoedaDaConta, espacoPessoal, nomeCasa, ordenarCasas, soEspacoPessoal } from './casas';
 
 const minhaCasa = { id: 1, nome: 'Minha Casa' };
 const mamae = { id: 2, nome: 'Casa da mamãe' };
@@ -80,5 +80,33 @@ describe('espaço por moeda', () => {
 
   it('as casas compartilhadas continuam sem os espaços extras', () => {
     expect(casasCompartilhadas([base, dolar, compartilhada]).map((c) => c.id)).toEqual([3]);
+  });
+});
+
+describe('aviso da moeda no cadastro de conta', () => {
+  it('sem casa na moeda, anuncia o espaço que vai nascer', () => {
+    expect(avisoDaMoedaDaConta({ criar: true, nomeDoEspaco: 'Espaço dólar', casasDisponiveis: [] }, 'USD')).toBe(
+      'Você ainda não tem espaço nesta moeda: ao salvar, vamos criar o Espaço dólar.'
+    );
+  });
+
+  it('com casa na moeda, diz onde a conta fica; em reais, nada', () => {
+    const comCasa = { criar: false, nomeDoEspaco: 'Espaço dólar', casasDisponiveis: ['Casa EUA'] };
+    expect(avisoDaMoedaDaConta(comCasa, 'USD')).toBe('Esta conta fica disponível em: Casa EUA.');
+    expect(avisoDaMoedaDaConta(comCasa, 'BRL')).toBeNull();
+  });
+});
+
+describe('casa inicial com mais de um espaço pessoal', () => {
+  const base = { id: 1, nome: 'Pessoal', pessoal: true };
+  const dolar = { id: 2, nome: 'Espaço dólar', pessoal: true };
+
+  it('só com espaços próprios, vem o "Pessoal"; a principal ainda vence', () => {
+    expect(casaInicial([dolar, base], null)).toBe(1);
+    expect(casaInicial([base, dolar], 2)).toBe(2);
+  });
+
+  it('com casa compartilhada e sem principal, nada vem escolhido', () => {
+    expect(casaInicial([base, dolar, { id: 3, nome: 'Casa', pessoal: false }], null)).toBeNull();
   });
 });

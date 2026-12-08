@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { getCasas } from '../services/api/casas';
 import { formatCurrency } from '../utils/formatters';
 import { MOEDA_DA_CASA } from '../utils/moeda';
+import { nomeCasa } from '../utils/casas';
 import { useAuth } from './AuthContext';
 import type { MoedaDaCasa, PaisFiscal } from '../types';
 
@@ -14,6 +15,8 @@ type MoedasContextValue = {
   moedaDaCasa: (casaId: number | null | undefined) => MoedaDaCasa;
   /** País da casa; undefined se a casa não é conhecida (ainda). */
   paisDaCasa: (casaId: number | null | undefined) => PaisFiscal | undefined;
+  /** Rótulo curto de um item com casa: o nome do espaço pessoal, ou "Casa". */
+  rotuloDaCasa: (casaId: number) => string;
   /** Recarrega depois de criar ou mudar uma casa. */
   recarregar: () => Promise<void>;
   /**
@@ -30,6 +33,7 @@ type MoedasContextValue = {
 const padrao: MoedasContextValue = {
   moedaDaCasa: () => MOEDA_DA_CASA,
   paisDaCasa: () => undefined,
+  rotuloDaCasa: () => 'Casa',
   recarregar: async () => {},
   moedasDasCasas: [MOEDA_DA_CASA],
   moedaEmFoco: MOEDA_DA_CASA,
@@ -41,18 +45,21 @@ export function MoedasProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [moedas, setMoedas] = useState<Record<number, MoedaDaCasa>>({});
   const [paises, setPaises] = useState<Record<number, PaisFiscal | undefined>>({});
+  const [espacos, setEspacos] = useState<Record<number, string>>({});
   const [escolhida, setEscolhida] = useState<MoedaDaCasa | null>(null);
 
   const recarregar = useCallback(async () => {
     if (user == null) {
       setMoedas({});
       setPaises({});
+      setEspacos({});
       return;
     }
     try {
       const casas = await getCasas();
       setMoedas(Object.fromEntries(casas.map((c) => [c.id, c.moeda ?? MOEDA_DA_CASA])));
       setPaises(Object.fromEntries(casas.map((c) => [c.id, c.pais])));
+      setEspacos(Object.fromEntries(casas.filter((c) => c.pessoal).map((c) => [c.id, nomeCasa(c)])));
     } catch {
       // sem a lista, cada tela cai no real até a próxima carga
     }
@@ -69,13 +76,14 @@ export function MoedasProvider({ children }: { children: ReactNode }) {
     return {
       moedaDaCasa: (id) => (id != null ? moedas[id] : undefined) ?? MOEDA_DA_CASA,
       paisDaCasa: (id) => (id != null ? paises[id] : undefined),
+      rotuloDaCasa: (id) => espacos[id] ?? 'Casa',
       recarregar,
       moedasDasCasas,
       // a escolhida só vale se a pessoa ainda tem casa nessa moeda
       moedaEmFoco: escolhida && moedasDasCasas.includes(escolhida) ? escolhida : moedasDasCasas[0],
       escolherMoedaEmFoco: setEscolhida,
     };
-  }, [moedas, paises, recarregar, escolhida]);
+  }, [moedas, paises, espacos, recarregar, escolhida]);
 
   return <MoedasContext.Provider value={valor}>{children}</MoedasContext.Provider>;
 }

@@ -55,10 +55,21 @@ export function espacoDaMoedaDaConta<T extends CasaLike & { moeda?: string }>(ca
 }
 
 // Casa que já vem escolhida num formulário novo: a única opção, se houver uma
-// só; senão a casa principal do Perfil (se estiver entre as opções); senão
-// nenhuma.
+// só; senão a casa principal do Perfil (se estiver entre as opções); senão o
+// "Pessoal", se todas as opções são espaços da própria pessoa; senão nenhuma.
 export function casaInicial(casas: CasaLike[], casaPrincipalId: number | null | undefined): number | null {
   if (casas.length === 1) return casas[0].id;
   if (casaPrincipalId != null && casas.some((c) => c.id === casaPrincipalId)) return casaPrincipalId;
+  if (casas.every((c) => c.pessoal)) return casas.find(ehEspacoBase)?.id ?? null;
   return null;
+}
+
+/**
+ * Texto sob a escolha de moeda no cadastro de conta. Em reais, com casa em reais,
+ * não há o que avisar.
+ */
+export function avisoDaMoedaDaConta(espaco: { criar: boolean; nomeDoEspaco: string; casasDisponiveis: string[] }, moeda: string): string | null {
+  if (espaco.criar) return `Você ainda não tem espaço nesta moeda: ao salvar, vamos criar o ${espaco.nomeDoEspaco}.`;
+  if (moeda === 'BRL') return null;
+  return `Esta conta fica disponível em: ${espaco.casasDisponiveis.join(', ')}.`;
 }

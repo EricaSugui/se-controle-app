@@ -150,7 +150,7 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 
 ### 5. Mais (hub de gestão)
 - **Metas** — lista, criação e edição.
-- **Cartões e contas** — lista, novo, detalhe; **faturas** do cartão. **Moeda da conta** (cabeçalho `conta-com-moeda`): o cadastro escolhe a moeda (reais por padrão), a lista mostra a moeda fora de reais e esconde "Conferir saldo"; conta em outra moeda não entra na importação de extrato, só se compartilha com casa da mesma moeda, e os seletores de conta de despesa, receita e contratos mostram só as contas da moeda da casa
+- **Cartões e contas** — lista, novo, detalhe; **faturas** do cartão. **Moeda da conta** (cabeçalho `conta-com-moeda`): o cadastro escolhe a moeda (reais por padrão), a lista mostra a moeda fora de reais e esconde "Conferir saldo"; conta em outra moeda não entra na importação de extrato, só se compartilha com casa da mesma moeda, e os seletores de conta de despesa, receita e contratos mostram só as contas da moeda da casa. **Espaço por moeda** (cabeçalho `espaco-por-moeda`): ao cadastrar uma conta própria numa moeda em que a pessoa não tem casa, o app avisa, confirma e cria o espaço pessoal daquela moeda ("Espaço dólar" etc.) antes de gravar a conta; com casa na moeda (fora de reais), mostra onde a conta fica disponível. O espaço extra aparece com o próprio nome nos seletores, logo depois de "Pessoal"
   (lista e detalhe); **visibilidade/compartilhamento** com casas
   (incl. compartilhar saldo, opt-in). **Quem mais gerencia esta conta**:
   o titular escolhe pessoas (com login, de uma casa em comum) que importam

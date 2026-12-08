@@ -29,6 +29,7 @@ import type { CartaoConta, CasaDashboard, Categoria, Compra, DespesaFixa, Despes
 import { useMoedas } from '@/src/context/MoedasContext';
 
 export default function DespesaFixaDetalheScreen() {
+  const { rotuloDaCasa } = useMoedas();
   const { moedaDaCasa } = useMoedas();
   const params = useLocalSearchParams<{ id: string; descricao?: string }>();
   const id = Number(params.id);
@@ -217,7 +218,7 @@ export default function DespesaFixaDetalheScreen() {
           <View style={styles.resumo}>
             <Text style={styles.resumoNome}>{despesa.descricao}</Text>
             <Text style={styles.resumoLinha}>
-              {[despesa.categoria_nome, despesa.casa_id != null ? 'Casa' : 'Pessoal']
+              {[despesa.categoria_nome, despesa.casa_id != null ? rotuloDaCasa(despesa.casa_id) : 'Pessoal']
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
