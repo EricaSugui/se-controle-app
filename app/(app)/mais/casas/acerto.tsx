@@ -24,6 +24,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { mensagemDeConfirmacaoDoAcerto } from '@/src/utils/acertoConfirmacao';
 import { despesasParaMostrar, dicaDoAviso, rotuloDoMotivo } from '@/src/utils/avisoDoAcerto';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import { criarChaveIdempotencia } from '@/src/utils/acertoRelatorio';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { quemPagaQuem, type Transferencia } from '@/src/utils/quemPagaQuem';
@@ -101,6 +102,8 @@ export default function AcertoContasScreen() {
   }, [acerto, dePessoaId, paraPessoaId]);
 
   const rolagem = useRef<ScrollView>(null);
+  // idempotência do pagamento: a mesma chave em toda tentativa de registrar estes dados
+  const chaveDoPagamento = useRef(new ChaveDeEnvio()).current;
   const inicioDoPagamento = useRef(0);
 
   // leva a sugestão para o formulário; só grava quando a pessoa registrar
@@ -131,18 +134,20 @@ export default function AcertoContasScreen() {
     if (dePessoaId == null || paraPessoaId == null || valor == null) return;
     setSalvando(true);
     try {
-      await registrarPagamentoAcerto(casaId, {
+      const pagamento = {
         de_pessoa_id: dePessoaId,
         para_pessoa_id: paraPessoaId,
         valor,
         data,
         observacao: observacao.trim() || null,
-      });
+      };
+      await registrarPagamentoAcerto(casaId, pagamento, chaveDoPagamento.obter({ casaId, ...pagamento }));
+      chaveDoPagamento.renovar();
       setValor(null);
       setObservacao('');
       carregar();
     } catch (e: unknown) {
-      notificar('Erro', (e as Error).message);
+      notificar('Erro', mensagemDeErroAoSalvar(e));
     } finally {
       setSalvando(false);
     }

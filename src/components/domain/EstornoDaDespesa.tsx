@@ -1,5 +1,5 @@
 import { contasDaMoeda } from '@/src/utils/moeda';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
@@ -7,6 +7,7 @@ import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { deleteCompra, registrarEstorno } from '@/src/services/api/compras';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import { disponivelParaEstorno, erroNoValorDoEstorno, podeRegistrarEstorno } from '@/src/utils/estorno';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { cores, raio } from '@/src/theme/tokens';
@@ -38,8 +39,11 @@ export function EstornoDaDespesa({ compra, moeda, cartoes, onMudou }: Props) {
   const [data, setData] = useState('');
   const [contaId, setContaId] = useState<number | null>(null);
   const [gravando, setGravando] = useState(false);
+  // idempotência: a mesma chave em toda tentativa de registrar este estorno
+  const chaveDeEnvio = useRef(new ChaveDeEnvio()).current;
 
   function comecar() {
+    chaveDeEnvio.renovar();
     setValor(disponivel);
     setData(hoje());
     setContaId(compra.cartao_conta_id ?? null);
@@ -52,11 +56,13 @@ export function EstornoDaDespesa({ compra, moeda, cartoes, onMudou }: Props) {
     if (erro || !data) return;
     setGravando(true);
     try {
-      await registrarEstorno(compra.id, { valor: valor!, data, cartao_conta_id: contaId });
+      const estorno = { valor: valor!, data, cartao_conta_id: contaId };
+      await registrarEstorno(compra.id, estorno, chaveDeEnvio.obter(estorno));
+      chaveDeEnvio.renovar();
       setAberto(false);
       onMudou();
     } catch (e: unknown) {
-      notificar('Erro', (e as Error).message);
+      notificar('Erro', mensagemDeErroAoSalvar(e));
     } finally {
       setGravando(false);
     }

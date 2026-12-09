@@ -11,6 +11,7 @@ import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
 import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
 import { notificar } from '@/src/utils/confirmar';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import { competenciaAtual, competenciaDaData } from '@/src/utils/competencia';
 import type { PreValoresReceita } from '@/src/utils/importacaoExtrato';
 import { moedaParaApi, SEM_MOEDA } from '@/src/utils/moeda';
@@ -65,6 +66,8 @@ export function NovaReceita({ preVinculo = null, preValores = null, aoSalvar, so
   const [origens, setOrigens] = useState<OrigemReceita[]>([]);
   const [contas, setContas] = useState<CartaoConta[]>([]);
   const [salvando, setSalvando] = useState(false);
+  // idempotência: a mesma chave em toda tentativa de salvar estes dados
+  const chaveDeEnvio = useRef(new ChaveDeEnvio()).current;
   const [vinculo, setVinculo] = useState<OcorrenciaRecorrente | null>(null);
   // Muda a cada foco para remontar o VinculoRecorrencia (estado inicial).
   const [chaveFormulario, setChaveFormulario] = useState(0);
@@ -77,9 +80,10 @@ export function NovaReceita({ preVinculo = null, preValores = null, aoSalvar, so
   useFocusEffect(
     useCallback(() => {
       setValues(valoresIniciais(pre));
+      chaveDeEnvio.renovar();
       setVinculo(null);
       setChaveFormulario((k) => k + 1);
-    }, [pre])
+    }, [pre, chaveDeEnvio])
   );
 
   // Ao escolher a receita recorrente: casa e pessoa se ajustam ao contrato
@@ -152,7 +156,7 @@ export function NovaReceita({ preVinculo = null, preValores = null, aoSalvar, so
 
     setSalvando(true);
     try {
-      const receita = await createReceita({
+      const dados = {
         casa_id: values.casaId,
         pessoa_id: values.pessoaId,
         origem_id: values.origemId,
@@ -174,10 +178,12 @@ export function NovaReceita({ preVinculo = null, preValores = null, aoSalvar, so
               // receita avulsa não tem contrato para herdar — valor sempre explícito
               conta_destino_id: values.contaDestino === 'herdar' ? null : values.contaDestino,
             }),
-      });
+      };
+      const receita = await createReceita(dados, chaveDeEnvio.obter(dados));
+      chaveDeEnvio.renovar();
       aoSalvar(receita);
     } catch (e: unknown) {
-      notificar('Erro', (e as Error).message);
+      notificar('Erro', mensagemDeErroAoSalvar(e));
     } finally {
       setSalvando(false);
     }

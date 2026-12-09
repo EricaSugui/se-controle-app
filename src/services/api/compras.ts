@@ -4,9 +4,12 @@ import type { Compra, CompraInput, CompraParaEstorno, Parcela, ParcelaCaixa } fr
 /** Registra o que voltou de uma despesa (valor positivo); nasce uma despesa negativa ligada a ela. */
 export function registrarEstorno(
   compraId: number,
-  input: { valor: number; data: string; cartao_conta_id?: number | null }
+  input: { valor: number; data: string; cartao_conta_id?: number | null },
+  chaveDeEnvio?: string
 ): Promise<Compra> {
-  return api.post<Compra>(`/compras/${compraId}/estornos`, input);
+  const caminho = `/compras/${compraId}/estornos`;
+  if (chaveDeEnvio) return api.postWithHeaders<Compra>(caminho, input, { 'Idempotency-Key': chaveDeEnvio });
+  return api.post<Compra>(caminho, input);
 }
 
 // Visão de caixa: parcelas que saem do caixa entre `de` e `ate` (AAAA-MM-DD).
@@ -48,7 +51,9 @@ export function getCompra(id: number): Promise<Compra> {
   return api.get<Compra>(`/compras/${id}`);
 }
 
-export function createCompra(input: CompraInput): Promise<Compra> {
+/** `chaveDeEnvio`: UUID do lançamento; o reenvio devolve o mesmo resultado, sem duplicar. */
+export function createCompra(input: CompraInput, chaveDeEnvio?: string): Promise<Compra> {
+  if (chaveDeEnvio) return api.postWithHeaders<Compra>('/compras', input, { 'Idempotency-Key': chaveDeEnvio });
   return api.post<Compra>('/compras', input);
 }
 

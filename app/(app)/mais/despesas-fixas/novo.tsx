@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { createDespesaFixa } from '@/src/services/api/despesasFixas';
@@ -15,6 +15,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import type { CartaoConta, CasaDashboard, Categoria } from '@/src/types';
 
 function hojeISO(): string {
@@ -49,6 +50,8 @@ export default function NovaDespesaFixaScreen() {
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [cartoesContas, setCartoesContas] = useState<CartaoConta[]>([]);
   const [salvando, setSalvando] = useState(false);
+  // idempotência: a mesma chave em toda tentativa de salvar estes dados
+  const chaveDeEnvio = useRef(new ChaveDeEnvio()).current;
 
   // A tela fica montada entre navegações — sem o reset, reabrir "+ Nova
   // despesa fixa" mostraria o que foi digitado na última vez.
@@ -94,10 +97,12 @@ export default function NovaDespesaFixaScreen() {
 
     setSalvando(true);
     try {
-      await createDespesaFixa(despesaFixaParaInput(values, Number(user.id)));
+      const dados = despesaFixaParaInput(values, Number(user.id));
+      await createDespesaFixa(dados, chaveDeEnvio.obter(dados));
+      chaveDeEnvio.renovar();
       router.back();
     } catch (e: unknown) {
-      notificar('Erro', (e as Error).message);
+      notificar('Erro', mensagemDeErroAoSalvar(e));
     } finally {
       setSalvando(false);
     }
