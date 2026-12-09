@@ -148,7 +148,7 @@ export default function NovaDividaScreen() {
             <Text style={styles.label}>Entrada (se o banco pediu)</Text>
             <CurrencyInput value={entrada} onChange={setEntrada} />
             <Text style={styles.ajuda}>
-              {entrada ? `A entrada você paga na fatura, como um pagamento comum. Entram na dívida ${formatCurrency(financiado ?? 0)}. ` : ''}
+              {entrada ? `O banco cobra a entrada na fatura a vencer; ela não é gasto novo, pois já estava na fatura parcelada. Entram na dívida ${formatCurrency(financiado ?? 0)}. ` : ''}
               Sem entrada, deixe em branco e informe a primeira parcela no mês seguinte.
             </Text>
           </>
