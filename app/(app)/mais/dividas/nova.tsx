@@ -26,6 +26,7 @@ export default function NovaDividaScreen() {
   const [casaId, setCasaId] = useState<number | null>(null);
   const [descricao, setDescricao] = useState('Consignado');
   const [principal, setPrincipal] = useState<number | null>(null);
+  const [entrada, setEntrada] = useState<number | null>(null);
   const [parcelas, setParcelas] = useState('');
   const [valorParcela, setValorParcela] = useState<number | null>(null);
   const [primeiro, setPrimeiro] = useState('');
@@ -60,9 +61,11 @@ export default function NovaDividaScreen() {
     setDescricao((atual) => (Object.values(NOMES).includes(atual) ? NOMES[t] : atual));
   }
 
-  const completo = (tipo === 'consignado' || contaId !== null) && principal !== null && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
+  // parcelamento de fatura com entrada: a entrada é paga à parte, só o restante vira dívida
+  const financiado = principal === null ? null : tipo === 'fatura' ? principal - (entrada ?? 0) : principal;
+  const completo = (tipo === 'consignado' || contaId !== null) && financiado !== null && financiado > 0 && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
   const input: DividaInput | null = completo
-    ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'consignado' ? null : contaId, fatura_id: tipo === 'fatura' ? faturaId : null, casa_id: tipo === 'banco' ? casaId : null, principal: principal!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
+    ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'consignado' ? null : contaId, fatura_id: tipo === 'fatura' ? faturaId : null, casa_id: tipo === 'banco' ? casaId : null, principal: financiado!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
     : null;
 
   // mostra os juros assim que os dados estão completos, sem gravar nada
@@ -78,7 +81,7 @@ export default function NovaDividaScreen() {
       ativo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tipo, contaId, faturaId, casaId, principal, parcelas, valorParcela, primeiro]);
+  }, [tipo, contaId, faturaId, casaId, financiado, parcelas, valorParcela, primeiro]);
 
   async function salvar() {
     if (!input || !input.descricao) return;
@@ -138,8 +141,18 @@ export default function NovaDividaScreen() {
         <Text style={styles.label}>Nome</Text>
         <TextInput style={styles.input} value={descricao} onChangeText={setDescricao} maxLength={120} />
 
-        <Text style={styles.label}>{tipo === 'fatura' ? 'Valor parcelado' : 'Quanto você recebeu'}</Text>
+        <Text style={styles.label}>{tipo === 'fatura' ? 'Total que você parcelou (fatura atual ou várias faturas)' : 'Quanto você recebeu'}</Text>
         <CurrencyInput value={principal} onChange={setPrincipal} />
+        {tipo === 'fatura' && (
+          <>
+            <Text style={styles.label}>Entrada (se o banco pediu)</Text>
+            <CurrencyInput value={entrada} onChange={setEntrada} />
+            <Text style={styles.ajuda}>
+              {entrada ? `A entrada você paga na fatura, como um pagamento comum. Entram na dívida ${formatCurrency(financiado ?? 0)}. ` : ''}
+              Sem entrada, deixe em branco e informe a primeira parcela no mês seguinte.
+            </Text>
+          </>
+        )}
 
         <Text style={styles.label}>Número de parcelas</Text>
         <TextInput style={styles.input} value={parcelas} onChangeText={(t) => setParcelas(t.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={3} />
