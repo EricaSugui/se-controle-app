@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
+import { JuntarDaLinha } from '@/src/components/domain/JuntarDaLinha';
 import { LigarOutraDespesa } from '@/src/components/domain/LigarOutraDespesa';
 import { SugestaoPorSoma } from '@/src/components/domain/SugestaoPorSoma';
 import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar';
@@ -76,6 +77,8 @@ type Props = {
   onLigarVarias: (entradas: { compra_id: number; parcela?: number }[]) => Promise<void>;
   /** P6: solta uma despesa da linha, sem apagá-la. */
   onSoltarDespesa: (compraId: number, parcela: number | null) => Promise<void>;
+  /** Recarrega a linha (depois de juntar a despesa com outra). */
+  onAtualizar?: () => void;
   /** Solta só esta linha da transferência; a outra ponta fica. */
   onSoltar: () => Promise<void>;
   irParaProxima: boolean;
@@ -114,7 +117,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onLigar, onLigarVarias, onSoltarDespesa, onSoltar, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onLigar, onLigarVarias, onSoltarDespesa, onAtualizar, onSoltar, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -329,6 +332,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
                 </Pressable>
               </View>
             ))}
+            {onAtualizar && m.decisao.vinculos.length === 1 && (
+              <JuntarDaLinha compraId={m.decisao.vinculos[0].compra_id} moeda="BRL" onJuntado={onAtualizar} />
+            )}
             <Text style={styles.resolvidoTexto}>
               {formatCurrency(m.decisao.total_ligado)} de {formatCurrency(Math.abs(Number(m.valor)))} · {situacaoDosVinculos(m.decisao.diferenca)}
             </Text>
