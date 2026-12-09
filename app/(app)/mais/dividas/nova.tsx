@@ -7,18 +7,22 @@ import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { getCartoesContas } from '@/src/services/api/cartoesContas';
+import { getFaturas } from '@/src/services/api/faturas';
 import { createDivida, getPreviaDeDivida } from '@/src/services/api/dividas';
 import { cores, raio } from '@/src/theme/tokens';
 import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency } from '@/src/utils/formatters';
-import type { CartaoConta, DividaInput, PreviaDeDivida } from '@/src/types';
+import type { CartaoConta, DividaInput, Fatura, PreviaDeDivida } from '@/src/types';
 
 export default function NovaDividaScreen() {
   const { user } = useAuth();
-  const [tipo, setTipo] = useState<'consignado' | 'banco'>('consignado');
+  const [tipo, setTipo] = useState<'consignado' | 'banco' | 'fatura'>('consignado');
   const [contas, setContas] = useState<CartaoConta[]>([]);
   const [contaId, setContaId] = useState<number | null>(null);
+  const [cartoes, setCartoes] = useState<CartaoConta[]>([]);
+  const [faturas, setFaturas] = useState<Fatura[]>([]);
+  const [faturaId, setFaturaId] = useState<number | null>(null);
   const [casaId, setCasaId] = useState<number | null>(null);
   const [descricao, setDescricao] = useState('Consignado');
   const [principal, setPrincipal] = useState<number | null>(null);
@@ -36,14 +40,29 @@ export default function NovaDividaScreen() {
     getCartoesContas(true).then((cs) => setContas(cs.filter((c) => c.tipo === 'debito' && c.titular_id === Number(user?.id)))).catch(() => {});
   }, [user?.id]);
 
-  function escolherTipo(t: 'consignado' | 'banco') {
+  // parcelamento de fatura: cartões de crédito seus (com fechamento e vencimento)
+  useEffect(() => {
+    getCartoesContas(true).then((cs) => setCartoes(cs.filter((c) => c.tipo === 'credito' && c.titular_id === Number(user?.id) && c.dia_fechamento && c.dia_vencimento))).catch(() => {});
+  }, [user?.id]);
+
+  // faturas do cartão escolhido, para ligar a que foi parcelada (opcional)
+  useEffect(() => {
+    setFaturaId(null);
+    setFaturas([]);
+    if (tipo !== 'fatura' || contaId === null) return;
+    getFaturas(contaId).then(setFaturas).catch(() => {});
+  }, [tipo, contaId]);
+
+  const NOMES: Record<string, string> = { consignado: 'Consignado', banco: 'Empréstimo do banco', fatura: 'Parcelamento de fatura' };
+  function escolherTipo(t: 'consignado' | 'banco' | 'fatura') {
     setTipo(t);
-    setDescricao((atual) => (atual === 'Consignado' && t === 'banco' ? 'Empréstimo do banco' : atual === 'Empréstimo do banco' && t === 'consignado' ? 'Consignado' : atual));
+    setContaId(null);
+    setDescricao((atual) => (Object.values(NOMES).includes(atual) ? NOMES[t] : atual));
   }
 
   const completo = (tipo === 'consignado' || contaId !== null) && principal !== null && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
   const input: DividaInput | null = completo
-    ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'banco' ? contaId : null, casa_id: tipo === 'banco' ? casaId : null, principal: principal!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
+    ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'consignado' ? null : contaId, fatura_id: tipo === 'fatura' ? faturaId : null, casa_id: tipo === 'banco' ? casaId : null, principal: principal!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
     : null;
 
   // mostra os juros assim que os dados estão completos, sem gravar nada
@@ -59,7 +78,7 @@ export default function NovaDividaScreen() {
       ativo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tipo, contaId, casaId, principal, parcelas, valorParcela, primeiro]);
+  }, [tipo, contaId, faturaId, casaId, principal, parcelas, valorParcela, primeiro]);
 
   async function salvar() {
     if (!input || !input.descricao) return;
@@ -82,7 +101,7 @@ export default function NovaDividaScreen() {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>Que tipo de empréstimo?</Text>
         <View style={styles.fichas}>
-          {([['consignado', 'Consignado (desconto em folha)'], ['banco', 'Empréstimo do banco (debita da conta)']] as const).map(([t, nome]) => (
+          {([['consignado', 'Consignado (desconto em folha)'], ['banco', 'Empréstimo do banco (debita da conta)'], ['fatura', 'Parcelamento de fatura (cartão)']] as const).map(([t, nome]) => (
             <Pressable key={t} style={[styles.ficha, tipo === t && styles.fichaAtiva]} onPress={() => escolherTipo(t)} accessibilityRole="button">
               <Text style={[styles.fichaTexto, tipo === t && styles.fichaTextoAtivo]}>{nome}</Text>
             </Pressable>
@@ -97,10 +116,29 @@ export default function NovaDividaScreen() {
           </>
         )}
 
+        {tipo === 'fatura' && (
+          <>
+            <Text style={styles.label}>Cartão de crédito parcelado</Text>
+            <CartaoContaSelector contas={cartoes} contaSelecionadaId={contaId} onSelect={setContaId} nenhumLabel="Escolha o cartão" />
+            {faturas.length > 0 && (
+              <>
+                <Text style={styles.label}>Fatura que foi parcelada (opcional)</Text>
+                <View style={styles.fichas}>
+                  {faturas.map((f) => (
+                    <Pressable key={f.id} style={[styles.ficha, faturaId === f.id && styles.fichaAtiva]} onPress={() => setFaturaId(faturaId === f.id ? null : f.id)} accessibilityRole="button">
+                      <Text style={[styles.fichaTexto, faturaId === f.id && styles.fichaTextoAtivo]}>{f.mes_referencia.slice(5, 7)}/{f.mes_referencia.slice(0, 4)}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
+          </>
+        )}
+
         <Text style={styles.label}>Nome</Text>
         <TextInput style={styles.input} value={descricao} onChangeText={setDescricao} maxLength={120} />
 
-        <Text style={styles.label}>Quanto você recebeu</Text>
+        <Text style={styles.label}>{tipo === 'fatura' ? 'Valor parcelado' : 'Quanto você recebeu'}</Text>
         <CurrencyInput value={principal} onChange={setPrincipal} />
 
         <Text style={styles.label}>Número de parcelas</Text>
@@ -109,7 +147,7 @@ export default function NovaDividaScreen() {
         <Text style={styles.label}>Valor de cada parcela</Text>
         <CurrencyInput value={valorParcela} onChange={setValorParcela} />
 
-        <Text style={styles.label}>Vencimento da primeira parcela</Text>
+        <Text style={styles.label}>{tipo === 'fatura' ? 'Data da primeira parcela na fatura' : 'Vencimento da primeira parcela'}</Text>
         <View>
           <DatePickerField valor={primeiro} onSelecionar={setPrimeiro} />
         </View>

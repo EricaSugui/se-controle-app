@@ -78,9 +78,13 @@ export default function DividaScreen() {
       <Text style={styles.rotulo}>Falta pagar</Text>
       <Text style={styles.saldo}>{formatCurrency(divida.saldo_devedor)}</Text>
       <Text style={styles.ajuda}>
-        Recebido {formatCurrency(divida.principal)} · {divida.parcelas_pagas} de {divida.quantidade_parcelas} parcelas pagas ·
+        {divida.tipo === 'fatura' ? 'Parcelado' : 'Recebido'} {formatCurrency(divida.principal)} · {divida.parcelas_pagas} de {divida.quantidade_parcelas} parcelas pagas ·
         juros no total {formatCurrency(divida.juros_total)}
       </Text>
+
+      {divida.tipo === 'fatura' && divida.fatura_mes_referencia && (
+        <Text style={styles.ajuda}>Fatura parcelada: {divida.fatura_mes_referencia.slice(5, 7)}/{divida.fatura_mes_referencia.slice(0, 4)}</Text>
+      )}
 
       {divida.tipo === 'banco' && (
         <>

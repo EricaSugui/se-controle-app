@@ -23,12 +23,12 @@ export function CreditoDeDivida({
   }, []);
 
   if (!dividas) return <ActivityIndicator />;
-  const lista = saida ? dividas.filter((d) => d.tipo === 'banco' && d.cartao_conta_id === contaId) : dividas;
+  const lista = saida ? dividas.filter((d) => (d.tipo === 'banco' || d.tipo === 'fatura') && d.cartao_conta_id === contaId) : dividas.filter((d) => d.tipo !== 'fatura' || d.cartao_conta_id === contaId);
   if (lista.length === 0) {
     return (
       <Text style={styles.ajuda}>
         {saida
-          ? 'Nenhum empréstimo do banco cadastrado para esta conta. Cadastre em Mais → Dívidas (tipo Empréstimo do banco, com esta conta) e volte aqui.'
+          ? 'Nenhum empréstimo do banco ou parcelamento de fatura cadastrado para esta conta. Cadastre em Mais → Dívidas (com esta conta ou este cartão) e volte aqui.'
           : 'Você ainda não cadastrou nenhuma dívida. Cadastre em Mais → Dívidas e volte aqui.'}
       </Text>
     );

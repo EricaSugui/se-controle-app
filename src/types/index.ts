@@ -1340,8 +1340,11 @@ export interface ParcelaDaDivida {
 
 export interface Divida {
   id: number;
-  tipo: 'consignado' | 'banco' | 'outro';
+  tipo: 'consignado' | 'banco' | 'fatura' | 'outro';
   cartao_conta_id: number | null;
+  /** fatura parcelada (tipo fatura), se informada */
+  fatura_id?: number | null;
+  fatura_mes_referencia?: string | null;
   /** casa dos juros (empréstimo do banco); nulo = juros pessoais */
   casa_id?: number | null;
   descricao: string;
@@ -1393,9 +1396,11 @@ export interface AntecipacaoPrevia {
 
 export interface DividaInput {
   descricao: string;
-  tipo?: 'consignado' | 'banco' | 'outro';
-  /** só no tipo banco: a conta de débito de onde a parcela sai */
+  tipo?: 'consignado' | 'banco' | 'fatura' | 'outro';
+  /** tipo banco: a conta de débito de onde a parcela sai; tipo fatura: o cartão de crédito parcelado */
   cartao_conta_id?: number | null;
+  /** só no tipo fatura: a fatura que foi parcelada (opcional) */
+  fatura_id?: number | null;
   casa_id?: number | null;
   principal: number;
   parcelas: number;
