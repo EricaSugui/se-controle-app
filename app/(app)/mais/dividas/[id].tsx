@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, type Href, useLocalSearchParams, useNavigation } from 'expo-router';
-import { deleteAntecipacao, deleteDivida, getDivida, marcarParcela } from '@/src/services/api/dividas';
+import { CasaDosJuros } from '@/src/components/domain/CasaDosJuros';
+import { deleteAntecipacao, deleteDivida, getDivida, marcarParcela, mudarCasaDosJuros } from '@/src/services/api/dividas';
 import { cores, raio } from '@/src/theme/tokens';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
@@ -31,6 +32,14 @@ export default function DividaScreen() {
       setDivida(await marcarParcela(Number(id), numero, paga));
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
+    }
+  }
+
+  async function mudarCasa(casaId: number | null) {
+    try {
+      setDivida(await mudarCasaDosJuros(Number(id), casaId));
+    } catch (e: unknown) {
+      notificar('Não foi possível mudar', (e as Error).message);
     }
   }
 
@@ -72,6 +81,13 @@ export default function DividaScreen() {
         Recebido {formatCurrency(divida.principal)} · {divida.parcelas_pagas} de {divida.quantidade_parcelas} parcelas pagas ·
         juros no total {formatCurrency(divida.juros_total)}
       </Text>
+
+      {divida.tipo === 'banco' && (
+        <>
+          <Text style={styles.titulo}>De quem são os juros?</Text>
+          <CasaDosJuros valor={divida.casa_id ?? null} onChange={mudarCasa} />
+        </>
+      )}
 
       {divida.quitada ? (
         <Text style={styles.quitada}>Dívida quitada.</Text>

@@ -1342,6 +1342,8 @@ export interface Divida {
   id: number;
   tipo: 'consignado' | 'banco' | 'outro';
   cartao_conta_id: number | null;
+  /** casa dos juros (empréstimo do banco); nulo = juros pessoais */
+  casa_id?: number | null;
   descricao: string;
   moeda: string;
   principal: number;
@@ -1394,6 +1396,7 @@ export interface DividaInput {
   tipo?: 'consignado' | 'banco' | 'outro';
   /** só no tipo banco: a conta de débito de onde a parcela sai */
   cartao_conta_id?: number | null;
+  casa_id?: number | null;
   principal: number;
   parcelas: number;
   valor_parcela: number;

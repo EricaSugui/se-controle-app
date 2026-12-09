@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/src/context/AuthContext';
+import { CasaDosJuros } from '@/src/components/domain/CasaDosJuros';
 import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
@@ -18,6 +19,7 @@ export default function NovaDividaScreen() {
   const [tipo, setTipo] = useState<'consignado' | 'banco'>('consignado');
   const [contas, setContas] = useState<CartaoConta[]>([]);
   const [contaId, setContaId] = useState<number | null>(null);
+  const [casaId, setCasaId] = useState<number | null>(null);
   const [descricao, setDescricao] = useState('Consignado');
   const [principal, setPrincipal] = useState<number | null>(null);
   const [parcelas, setParcelas] = useState('');
@@ -41,7 +43,7 @@ export default function NovaDividaScreen() {
 
   const completo = (tipo === 'consignado' || contaId !== null) && principal !== null && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
   const input: DividaInput | null = completo
-    ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'banco' ? contaId : null, principal: principal!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
+    ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'banco' ? contaId : null, casa_id: tipo === 'banco' ? casaId : null, principal: principal!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
     : null;
 
   // mostra os juros assim que os dados estão completos, sem gravar nada
@@ -57,7 +59,7 @@ export default function NovaDividaScreen() {
       ativo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tipo, contaId, principal, parcelas, valorParcela, primeiro]);
+  }, [tipo, contaId, casaId, principal, parcelas, valorParcela, primeiro]);
 
   async function salvar() {
     if (!input || !input.descricao) return;
@@ -90,6 +92,8 @@ export default function NovaDividaScreen() {
           <>
             <Text style={styles.label}>Conta de onde a parcela sai</Text>
             <CartaoContaSelector contas={contas} contaSelecionadaId={contaId} onSelect={setContaId} nenhumLabel="Escolha a conta" />
+            <Text style={styles.label}>De quem são os juros?</Text>
+            <CasaDosJuros valor={casaId} onChange={setCasaId} />
           </>
         )}
 

@@ -45,3 +45,8 @@ export function createAntecipacao(dividaId: number, input: AntecipacaoInput, cha
 export function deleteAntecipacao(dividaId: number, antecipacaoId: number): Promise<Divida> {
   return api.delete<Divida>(`/dividas/${dividaId}/antecipacoes/${antecipacaoId}`);
 }
+
+/** Muda a casa dos juros (null volta ao espaço pessoal); leva as despesas de juros já lançadas. */
+export function mudarCasaDosJuros(dividaId: number, casaId: number | null): Promise<Divida> {
+  return api.patch<Divida>(`/dividas/${dividaId}`, { casa_id: casaId });
+}
