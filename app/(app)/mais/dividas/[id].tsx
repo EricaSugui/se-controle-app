@@ -83,7 +83,10 @@ export default function DividaScreen() {
       </Text>
 
       {divida.tipo === 'fatura' && divida.fatura_mes_referencia && (
-        <Text style={styles.ajuda}>Fatura parcelada: {divida.fatura_mes_referencia.slice(5, 7)}/{divida.fatura_mes_referencia.slice(0, 4)}</Text>
+        <Text style={styles.ajuda}>Fatura parcelada: {divida.fatura_mes_referencia}</Text>
+      )}
+      {divida.tipo === 'fatura' && !!divida.entrada && (
+        <Text style={styles.ajuda}>Entrada de {formatCurrency(divida.entrada)} na fatura de {formatDate(divida.entrada_data ?? '')}</Text>
       )}
 
       {divida.tipo === 'banco' && (

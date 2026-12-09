@@ -27,6 +27,7 @@ export default function NovaDividaScreen() {
   const [descricao, setDescricao] = useState('Consignado');
   const [principal, setPrincipal] = useState<number | null>(null);
   const [entrada, setEntrada] = useState<number | null>(null);
+  const [entradaData, setEntradaData] = useState('');
   const [parcelas, setParcelas] = useState('');
   const [valorParcela, setValorParcela] = useState<number | null>(null);
   const [primeiro, setPrimeiro] = useState('');
@@ -63,9 +64,9 @@ export default function NovaDividaScreen() {
 
   // parcelamento de fatura com entrada: a entrada é paga à parte, só o restante vira dívida
   const financiado = principal === null ? null : tipo === 'fatura' ? principal - (entrada ?? 0) : principal;
-  const completo = (tipo === 'consignado' || contaId !== null) && financiado !== null && financiado > 0 && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
+  const completo = (tipo === 'consignado' || contaId !== null) && financiado !== null && financiado > 0 && !(tipo === 'fatura' && entrada && !entradaData) && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
   const input: DividaInput | null = completo
-    ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'consignado' ? null : contaId, fatura_id: tipo === 'fatura' ? faturaId : null, casa_id: tipo === 'banco' ? casaId : null, principal: financiado!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
+    ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'consignado' ? null : contaId, fatura_id: tipo === 'fatura' ? faturaId : null, entrada: tipo === 'fatura' && entrada ? entrada : null, entrada_data: tipo === 'fatura' && entrada ? entradaData : null, casa_id: tipo === 'banco' ? casaId : null, principal: financiado!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
     : null;
 
   // mostra os juros assim que os dados estão completos, sem gravar nada
@@ -81,7 +82,7 @@ export default function NovaDividaScreen() {
       ativo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tipo, contaId, faturaId, casaId, financiado, parcelas, valorParcela, primeiro]);
+  }, [tipo, contaId, faturaId, entrada, entradaData, casaId, financiado, parcelas, valorParcela, primeiro]);
 
   async function salvar() {
     if (!input || !input.descricao) return;
@@ -129,7 +130,7 @@ export default function NovaDividaScreen() {
                 <View style={styles.fichas}>
                   {faturas.map((f) => (
                     <Pressable key={f.id} style={[styles.ficha, faturaId === f.id && styles.fichaAtiva]} onPress={() => setFaturaId(faturaId === f.id ? null : f.id)} accessibilityRole="button">
-                      <Text style={[styles.fichaTexto, faturaId === f.id && styles.fichaTextoAtivo]}>{f.mes_referencia.slice(5, 7)}/{f.mes_referencia.slice(0, 4)}</Text>
+                      <Text style={[styles.fichaTexto, faturaId === f.id && styles.fichaTextoAtivo]}>{f.mes_referencia}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -147,6 +148,14 @@ export default function NovaDividaScreen() {
           <>
             <Text style={styles.label}>Entrada (se o banco pediu)</Text>
             <CurrencyInput value={entrada} onChange={setEntrada} />
+            {!!entrada && (
+              <>
+                <Text style={styles.label}>Data da entrada na fatura</Text>
+                <View>
+                  <DatePickerField valor={entradaData} onSelecionar={setEntradaData} />
+                </View>
+              </>
+            )}
             <Text style={styles.ajuda}>
               {entrada ? `O banco cobra a entrada na fatura a vencer; ela não é gasto novo, pois já estava na fatura parcelada. Entram na dívida ${formatCurrency(financiado ?? 0)}. ` : ''}
               Sem entrada, deixe em branco e informe a primeira parcela no mês seguinte.

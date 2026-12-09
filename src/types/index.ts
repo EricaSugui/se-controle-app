@@ -1345,6 +1345,8 @@ export interface Divida {
   /** fatura parcelada (tipo fatura), se informada */
   fatura_id?: number | null;
   fatura_mes_referencia?: string | null;
+  entrada?: number | null;
+  entrada_data?: string | null;
   /** casa dos juros (empréstimo do banco); nulo = juros pessoais */
   casa_id?: number | null;
   descricao: string;
@@ -1401,6 +1403,9 @@ export interface DividaInput {
   cartao_conta_id?: number | null;
   /** só no tipo fatura: a fatura que foi parcelada (opcional) */
   fatura_id?: number | null;
+  /** só no tipo fatura: a entrada cobrada na fatura a vencer (fora do principal) e a data em que ela entra */
+  entrada?: number | null;
+  entrada_data?: string | null;
   casa_id?: number | null;
   principal: number;
   parcelas: number;
