@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
+import { CreditoDeDivida } from '@/src/components/domain/CreditoDeDivida';
 import { JuntarDaLinha } from '@/src/components/domain/JuntarDaLinha';
 import { LigarOutraDespesa } from '@/src/components/domain/LigarOutraDespesa';
 import { SugestaoPorSoma } from '@/src/components/domain/SugestaoPorSoma';
@@ -40,7 +41,7 @@ import type { CasaParaAcerto, ContaDeTransferencia, DecisaoMovimentoInput, Despe
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
 // só sugerem — a pessoa confirma.
 
-type Modo = 'escolher' | 'criar' | 'ligar_outra' | 'criar_outra' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento';
+type Modo = 'escolher' | 'criar' | 'ligar_outra' | 'criar_outra' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento' | 'divida';
 
 // compra e receita têm numeração própria: o candidato se identifica pelos dois
 const chaveDoCandidato = (c: { tipo: string; id: number }) => `${c.tipo}-${c.id}`;
@@ -114,6 +115,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
     const r = d.registro;
     return `Receita${r.origem_nome ? ` (${r.origem_nome})` : ''}${r.descricao ? `: ${r.descricao}` : ''}`;
   }
+  if (d.motivo === 'divida') return `Crédito de dívida${d.divida_descricao ? `: ${d.divida_descricao}` : ''}${d.nota ? ` (${d.nota})` : ''}`;
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
@@ -142,6 +144,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     setModo('transferencia');
   }
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
+  const [dividaId, setDividaId] = useState<number | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
   const [outra, setOutra] = useState<{ compra_id: number; parcela?: number } | null>(null);
@@ -483,6 +486,12 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               </Text>
             </Pressable>
           )}
+          {!saida && (
+            <Pressable style={styles.opcao} onPress={() => { setDividaId(null); setModo('divida'); }}>
+              <Text style={styles.opcaoTitulo}>Crédito de dívida</Text>
+              <Text style={styles.opcaoTexto}>É o dinheiro de um empréstimo seu que caiu na conta.</Text>
+            </Pressable>
+          )}
           <Pressable style={styles.opcao} onPress={() => setModo('sem_lancamento')}>
             <Text style={styles.opcaoTitulo}>{saida ? 'Não é gasto' : 'Não é receita'}</Text>
             <Text style={styles.opcaoTexto}>{saida ? 'Transferência, fatura, estorno...' : 'Transferência, fatura ou outro motivo.'}</Text>
@@ -615,6 +624,20 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
 
       {modo === 'transferencia' && passoDaTransferencia}
 
+      {modo === 'divida' && (
+        <View style={styles.bloco}>
+          <CreditoDeDivida dividaId={dividaId} onEscolher={setDividaId} />
+          <Rodape
+            podeConcluir={dividaId !== null && !gravando}
+            gravando={gravando}
+            onConcluir={() => gravar({ motivo: 'divida', divida_id: dividaId! })}
+            onVoltar={() => setModo('escolher')}
+            irParaProxima={irParaProxima}
+            onAlternarProxima={onAlternarProxima}
+          />
+        </View>
+      )}
+
       {modo === 'sem_lancamento' && (
         <View style={styles.bloco}>
           {MOTIVOS.map((mot) => (
@@ -631,7 +654,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           <Rodape
             podeConcluir={motivo != null && !gravando}
             gravando={gravando}
-            onConcluir={() => gravar({ motivo: motivo!, nota: nota.trim() || null })}
+            onConcluir={() => gravar({ motivo: motivo as Exclude<MotivoSemLancamento, 'divida'>, nota: nota.trim() || null })}
             onVoltar={() => setModo('escolher')}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}

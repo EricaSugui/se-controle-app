@@ -20,6 +20,7 @@ export const ROTULO_MOTIVO: Record<MotivoSemLancamento, string> = {
   transferencia: 'Transferência entre contas próprias',
   estorno: 'Estorno ou reembolso',
   outro: 'Outro motivo',
+  divida: 'Crédito de dívida',
 };
 
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

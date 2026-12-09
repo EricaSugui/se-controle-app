@@ -864,7 +864,7 @@ export type ImportacaoExtratoListada = ImportacaoExtrato & { conta_nome: string;
 
 export type ResumoImportacaoExtrato = { importacao: ImportacaoExtrato; avisos: string[] };
 
-export type MotivoSemLancamento = 'fatura' | 'transferencia' | 'estorno' | 'outro';
+export type MotivoSemLancamento = 'fatura' | 'transferencia' | 'estorno' | 'outro' | 'divida';
 
 export type DecisaoMovimento =
   | {
@@ -876,7 +876,7 @@ export type DecisaoMovimento =
     }
   | ({ tipo: 'compras'; decidido_em: string } & ResumoDosVinculos)
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
-  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string }
+  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string; divida_id?: number | null; divida_descricao?: string | null }
   | { tipo: 'acerto'; pagamento_id: number; decidido_em: string; registro: { casa_nome: string; de_nome: string; para_nome: string; valor: number; data: string } }
   | {
       tipo: 'transferencia';
@@ -1123,7 +1123,9 @@ export type DecisaoMovimentoInput =
   | { repasse_pessoa: { pessoa_id: number; quita_casa_id?: number } }
   | { transferencia_par: { movimento_id: number } }
   | { transferencia_manual: { movimento_id: number } | { transferencia_id: number } }
-  | { motivo: MotivoSemLancamento; nota?: string | null };
+  | { motivo: Exclude<MotivoSemLancamento, 'divida'>; nota?: string | null }
+  // crédito de uma dívida: o dinheiro do empréstimo que entrou na conta (não é receita)
+  | { motivo: 'divida'; divida_id: number; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
 // A nota (foto ou PDF) guardada junto da despesa. Os campos de valor, data,

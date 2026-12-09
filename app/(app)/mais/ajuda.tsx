@@ -55,7 +55,7 @@ const SECOES = [
   },
   {
     titulo: 'Dívidas (consignado)',
-    texto: 'Em Mais → Dívidas, cadastre o que você recebeu, o número de parcelas e o valor de cada uma: o app mostra quanto vai de juros antes de salvar, quanto falta pagar e o total de juros do ano. A parcela vale como paga quando o vencimento chega, e você pode marcar ou desfazer à mão. A dívida é só sua. No vencimento, o juro de cada parcela vira uma despesa sua na categoria Juros e encargos, e some se você desmarcar a parcela; o principal nunca conta como gasto. Escolha o tipo: consignado (desconto em folha, sem conta) ou empréstimo do banco (a parcela sai de uma conta sua, e o juro fica nela).',
+    texto: 'Em Mais → Dívidas, cadastre o que você recebeu, o número de parcelas e o valor de cada uma: o app mostra quanto vai de juros antes de salvar, quanto falta pagar e o total de juros do ano. A parcela vale como paga quando o vencimento chega, e você pode marcar ou desfazer à mão. A dívida é só sua. No vencimento, o juro de cada parcela vira uma despesa sua na categoria Juros e encargos, e some se você desmarcar a parcela; o principal nunca conta como gasto. Escolha o tipo: consignado (desconto em folha, sem conta) ou empréstimo do banco (a parcela sai de uma conta sua, e o juro fica nela). Na revisão do extrato, a entrada do dinheiro do empréstimo se marca como Crédito de dívida: não conta como receita e fica ligada à dívida.',
   },
   {
     titulo: 'Relatórios',
