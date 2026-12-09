@@ -115,7 +115,10 @@ function resumoDecisao(m: MovimentoRevisao): string {
     const r = d.registro;
     return `Receita${r.origem_nome ? ` (${r.origem_nome})` : ''}${r.descricao ? `: ${r.descricao}` : ''}`;
   }
-  if (d.motivo === 'divida') return `Crédito de dívida${d.divida_descricao ? `: ${d.divida_descricao}` : ''}${d.nota ? ` (${d.nota})` : ''}`;
+  if (d.motivo === 'divida') {
+    const rotulo = d.divida_parcela ? `Parcela ${d.divida_parcela} da dívida` : 'Crédito de dívida';
+    return `${rotulo}${d.divida_descricao ? `: ${d.divida_descricao}` : ''}${d.nota ? ` (${d.nota})` : ''}`;
+  }
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
@@ -144,7 +147,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     setModo('transferencia');
   }
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
-  const [dividaId, setDividaId] = useState<number | null>(null);
+  const [escolhaDivida, setEscolhaDivida] = useState<{ dividaId: number; parcela: number | null } | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
   const [outra, setOutra] = useState<{ compra_id: number; parcela?: number } | null>(null);
@@ -486,12 +489,12 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               </Text>
             </Pressable>
           )}
-          {!saida && (
-            <Pressable style={styles.opcao} onPress={() => { setDividaId(null); setModo('divida'); }}>
-              <Text style={styles.opcaoTitulo}>Crédito de dívida</Text>
-              <Text style={styles.opcaoTexto}>É o dinheiro de um empréstimo seu que caiu na conta.</Text>
-            </Pressable>
-          )}
+          <Pressable style={styles.opcao} onPress={() => { setEscolhaDivida(null); setModo('divida'); }}>
+            <Text style={styles.opcaoTitulo}>{saida ? 'Parcela de empréstimo' : 'Crédito de dívida'}</Text>
+            <Text style={styles.opcaoTexto}>
+              {saida ? 'É a parcela de um empréstimo do banco debitada da conta.' : 'É o dinheiro de um empréstimo seu que caiu na conta.'}
+            </Text>
+          </Pressable>
           <Pressable style={styles.opcao} onPress={() => setModo('sem_lancamento')}>
             <Text style={styles.opcaoTitulo}>{saida ? 'Não é gasto' : 'Não é receita'}</Text>
             <Text style={styles.opcaoTexto}>{saida ? 'Transferência, fatura, estorno...' : 'Transferência, fatura ou outro motivo.'}</Text>
@@ -626,11 +629,11 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
 
       {modo === 'divida' && (
         <View style={styles.bloco}>
-          <CreditoDeDivida dividaId={dividaId} onEscolher={setDividaId} />
+          <CreditoDeDivida saida={saida} contaId={contaId} escolha={escolhaDivida} onEscolher={setEscolhaDivida} />
           <Rodape
-            podeConcluir={dividaId !== null && !gravando}
+            podeConcluir={escolhaDivida !== null && (!saida || escolhaDivida.parcela !== null) && !gravando}
             gravando={gravando}
-            onConcluir={() => gravar({ motivo: 'divida', divida_id: dividaId! })}
+            onConcluir={() => gravar({ motivo: 'divida', divida_id: escolhaDivida!.dividaId, parcela: escolhaDivida!.parcela })}
             onVoltar={() => setModo('escolher')}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}

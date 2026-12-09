@@ -2,37 +2,81 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getDividas } from '@/src/services/api/dividas';
 import { cores } from '@/src/theme/tokens';
-import { formatCurrency } from '@/src/utils/formatters';
+import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { Divida } from '@/src/types';
 
-/** A entrada do extrato é o dinheiro de um empréstimo seu: escolher qual dívida. Não é receita. */
-export function CreditoDeDivida({ dividaId, onEscolher }: { dividaId: number | null; onEscolher: (id: number) => void }) {
+type Escolha = { dividaId: number; parcela: number | null };
+
+/**
+ * Liga a linha do extrato a uma dívida sua. Entrada: o dinheiro do empréstimo que caiu na conta (escolhe a dívida;
+ * não é receita). Saída: a parcela debitada da conta (escolhe a dívida do banco daquela conta e a parcela).
+ */
+export function CreditoDeDivida({
+  saida, contaId, escolha, onEscolher,
+}: { saida: boolean; contaId: number; escolha: Escolha | null; onEscolher: (e: Escolha) => void }) {
   const [dividas, setDividas] = useState<Divida[] | null>(null);
+  const [aberta, setAberta] = useState<number | null>(null);
 
   useEffect(() => {
     getDividas().then(setDividas).catch(() => setDividas([]));
   }, []);
 
   if (!dividas) return <ActivityIndicator />;
-  if (dividas.length === 0) {
-    return <Text style={styles.ajuda}>Você ainda não cadastrou nenhuma dívida. Cadastre em Mais → Dívidas e volte aqui.</Text>;
+  const lista = saida ? dividas.filter((d) => d.tipo === 'banco' && d.cartao_conta_id === contaId) : dividas;
+  if (lista.length === 0) {
+    return (
+      <Text style={styles.ajuda}>
+        {saida
+          ? 'Nenhum empréstimo do banco cadastrado para esta conta. Cadastre em Mais → Dívidas (tipo Empréstimo do banco, com esta conta) e volte aqui.'
+          : 'Você ainda não cadastrou nenhuma dívida. Cadastre em Mais → Dívidas e volte aqui.'}
+      </Text>
+    );
   }
+
   return (
     <View style={{ gap: 8 }}>
-      <Text style={styles.ajuda}>Este dinheiro é de qual empréstimo? Ele não conta como receita.</Text>
-      {dividas.map((d) => (
-        <Pressable key={d.id} style={[styles.item, dividaId === d.id && styles.ativo]} onPress={() => onEscolher(d.id)} accessibilityRole="button">
-          <Text style={styles.titulo}>{d.descricao}</Text>
-          <Text style={styles.ajuda}>Recebido {formatCurrency(d.principal)} · {d.quantidade_parcelas} parcelas</Text>
-        </Pressable>
-      ))}
+      <Text style={styles.ajuda}>
+        {saida ? 'Esta saída é a parcela de qual empréstimo? Ela passa a valer como paga, e o gasto é só o juro.' : 'Este dinheiro é de qual empréstimo? Ele não conta como receita.'}
+      </Text>
+      {lista.map((d) => {
+        const ativa = escolha?.dividaId === d.id;
+        return (
+          <View key={d.id} style={{ gap: 6 }}>
+            <Pressable
+              style={[styles.item, ativa && styles.ativo]}
+              onPress={() => (saida ? setAberta(aberta === d.id ? null : d.id) : onEscolher({ dividaId: d.id, parcela: null }))}
+              accessibilityRole="button"
+            >
+              <Text style={styles.titulo}>{d.descricao}</Text>
+              <Text style={styles.ajuda}>
+                {saida ? `${d.parcelas_pagas} de ${d.quantidade_parcelas} parcelas pagas · toque para escolher a parcela` : `Recebido ${formatCurrency(d.principal)} · ${d.quantidade_parcelas} parcelas`}
+              </Text>
+            </Pressable>
+            {saida && aberta === d.id &&
+              d.parcelas
+                .filter((p) => p.automatica)
+                .map((p) => (
+                  <Pressable
+                    key={p.numero}
+                    style={[styles.parcela, ativa && escolha?.parcela === p.numero && styles.ativo]}
+                    onPress={() => onEscolher({ dividaId: d.id, parcela: p.numero })}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.titulo}>{p.numero}ª parcela · {formatCurrency(p.valor)}</Text>
+                    <Text style={styles.ajuda}>vence em {formatDate(p.vencimento)}</Text>
+                  </Pressable>
+                ))}
+          </View>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  item:   { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, gap: 2 },
-  ativo:  { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
-  titulo: { fontSize: 15, fontWeight: '600', color: cores.textoForte },
-  ajuda:  { fontSize: 13, color: '#777' },
+  item:    { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, gap: 2 },
+  parcela: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 10, gap: 2, marginLeft: 16 },
+  ativo:   { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  titulo:  { fontSize: 15, fontWeight: '600', color: cores.textoForte },
+  ajuda:   { fontSize: 13, color: '#777' },
 });

@@ -876,7 +876,7 @@ export type DecisaoMovimento =
     }
   | ({ tipo: 'compras'; decidido_em: string } & ResumoDosVinculos)
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
-  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string; divida_id?: number | null; divida_descricao?: string | null }
+  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string; divida_id?: number | null; divida_descricao?: string | null; divida_parcela?: number | null }
   | { tipo: 'acerto'; pagamento_id: number; decidido_em: string; registro: { casa_nome: string; de_nome: string; para_nome: string; valor: number; data: string } }
   | {
       tipo: 'transferencia';
@@ -1125,7 +1125,7 @@ export type DecisaoMovimentoInput =
   | { transferencia_manual: { movimento_id: number } | { transferencia_id: number } }
   | { motivo: Exclude<MotivoSemLancamento, 'divida'>; nota?: string | null }
   // crédito de uma dívida: o dinheiro do empréstimo que entrou na conta (não é receita)
-  | { motivo: 'divida'; divida_id: number; nota?: string | null };
+  | { motivo: 'divida'; divida_id: number; parcela?: number | null; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
 // A nota (foto ou PDF) guardada junto da despesa. Os campos de valor, data,
