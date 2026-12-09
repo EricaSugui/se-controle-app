@@ -526,7 +526,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
                     <Text style={styles.detalhe}>
                       {podeCorrigirValor(despesaBuscada)
                         ? textoDaCorrecao(despesaBuscada, Number(m.valor), despesaBuscada.valor, formatCurrency)
-                        : `Lançada por ${formatCurrency(despesaBuscada.valor)}; o banco cobrou ${formatCurrency(Math.abs(Number(m.valor)))}. Ligar mantém o valor lançado.`}
+                        : `Lançada por ${formatCurrency(despesaBuscada.valor)}; o banco cobrou ${formatCurrency(Math.abs(Number(m.valor)))}. Ligar mantém o valor lançado. Para corrigir uma despesa parcelada, exclua e lance de novo.`}
                     </Text>
                   )}
                   <Pressable style={[styles.botao, (!outra || gravando) && styles.botaoDesabilitado]} disabled={!outra || gravando} onPress={() => ligarOutra(outra!)}>
