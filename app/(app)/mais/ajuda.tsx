@@ -38,6 +38,22 @@ const SECOES = [
     texto: 'Cada pessoa tem a sua carteira, em Mais → Cartões e contas. Abra e informe quanto há na mão: dali em diante, o gasto com a forma Dinheiro sai dela na hora, e a receita pode entrar nela. Saquei e Depositei movem o dinheiro entre o banco e a carteira, sem contar como gasto nem receita. O que tem data anterior ao valor informado não muda o saldo, porque já estava contado. Se não bater, informe o valor de novo: antes de guardar, o app mostra quanto falta ou sobra. Saldo negativo avisa, sem impedir. Só você vê a sua carteira, a não ser que marque alguém em Quem pode lançar por você.',
   },
   {
+    titulo: 'Conferir saldo',
+    texto: 'Em Mais → Cartões e contas, Conferir saldo compara o que o app calcula com o saldo que o banco mostra. Informe o valor do banco: o app mostra a diferença antes de guardar, e a conferência fica registrada.',
+  },
+  {
+    titulo: 'Estorno',
+    texto: 'Quando o dinheiro de uma compra volta (devolução, cancelamento), abra a despesa e use Registrar estorno. O estorno fica ligado à compra, desconta o valor devolvido e aparece no extrato quando o banco o lança. Na revisão do extrato, um crédito pode ser ligado ao estorno da compra certa.',
+  },
+  {
+    titulo: 'Compra paga por mais de um meio',
+    texto: 'Uma compra paga em dois ou três meios (por exemplo, parte no cartão e parte no Pix) é lançada como um conjunto: informe quanto foi em cada meio e, se quiser, as parcelas de cada um. O total é a soma das partes, e cada parte mostra "parte 1 de 2". Se você já lançou as partes separadas, use Juntar com outra despesa na própria despesa ou na linha do extrato: a principal manda nos dados da compra. Um conjunto já acertado não pode ser editado em conjunto; corrija o valor ou cancele cada parte.',
+  },
+  {
+    titulo: 'Corrigir o valor de uma despesa já acertada',
+    texto: 'Se o banco cobrou valor diferente do lançado, na revisão do extrato você pode corrigir o valor: a despesa antiga é cancelada e uma nova, com o valor certo, a substitui. No próximo acerto aparece "era tal valor, agora tal". Vale para despesa à vista; em despesa parcelada, exclua e lance de novo.',
+  },
+  {
     titulo: 'Relatórios',
     texto: 'Use os relatórios para acompanhar despesas por período, categoria e pessoa, além de consultar os fechamentos disponíveis.',
   },
