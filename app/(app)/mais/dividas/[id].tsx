@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
-import { deleteDivida, getDivida, marcarParcela } from '@/src/services/api/dividas';
+import { router, useFocusEffect, type Href, useLocalSearchParams, useNavigation } from 'expo-router';
+import { deleteAntecipacao, deleteDivida, getDivida, marcarParcela } from '@/src/services/api/dividas';
 import { cores, raio } from '@/src/theme/tokens';
 import { confirmar, notificar } from '@/src/utils/confirmar';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
@@ -34,6 +34,19 @@ export default function DividaScreen() {
     }
   }
 
+  function desfazerQuitacao(antecipacaoId: number) {
+    confirmar(
+      { titulo: 'Desfazer quitação', mensagem: 'As parcelas voltam como estavam e o juro desta quitação sai das despesas.', textoConfirmar: 'Desfazer' },
+      async () => {
+        try {
+          setDivida(await deleteAntecipacao(Number(id), antecipacaoId));
+        } catch (e: unknown) {
+          notificar('Não foi possível desfazer', (e as Error).message);
+        }
+      }
+    );
+  }
+
   function apagar() {
     confirmar(
       { titulo: 'Apagar dívida', mensagem: 'A dívida e as parcelas saem do app. Isso não desfaz nada no banco.', textoConfirmar: 'Apagar' },
@@ -60,6 +73,36 @@ export default function DividaScreen() {
         juros no total {formatCurrency(divida.juros_total)}
       </Text>
 
+      {divida.quitada ? (
+        <Text style={styles.quitada}>Dívida quitada.</Text>
+      ) : (
+        <Pressable style={styles.quitar} onPress={() => router.push(`/(app)/mais/dividas/quitar?id=${divida.id}` as Href)}>
+          <Text style={styles.quitarTexto}>Quitar antes do prazo</Text>
+        </Pressable>
+      )}
+
+      {(divida.antecipacoes ?? []).length > 0 && (
+        <>
+          <Text style={styles.titulo}>Quitações</Text>
+          {divida.antecipacoes!.map((a) => (
+            <View key={a.id} style={styles.linha}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.linhaTitulo}>
+                  {a.total ? 'Quitação total' : 'Quitação parcial'} · {formatDate(a.data)} · {formatCurrency(a.valor_pago)}
+                </Text>
+                <Text style={styles.ajuda}>
+                  juros {formatCurrency(a.juros)} · economia {formatCurrency(a.economia)}
+                  {a.novas_parcelas ? ` · ${a.novas_parcelas} parcelas novas de ${formatCurrency(a.novo_valor_parcela ?? 0)}` : ''}
+                </Text>
+              </View>
+              <Pressable onPress={() => desfazerQuitacao(a.id)} hitSlop={8} accessibilityRole="button">
+                <Text style={styles.acaoFraca}>Desfazer</Text>
+              </Pressable>
+            </View>
+          ))}
+        </>
+      )}
+
       <Text style={styles.titulo}>Parcelas</Text>
       <Text style={styles.ajuda}>
         A parcela vale como paga quando o vencimento chega (o desconto em folha não aparece no extrato). Toque para marcar ou desfazer.
@@ -68,7 +111,7 @@ export default function DividaScreen() {
         <View key={p.numero} style={[styles.linha, p.paga && styles.linhaPaga]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.linhaTitulo}>
-              {p.numero}ª · {formatDate(p.vencimento)} · {formatCurrency(p.valor)}
+              {p.ordem ?? p.numero}ª · {formatDate(p.vencimento)} · {formatCurrency(p.valor)}
             </Text>
             <Text style={styles.ajuda}>
               principal {formatCurrency(p.principal)} · juros {formatCurrency(p.juros)}
@@ -104,6 +147,9 @@ const styles = StyleSheet.create({
   linhaTitulo: { fontSize: 14, color: cores.textoForte },
   acao:        { color: cores.primaria, fontWeight: '600', fontSize: 13 },
   acaoFraca:   { color: '#777', fontSize: 12 },
+  quitada:     { color: cores.textoMedio, fontSize: 14, marginTop: 12 },
+  quitar:      { borderWidth: 1, borderColor: cores.primaria, borderRadius: raio.md, padding: 12, alignItems: 'center', marginTop: 16 },
+  quitarTexto: { color: cores.primaria, fontWeight: '600', fontSize: 14 },
   apagar:      { marginTop: 32, alignItems: 'center' },
   apagarTexto: { color: '#c62828', fontSize: 14 },
   erro:        { color: '#c62828', textAlign: 'center', padding: 16 },

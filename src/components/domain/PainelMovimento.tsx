@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
-import { CreditoDeDivida } from '@/src/components/domain/CreditoDeDivida';
+import { CreditoDeDivida, type EscolhaDeDivida } from '@/src/components/domain/CreditoDeDivida';
 import { JuntarDaLinha } from '@/src/components/domain/JuntarDaLinha';
 import { LigarOutraDespesa } from '@/src/components/domain/LigarOutraDespesa';
 import { SugestaoPorSoma } from '@/src/components/domain/SugestaoPorSoma';
@@ -116,7 +116,7 @@ function resumoDecisao(m: MovimentoRevisao): string {
     return `Receita${r.origem_nome ? ` (${r.origem_nome})` : ''}${r.descricao ? `: ${r.descricao}` : ''}`;
   }
   if (d.motivo === 'divida') {
-    const rotulo = d.divida_parcela ? `Parcela ${d.divida_parcela} da dívida` : 'Crédito de dívida';
+    const rotulo = d.divida_antecipacao ? 'Quitação antecipada da dívida' : d.divida_parcela ? `Parcela ${d.divida_parcela} da dívida` : 'Crédito de dívida';
     return `${rotulo}${d.divida_descricao ? `: ${d.divida_descricao}` : ''}${d.nota ? ` (${d.nota})` : ''}`;
   }
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
@@ -147,7 +147,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     setModo('transferencia');
   }
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
-  const [escolhaDivida, setEscolhaDivida] = useState<{ dividaId: number; parcela: number | null } | null>(null);
+  const [escolhaDivida, setEscolhaDivida] = useState<EscolhaDeDivida | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
   const [outra, setOutra] = useState<{ compra_id: number; parcela?: number } | null>(null);
@@ -631,9 +631,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
         <View style={styles.bloco}>
           <CreditoDeDivida saida={saida} contaId={contaId} escolha={escolhaDivida} onEscolher={setEscolhaDivida} />
           <Rodape
-            podeConcluir={escolhaDivida !== null && (!saida || escolhaDivida.parcela !== null) && !gravando}
+            podeConcluir={escolhaDivida !== null && (!saida || escolhaDivida.parcela !== null || escolhaDivida.antecipacaoId != null) && !gravando}
             gravando={gravando}
-            onConcluir={() => gravar({ motivo: 'divida', divida_id: escolhaDivida!.dividaId, parcela: escolhaDivida!.parcela })}
+            onConcluir={() => gravar({ motivo: 'divida', divida_id: escolhaDivida!.dividaId, parcela: escolhaDivida!.parcela, antecipacao_id: escolhaDivida!.antecipacaoId ?? null })}
             onVoltar={() => setModo('escolher')}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}

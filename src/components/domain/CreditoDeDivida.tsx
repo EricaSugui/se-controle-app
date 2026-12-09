@@ -5,7 +5,8 @@ import { cores } from '@/src/theme/tokens';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { Divida } from '@/src/types';
 
-type Escolha = { dividaId: number; parcela: number | null };
+export type EscolhaDeDivida = { dividaId: number; parcela: number | null; antecipacaoId?: number | null };
+type Escolha = EscolhaDeDivida;
 
 /**
  * Liga a linha do extrato a uma dívida sua. Entrada: o dinheiro do empréstimo que caiu na conta (escolhe a dívida;
@@ -44,14 +45,26 @@ export function CreditoDeDivida({
           <View key={d.id} style={{ gap: 6 }}>
             <Pressable
               style={[styles.item, ativa && styles.ativo]}
-              onPress={() => (saida ? setAberta(aberta === d.id ? null : d.id) : onEscolher({ dividaId: d.id, parcela: null }))}
+              onPress={() => (saida ? setAberta(aberta === d.id ? null : d.id) : onEscolher({ dividaId: d.id, parcela: null, antecipacaoId: null }))}
               accessibilityRole="button"
             >
               <Text style={styles.titulo}>{d.descricao}</Text>
               <Text style={styles.ajuda}>
-                {saida ? `${d.parcelas_pagas} de ${d.quantidade_parcelas} parcelas pagas · toque para escolher a parcela` : `Recebido ${formatCurrency(d.principal)} · ${d.quantidade_parcelas} parcelas`}
+                {saida ? `${d.parcelas_pagas} de ${d.quantidade_parcelas} parcelas pagas · toque para escolher a parcela ou a quitação` : `Recebido ${formatCurrency(d.principal)} · ${d.quantidade_parcelas} parcelas`}
               </Text>
             </Pressable>
+            {saida && aberta === d.id &&
+              (d.antecipacoes ?? []).map((a) => (
+                <Pressable
+                  key={`q${a.id}`}
+                  style={[styles.parcela, ativa && escolha?.antecipacaoId === a.id && styles.ativo]}
+                  onPress={() => onEscolher({ dividaId: d.id, parcela: null, antecipacaoId: a.id })}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.titulo}>Quitação {a.total ? 'total' : 'parcial'} · {formatCurrency(a.valor_pago)}</Text>
+                  <Text style={styles.ajuda}>paga em {formatDate(a.data)}</Text>
+                </Pressable>
+              ))}
             {saida && aberta === d.id &&
               d.parcelas
                 .filter((p) => p.automatica)
@@ -59,10 +72,10 @@ export function CreditoDeDivida({
                   <Pressable
                     key={p.numero}
                     style={[styles.parcela, ativa && escolha?.parcela === p.numero && styles.ativo]}
-                    onPress={() => onEscolher({ dividaId: d.id, parcela: p.numero })}
+                    onPress={() => onEscolher({ dividaId: d.id, parcela: p.numero, antecipacaoId: null })}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.titulo}>{p.numero}ª parcela · {formatCurrency(p.valor)}</Text>
+                    <Text style={styles.titulo}>{p.ordem ?? p.numero}ª parcela · {formatCurrency(p.valor)}</Text>
                     <Text style={styles.ajuda}>vence em {formatDate(p.vencimento)}</Text>
                   </Pressable>
                 ))}

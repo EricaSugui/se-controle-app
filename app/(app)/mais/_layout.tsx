@@ -53,6 +53,7 @@ export default function MaisLayout() {
       <Stack.Screen name="dividas/index" options={{ title: 'Dívidas' }} />
       <Stack.Screen name="dividas/nova" options={{ title: 'Nova dívida' }} />
       <Stack.Screen name="dividas/[id]" options={{ title: 'Dívida' }} />
+      <Stack.Screen name="dividas/quitar" options={{ title: 'Quitar antes do prazo' }} />
       <Stack.Screen name="metas/index" options={{ title: 'Metas' }} />
       <Stack.Screen name="metas/novo" options={{ title: 'Nova meta' }} />
       <Stack.Screen name="metas/[id]" options={{ title: 'Editar meta' }} />
