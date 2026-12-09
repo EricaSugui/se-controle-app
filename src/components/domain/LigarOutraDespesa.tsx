@@ -11,12 +11,14 @@ type Props = {
   movimentoId: number;
   /** O que ligar, ou null enquanto falta escolher (inclusive a parcela). */
   onEscolher: (entrada: { compra_id: number; parcela?: number } | null) => void;
+  /** A despesa marcada (ou null), para quem precisa do valor e da situação dela. */
+  onDespesa?: (d: DespesaParaVincular | null) => void;
 };
 
 // "Ligar outra despesa": as despesas de todas as casas da pessoa que ainda
 // podem explicar parte da linha. Sem texto, as próximas da data (as de valor
 // igual ao que falta vêm primeiro); com texto ou valor, qualquer data.
-export function LigarOutraDespesa({ movimentoId, onEscolher }: Props) {
+export function LigarOutraDespesa({ movimentoId, onEscolher, onDespesa }: Props) {
   const [busca, setBusca] = useState('');
   const [opcoes, setOpcoes] = useState<DespesaParaVincular[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export function LigarOutraDespesa({ movimentoId, onEscolher }: Props) {
   function escolher(d: DespesaParaVincular, numero: number | null) {
     setSelecionadaId(d.id);
     setParcela(numero);
+    onDespesa?.(d);
     onEscolher(ehParceladaSemParcela(d, numero) ? null : decisaoDaDespesa(d, numero));
   }
 
@@ -59,6 +62,7 @@ export function LigarOutraDespesa({ movimentoId, onEscolher }: Props) {
           setBusca(t);
           setSelecionadaId(null);
           onEscolher(null);
+          onDespesa?.(null);
         }}
         placeholder="Buscar pela descrição ou pelo valor"
       />

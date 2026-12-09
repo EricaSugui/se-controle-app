@@ -875,6 +875,8 @@ export type DespesaParaVincular = {
   parcela_sugerida: number | null;
   dias_de_diferenca: number;
   valor_igual_a_diferenca: boolean;
+  /** Já entrou num acerto confirmado: corrigir o valor é substituir (contrato 3.43.0). */
+  acertada?: boolean;
   moeda_original?: MoedaEstrangeira;
   valor_original?: number;
   conversao?: EstadoConversao;
