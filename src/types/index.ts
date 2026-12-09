@@ -577,7 +577,9 @@ export type TipoEventoProjecao =
   | 'despesa_esperada'
   | 'pagamento_acerto'
   | 'transferencia'
-  | 'repasse';
+  | 'repasse'
+  | 'parcela_divida'
+  | 'quitacao_divida';
 
 export type EventoProjecao = {
   data: string;
