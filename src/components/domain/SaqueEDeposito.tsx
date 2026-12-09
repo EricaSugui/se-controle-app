@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { getCartoesContas, saldoNegativoDaCarteira } from '@/src/services/api/cartoesContas';
@@ -7,6 +7,7 @@ import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { antesDoValorNaMao, AVISO_SALDO_NEGATIVO, contasParaSaque, hojeLocal, lancamentoDoSaque, rotuloDoSaque } from '@/src/utils/carteira';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { moedaDaConta } from '@/src/utils/moeda';
 import type { CartaoConta, SaqueOuDeposito as Registro, TipoDeSaque } from '@/src/types';
@@ -14,6 +15,8 @@ import type { CartaoConta, SaqueOuDeposito as Registro, TipoDeSaque } from '@/sr
 /** Dinheiro que vai do banco para a carteira, ou da carteira para o banco. */
 export function SaqueEDeposito({ carteira, onMudou }: { carteira: CartaoConta; onMudou: () => void }) {
   const [contas, setContas] = useState<CartaoConta[]>([]);
+  // idempotência: a mesma chave em toda tentativa de salvar estes dados
+  const chaveDeEnvio = useRef(new ChaveDeEnvio()).current;
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [tipo, setTipo] = useState<TipoDeSaque | null>(null);
   const [contaId, setContaId] = useState<number | null>(null);
@@ -31,6 +34,7 @@ export function SaqueEDeposito({ carteira, onMudou }: { carteira: CartaoConta; o
   useFocusEffect(carregar);
 
   function abrir(novo: TipoDeSaque) {
+    chaveDeEnvio.renovar();
     setTipo(novo);
     // a última conta usada, ou a única que há
     setContaId((atual) => atual ?? (contas.length === 1 ? contas[0].id : null));
@@ -44,14 +48,16 @@ export function SaqueEDeposito({ carteira, onMudou }: { carteira: CartaoConta; o
     if (!podeSalvar) return;
     setSalvando(true);
     try {
-      await registrarSaqueOuDeposito(lancamentoDoSaque(tipo!, carteira.id, contaId!, valor!, data));
+      const lancamento = lancamentoDoSaque(tipo!, carteira.id, contaId!, valor!, data);
+      await registrarSaqueOuDeposito(lancamento, chaveDeEnvio.obter(lancamento));
+      chaveDeEnvio.renovar();
       setTipo(null);
       carregar();
       onMudou();
       const negativo = await saldoNegativoDaCarteira(carteira.id);
       if (negativo !== null) notificar('Carteira negativa', `Saldo: ${formatCurrency(negativo, moeda)}. ${AVISO_SALDO_NEGATIVO}`);
     } catch (e: unknown) {
-      notificar('Erro', (e as Error).message);
+      notificar('Erro', mensagemDeErroAoSalvar(e));
     } finally {
       setSalvando(false);
     }

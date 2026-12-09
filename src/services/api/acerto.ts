@@ -15,9 +15,12 @@ export function getAcerto(casaId: number): Promise<AcertoContas> {
 // pessoas da casa que entra direto no saldo corrente do acerto.
 export function registrarPagamentoAcerto(
   casaId: number,
-  input: PagamentoAcertoInput
+  input: PagamentoAcertoInput,
+  chaveDeEnvio?: string
 ): Promise<PagamentoAcerto> {
-  return api.post<PagamentoAcerto>(`/casas/${casaId}/acerto/pagamentos`, input);
+  const caminho = `/casas/${casaId}/acerto/pagamentos`;
+  if (chaveDeEnvio) return api.postWithHeaders<PagamentoAcerto>(caminho, input, { 'Idempotency-Key': chaveDeEnvio });
+  return api.post<PagamentoAcerto>(caminho, input);
 }
 
 export function excluirPagamentoAcerto(casaId: number, id: number): Promise<void> {
