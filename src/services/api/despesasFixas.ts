@@ -24,7 +24,8 @@ export function getDespesaFixa(id: number): Promise<DespesaFixa> {
   return api.get<DespesaFixa>(`/despesas-fixas/${id}`);
 }
 
-export function createDespesaFixa(input: DespesaFixaInput): Promise<DespesaFixa> {
+export function createDespesaFixa(input: DespesaFixaInput, chaveDeEnvio?: string): Promise<DespesaFixa> {
+  if (chaveDeEnvio) return api.postWithHeaders<DespesaFixa>('/despesas-fixas', input, { 'Idempotency-Key': chaveDeEnvio });
   return api.post<DespesaFixa>('/despesas-fixas', input);
 }
 

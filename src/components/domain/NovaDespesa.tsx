@@ -19,6 +19,7 @@ import type { PreValoresDespesa } from '@/src/utils/importacaoExtrato';
 import type { PreValoresDeNota } from '@/src/utils/comprovantes';
 import { moedaParaApi, SEM_MOEDA } from '@/src/utils/moeda';
 import { notificar } from '@/src/utils/confirmar';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import { PADRAO_DA_CASA, pagadoresParaApi } from '@/src/utils/quemPaga';
 import { ajusteDeEscopo, moedaDoContrato, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa } from '@/src/types';
@@ -81,6 +82,8 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
   const [cartoes, setCartoes] = useState<CartaoConta[]>([]);
   const [formas, setFormas] = useState<FormaPagamento[]>([]);
   const [salvando, setSalvando] = useState(false);
+  // idempotência: a mesma chave em toda tentativa de salvar estes dados
+  const chaveDeEnvio = useRef(new ChaveDeEnvio()).current;
   const [vinculo, setVinculo] = useState<OcorrenciaRecorrente | null>(null);
   // Muda a cada foco para remontar o VinculoRecorrencia (estado inicial).
   const [chaveFormulario, setChaveFormulario] = useState(0);
@@ -90,9 +93,10 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
   useFocusEffect(
     useCallback(() => {
       setValues(valoresIniciais(pre));
+      chaveDeEnvio.renovar();
       setVinculo(null);
       setChaveFormulario((k) => k + 1);
-    }, [pre])
+    }, [pre, chaveDeEnvio])
   );
 
   // Ao escolher a conta recorrente: casa e pessoa se ajustam ao contrato
@@ -179,7 +183,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
 
     setSalvando(true);
     try {
-      const compra = await createCompra({
+      const dados = {
         casa_id: values.casaId,
         pessoa_id: values.pessoaId,
         categoria_id: values.categoriaId,
@@ -196,12 +200,14 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
         ...(usaRateio && pagadores ? { pagadores } : {}),
         ...moedaParaApi(values),
         ...(vinculo ? { despesa_fixa_id: vinculo.id, competencia_referencia: vinculo.competencia } : {}),
-      });
+      };
+      const compra = await createCompra(dados, chaveDeEnvio.obter(dados));
+      chaveDeEnvio.renovar();
       const negativo = emDinheiro ? await saldoNegativoDaCarteira(compra.cartao_conta_id) : null;
       if (negativo !== null) notificar('Carteira negativa', `Saldo: ${formatCurrency(negativo, moedaDaCarteira)}. ${AVISO_SALDO_NEGATIVO}`);
       aoSalvar(compra);
     } catch (e: unknown) {
-      notificar('Erro', (e as Error).message);
+      notificar('Erro', mensagemDeErroAoSalvar(e));
     } finally {
       setSalvando(false);
     }

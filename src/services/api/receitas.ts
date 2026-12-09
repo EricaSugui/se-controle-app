@@ -18,7 +18,9 @@ export function getReceita(id: number): Promise<Receita> {
   return api.get<Receita>(`/receitas/${id}`);
 }
 
-export function createReceita(input: ReceitaInput): Promise<Receita> {
+/** `chaveDeEnvio`: UUID do lançamento; o reenvio devolve o mesmo resultado, sem duplicar. */
+export function createReceita(input: ReceitaInput, chaveDeEnvio?: string): Promise<Receita> {
+  if (chaveDeEnvio) return api.postWithHeaders<Receita>('/receitas', input, { 'Idempotency-Key': chaveDeEnvio });
   return api.post<Receita>('/receitas', input);
 }
 

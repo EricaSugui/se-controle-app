@@ -24,7 +24,8 @@ export function getReceitaFixa(id: number): Promise<ReceitaFixa> {
   return api.get<ReceitaFixa>(`/receitas-fixas/${id}`);
 }
 
-export function createReceitaFixa(input: ReceitaFixaInput): Promise<ReceitaFixa> {
+export function createReceitaFixa(input: ReceitaFixaInput, chaveDeEnvio?: string): Promise<ReceitaFixa> {
+  if (chaveDeEnvio) return api.postWithHeaders<ReceitaFixa>('/receitas-fixas', input, { 'Idempotency-Key': chaveDeEnvio });
   return api.post<ReceitaFixa>('/receitas-fixas', input);
 }
 

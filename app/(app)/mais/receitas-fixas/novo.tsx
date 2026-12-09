@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { createReceitaFixa } from '@/src/services/api/receitasFixas';
@@ -15,6 +15,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { notificar } from '@/src/utils/confirmar';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import type { CartaoConta, CasaDashboard, OrigemReceita } from '@/src/types';
 
 function hojeISO(): string {
@@ -49,6 +50,8 @@ export default function NovaReceitaFixaScreen() {
   const [origens, setOrigens] = useState<OrigemReceita[]>([]);
   const [contas, setContas] = useState<CartaoConta[]>([]);
   const [salvando, setSalvando] = useState(false);
+  // idempotência: a mesma chave em toda tentativa de salvar estes dados
+  const chaveDeEnvio = useRef(new ChaveDeEnvio()).current;
 
   // A tela fica montada entre navegações — sem o reset, reabrir "+ Nova
   // receita fixa" mostraria o que foi digitado na última vez.
@@ -93,10 +96,12 @@ export default function NovaReceitaFixaScreen() {
 
     setSalvando(true);
     try {
-      await createReceitaFixa(receitaFixaParaInput(values, Number(user.id)));
+      const dados = receitaFixaParaInput(values, Number(user.id));
+      await createReceitaFixa(dados, chaveDeEnvio.obter(dados));
+      chaveDeEnvio.renovar();
       router.back();
     } catch (e: unknown) {
-      notificar('Erro', (e as Error).message);
+      notificar('Erro', mensagemDeErroAoSalvar(e));
     } finally {
       setSalvando(false);
     }
