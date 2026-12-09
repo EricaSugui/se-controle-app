@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Compra, CompraInput, CompraParaEstorno, Parcela, ParcelaCaixa } from '../../types';
+import type { Compra, CompraEmGrupo, CompraEmGrupoInput, CompraInput, CompraParaEstorno, Parcela, ParcelaCaixa } from '../../types';
 
 /** Registra o que voltou de uma despesa (valor positivo); nasce uma despesa negativa ligada a ela. */
 export function registrarEstorno(
@@ -75,4 +75,20 @@ export function substituirCompra(compraId: number, valorParcela: number, chaveDe
   const corpo = { valor_parcela: valorParcela };
   if (chaveDeEnvio) return api.postWithHeaders<Compra>(caminho, corpo, { 'Idempotency-Key': chaveDeEnvio });
   return api.post<Compra>(caminho, corpo);
+}
+
+/** Compra paga por mais de um meio: uma despesa por meio, numa transação só. */
+export function createCompraEmGrupo(input: CompraEmGrupoInput, chaveDeEnvio?: string): Promise<{ grupo_id: string; total: number; partes: Compra[] }> {
+  const caminho = '/compras/grupos';
+  if (chaveDeEnvio) return api.postWithHeaders(caminho, input, { 'Idempotency-Key': chaveDeEnvio });
+  return api.post(caminho, input);
+}
+
+export function getCompraEmGrupo(grupoId: string): Promise<CompraEmGrupo> {
+  return api.get<CompraEmGrupo>(`/compras/grupos/${grupoId}`);
+}
+
+/** Exclui todas as partes (a que já entrou num acerto gera estorno). */
+export function deleteCompraEmGrupo(grupoId: string): Promise<void> {
+  return api.delete<void>(`/compras/grupos/${grupoId}`);
 }

@@ -79,9 +79,11 @@ type Props = {
   nova?: boolean;
   // edição de despesa em dinheiro lançada antes da carteira: ela continua fora
   semCarteiraAntes?: boolean;
+  // compra paga por mais de um meio: esconde moeda, valor, parcelas, conta e forma
+  semMeio?: boolean;
 };
 
-export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false }: Props) {
+export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false, semMeio = false }: Props) {
   const [seletorCompetenciaVisivel, setSeletorCompetenciaVisivel] = useState(false);
 
   function set<K extends keyof CompraFormValues>(key: K, value: CompraFormValues[K]) {
@@ -223,122 +225,128 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
         placeholder="Opcional"
       />
 
-      <Text style={styles.label}>Moeda</Text>
-      <View style={styles.opcoesContainer}>
-        {opcoesDeMoeda(moedaDaCasa).map((m) => {
-          const ativa = values.moedaOriginal === m.codigo;
-          return (
-            <Pressable key={m.simbolo} style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={() => escolherMoeda(m.codigo)}>
-              <Text style={[styles.opcaoTexto, ativa && styles.opcaoTextoAtivo]}>{m.simbolo}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {values.moedaOriginal ? (
+      {/* Pago por mais de um meio: moeda, valor, parcelas e conta ficam no bloco dos meios */}
+      {!semMeio && (
         <>
-          <Text style={styles.label}>Valor em {simboloDaMoeda(values.moedaOriginal)}</Text>
-          <CurrencyInput
-            moeda={values.moedaOriginal}
-            value={values.valorOriginal}
-            onChange={(v) => onChange(aplicarSugestao({ ...values, valorOriginal: v }, cotacao, moedaDaCasa))}
-          />
+        <Text style={styles.label}>Moeda</Text>
+        <View style={styles.opcoesContainer}>
+          {opcoesDeMoeda(moedaDaCasa).map((m) => {
+            const ativa = values.moedaOriginal === m.codigo;
+            return (
+              <Pressable key={m.simbolo} style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={() => escolherMoeda(m.codigo)}>
+                <Text style={[styles.opcaoTexto, ativa && styles.opcaoTextoAtivo]}>{m.simbolo}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-          <Text style={styles.label}>Quanto isso deu em {nomeDaMoeda(moedaDaCasa)}?</Text>
-          <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => onChange(confirmarManual({ ...values, valorParcela: v }))} />
-          {values.conversao === 'confirmada' ? (
-            <View style={styles.linhaHint}>
-              <Text style={styles.hint}>Confirmado (valor da fatura, do extrato ou digitado por você).</Text>
-              {cotacao?.cotacao != null && (
-                <Pressable onPress={() => onChange(aplicarSugestao({ ...values, conversao: 'estimada' }, cotacao, moedaDaCasa))}>
-                  <Text style={styles.link}>Usar a sugestão</Text>
-                </Pressable>
-              )}
-            </View>
-          ) : (
-            <Text style={styles.hint}>
-              {textoFonteCotacao(cotacao, formatDate, moedaDaCasa)} Fica como estimado até você digitar o valor da fatura ou a importação
-              confirmar.
-            </Text>
-          )}
-          <Text style={styles.hint}>Em outra moeda, por enquanto só à vista.</Text>
-        </>
-      ) : (
-        <>
-          <Text style={styles.label}>Valor da parcela</Text>
-          <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+        {values.moedaOriginal ? (
+          <>
+            <Text style={styles.label}>Valor em {simboloDaMoeda(values.moedaOriginal)}</Text>
+            <CurrencyInput
+              moeda={values.moedaOriginal}
+              value={values.valorOriginal}
+              onChange={(v) => onChange(aplicarSugestao({ ...values, valorOriginal: v }, cotacao, moedaDaCasa))}
+            />
 
-          <Text style={styles.label}>Total de parcelas</Text>
-          <TextInput
-            style={styles.input}
-            value={values.totalParcelas}
-            onChangeText={(v) => set('totalParcelas', v)}
-            placeholder="Ex: 3"
-            keyboardType="number-pad"
-          />
-          {totalCompra !== null && totalParcelasNum > 1 && (
-            <Text style={styles.hint}>Total da compra: {formatCurrency(totalCompra, moedaDaCasa)}</Text>
-          )}
-        </>
-      )}
-
-      {cartoes.length > 0 && (
-        <>
-          <Text style={styles.label}>Cartão/conta</Text>
-          <CartaoContaSelector
-            contas={contasDoSeletor(cartoesDaMoeda)}
-            moeda={moedaDaCasa}
-            contaSelecionadaId={values.cartaoContaId}
-            onSelect={selecionarCartaoConta}
-          />
-          {cartaoSelecionado?.tipo === 'credito' && (
-            <Text style={styles.hint}>As parcelas serão atribuídas às faturas do cartão.</Text>
-          )}
-          {formaSelecionada?.exige_conta && values.cartaoContaId === null && (
-            <Text style={styles.hint}>
-              A forma "{formaSelecionada.nome}" exige um cartão/conta.
-            </Text>
-          )}
-        </>
-      )}
-
-      {formas.length > 0 && (
-        <>
-          <Text style={styles.label}>Forma de pagamento</Text>
-          <FormaPagamentoSelector
-            formas={formas}
-            formaSelecionadaId={values.formaPagamentoId}
-            onSelect={selecionarForma}
-          />
-        </>
-      )}
-
-      {emDinheiro && (
-        <>
-          {deOutros.length > 0 && (
-            <>
-              <Text style={styles.label}>Dinheiro de quem?</Text>
-              <View style={styles.opcoesContainer}>
-                {opcoesDeDono.map((o) => (
-                  <Pressable key={o.chave} style={[styles.opcao, o.ativa && styles.opcaoAtiva]} onPress={() => set('cartaoContaId', o.contaId)}>
-                    <Text style={[styles.opcaoTexto, o.ativa && styles.opcaoTextoAtivo]}>{o.rotulo}</Text>
+            <Text style={styles.label}>Quanto isso deu em {nomeDaMoeda(moedaDaCasa)}?</Text>
+            <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => onChange(confirmarManual({ ...values, valorParcela: v }))} />
+            {values.conversao === 'confirmada' ? (
+              <View style={styles.linhaHint}>
+                <Text style={styles.hint}>Confirmado (valor da fatura, do extrato ou digitado por você).</Text>
+                {cotacao?.cotacao != null && (
+                  <Pressable onPress={() => onChange(aplicarSugestao({ ...values, conversao: 'estimada' }, cotacao, moedaDaCasa))}>
+                    <Text style={styles.link}>Usar a sugestão</Text>
                   </Pressable>
-                ))}
+                )}
               </View>
-            </>
-          )}
-          <Text style={styles.hint}>
-            {foraDaCarteira
-              ? 'Lançada antes da carteira: continua fora dela.'
-              : carteiraEscolhida
-                ? `Sai da carteira${carteiraEscolhida.saldo_atual == null ? '.' : `. Saldo hoje: ${formatCurrency(carteiraEscolhida.saldo_atual, moedaDaCasa)}.`}`
-                : minhaEscolhida
-                  ? 'Sai da sua carteira.'
-                  : 'Sai da carteira de outra pessoa.'}
-          </Text>
-          {saldoDepois !== null && (
-            <Text style={styles.aviso}>Com este gasto a carteira fica com {formatCurrency(saldoDepois, moedaDaCasa)}.</Text>
-          )}
+            ) : (
+              <Text style={styles.hint}>
+                {textoFonteCotacao(cotacao, formatDate, moedaDaCasa)} Fica como estimado até você digitar o valor da fatura ou a importação
+                confirmar.
+              </Text>
+            )}
+            <Text style={styles.hint}>Em outra moeda, por enquanto só à vista.</Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.label}>Valor da parcela</Text>
+            <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+
+            <Text style={styles.label}>Total de parcelas</Text>
+            <TextInput
+              style={styles.input}
+              value={values.totalParcelas}
+              onChangeText={(v) => set('totalParcelas', v)}
+              placeholder="Ex: 3"
+              keyboardType="number-pad"
+            />
+            {totalCompra !== null && totalParcelasNum > 1 && (
+              <Text style={styles.hint}>Total da compra: {formatCurrency(totalCompra, moedaDaCasa)}</Text>
+            )}
+          </>
+        )}
+
+        {cartoes.length > 0 && (
+          <>
+            <Text style={styles.label}>Cartão/conta</Text>
+            <CartaoContaSelector
+              contas={contasDoSeletor(cartoesDaMoeda)}
+              moeda={moedaDaCasa}
+              contaSelecionadaId={values.cartaoContaId}
+              onSelect={selecionarCartaoConta}
+            />
+            {cartaoSelecionado?.tipo === 'credito' && (
+              <Text style={styles.hint}>As parcelas serão atribuídas às faturas do cartão.</Text>
+            )}
+            {formaSelecionada?.exige_conta && values.cartaoContaId === null && (
+              <Text style={styles.hint}>
+                A forma "{formaSelecionada.nome}" exige um cartão/conta.
+              </Text>
+            )}
+          </>
+        )}
+
+        {formas.length > 0 && (
+          <>
+            <Text style={styles.label}>Forma de pagamento</Text>
+            <FormaPagamentoSelector
+              formas={formas}
+              formaSelecionadaId={values.formaPagamentoId}
+              onSelect={selecionarForma}
+            />
+          </>
+        )}
+
+        {emDinheiro && (
+          <>
+            {deOutros.length > 0 && (
+              <>
+                <Text style={styles.label}>Dinheiro de quem?</Text>
+                <View style={styles.opcoesContainer}>
+                  {opcoesDeDono.map((o) => (
+                    <Pressable key={o.chave} style={[styles.opcao, o.ativa && styles.opcaoAtiva]} onPress={() => set('cartaoContaId', o.contaId)}>
+                      <Text style={[styles.opcaoTexto, o.ativa && styles.opcaoTextoAtivo]}>{o.rotulo}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
+            <Text style={styles.hint}>
+              {foraDaCarteira
+                ? 'Lançada antes da carteira: continua fora dela.'
+                : carteiraEscolhida
+                  ? `Sai da carteira${carteiraEscolhida.saldo_atual == null ? '.' : `. Saldo hoje: ${formatCurrency(carteiraEscolhida.saldo_atual, moedaDaCasa)}.`}`
+                  : minhaEscolhida
+                    ? 'Sai da sua carteira.'
+                    : 'Sai da carteira de outra pessoa.'}
+            </Text>
+            {saldoDepois !== null && (
+              <Text style={styles.aviso}>Com este gasto a carteira fica com {formatCurrency(saldoDepois, moedaDaCasa)}.</Text>
+            )}
+          </>
+        )}
+
         </>
       )}
 

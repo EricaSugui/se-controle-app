@@ -300,6 +300,10 @@ export type ParcelaCaixa = {
   estorno_a_identificar?: boolean;
   estornado?: number;
   parcelas_canceladas?: number;
+  valor_total?: number | null;
+  grupo_id?: string | null;
+  grupo_partes?: number | null;
+  grupo_posicao?: number | null;
 };
 
 /** Um estorno de uma despesa; `valor` é o que voltou (positivo). */
@@ -331,6 +335,44 @@ export type CompraParaEstorno = {
   cabe_outro: boolean;
 };
 
+export type ParteDoGrupo = {
+  id: number;
+  cartao_conta_id: number | null;
+  cartao_conta_nome: string | null;
+  forma_pagamento_id: number | null;
+  total_parcelas: number;
+  valor: number;
+  parcelas: { numero: number; valor: number }[];
+  em_acerto: boolean;
+  pode_editar: boolean;
+};
+
+export type CompraEmGrupo = {
+  grupo_id: string;
+  casa_id: number;
+  pessoa_id: number;
+  categoria_id: number;
+  descricao: string | null;
+  data: string;
+  competencia: string;
+  acerto_eixo: EixoAcerto | null;
+  total: number;
+  partes: ParteDoGrupo[];
+};
+
+export type CompraEmGrupoInput = {
+  casa_id: number;
+  pessoa_id: number;
+  categoria_id: number;
+  descricao: string | null;
+  data: string;
+  competencia: string;
+  acerto_eixo?: EixoAcerto | null;
+  pagadores?: Pagador[] | null;
+  total: number;
+  meios: { cartao_conta_id: number | null; valor: number; total_parcelas: number; parcelas?: number[] }[];
+};
+
 export type Compra = CompraInput & {
   id: number;
   lancado_por_id: number | null;
@@ -350,6 +392,12 @@ export type Compra = CompraInput & {
   // o dinheiro voltou e ainda não se sabe de qual compra
   estorno_a_identificar?: boolean;
   parcelas_canceladas?: number; // a loja deixou de cobrar; saíram da despesa
+  // compra paga por mais de um meio (contrato 3.44.0): a marca só vale com 2 ou mais partes ativas
+  valor_total?: number | null; // soma das parcelas (as do conjunto podem ter valores diferentes)
+  grupo_id?: string | null;
+  grupo_partes?: number | null;
+  grupo_posicao?: number | null;
+  partes_do_grupo?: ParteDoGrupo[] | null; // só em GET /compras/:id
   em_acerto?: boolean; // só em GET /compras/:id
   created_at: string;
 };

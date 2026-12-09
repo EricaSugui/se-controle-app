@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
+import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
+import { formatCurrency } from '@/src/utils/formatters';
+import { contasDoSeletor } from '@/src/utils/carteira';
+import { MAXIMO_DE_MEIOS, meioVazio, parcelasDoMeio, valoresDosMeios, type MeioRascunho } from '@/src/utils/meiosDaCompra';
+import { cores, raio } from '@/src/theme/tokens';
+import type { CartaoConta } from '@/src/types';
+
+type Props = {
+  total: number | null;
+  onTotalChange: (v: number | null) => void;
+  meios: MeioRascunho[];
+  onChange: (meios: MeioRascunho[]) => void;
+  cartoes: CartaoConta[];
+  moeda: string;
+  /** Texto do que falta para salvar (vem de erroDosMeios). */
+  erro: string | null;
+};
+
+// "Pagar com mais de um meio": o total, e para cada meio a conta, o valor e as
+// parcelas. O último meio é o que falta do total. As parcelas vêm divididas, com
+// os centavos na primeira, e podem ser acertadas uma a uma para bater com a nota.
+// Plano: docs/planos/compra-paga-por-dois-meios.md (workspace).
+export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, moeda, erro }: Props) {
+  const [ajustando, setAjustando] = useState<number | null>(null);
+  const valores = valoresDosMeios(total, meios);
+
+  function mudar(i: number, parte: Partial<MeioRascunho>) {
+    onChange(meios.map((m, j) => (j === i ? { ...m, ...parte } : m)));
+  }
+
+  return (
+    <View style={styles.bloco}>
+      <Text style={styles.label}>Total da compra</Text>
+      <CurrencyInput moeda={moeda} value={total} onChange={onTotalChange} />
+
+      {meios.map((m, i) => {
+        const ultimo = i === meios.length - 1;
+        const valor = valores[i];
+        const parcelas = parcelasDoMeio(m, valor);
+        return (
+          <View key={i} style={styles.meio}>
+            <View style={styles.cabecalho}>
+              <Text style={styles.titulo}>Meio {i + 1}</Text>
+              {meios.length > 2 && (
+                <Pressable onPress={() => onChange(meios.filter((_, j) => j !== i))}>
+                  <Text style={styles.link}>Remover</Text>
+                </Pressable>
+              )}
+            </View>
+            <CartaoContaSelector
+              contas={contasDoSeletor(cartoes)}
+              moeda={moeda}
+              contaSelecionadaId={m.cartaoContaId}
+              onSelect={(id) => mudar(i, { cartaoContaId: id })}
+            />
+            <Text style={styles.label}>{ultimo ? 'O resto' : 'Valor neste meio'}</Text>
+            {ultimo ? (
+              <Text style={styles.resto}>{valor == null ? '—' : formatCurrency(valor, moeda)}</Text>
+            ) : (
+              <CurrencyInput moeda={moeda} value={m.valor} onChange={(v) => mudar(i, { valor: v, parcelas: null })} />
+            )}
+            <Text style={styles.label}>Parcelas</Text>
+            <TextInput
+              style={styles.input}
+              value={m.totalParcelas}
+              onChangeText={(v) => mudar(i, { totalParcelas: v, parcelas: null })}
+              keyboardType="number-pad"
+              placeholder="1"
+            />
+            {parcelas.length > 1 && (
+              <>
+                <Pressable onPress={() => setAjustando(ajustando === i ? null : i)}>
+                  <Text style={styles.link}>
+                    {ajustando === i ? 'Fechar o ajuste das parcelas' : `${parcelas.length}x · ajustar o valor de cada parcela`}
+                  </Text>
+                </Pressable>
+                {ajustando === i &&
+                  parcelas.map((p, k) => (
+                    <View key={k} style={styles.parcela}>
+                      <Text style={styles.detalhe}>Parcela {k + 1}</Text>
+                      <View style={{ flex: 1 }}>
+                        <CurrencyInput
+                          moeda={moeda}
+                          value={p}
+                          onChange={(v) => mudar(i, { parcelas: parcelas.map((x, n) => (n === k ? v ?? 0 : x)) })}
+                        />
+                      </View>
+                    </View>
+                  ))}
+              </>
+            )}
+          </View>
+        );
+      })}
+
+      {meios.length < MAXIMO_DE_MEIOS && (
+        <Pressable onPress={() => onChange([...meios, meioVazio()])}>
+          <Text style={styles.link}>+ Adicionar meio</Text>
+        </Pressable>
+      )}
+      {erro && <Text style={styles.erro}>{erro}</Text>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bloco:      { gap: 8 },
+  label:      { fontSize: 14, fontWeight: '600' },
+  meio:       { gap: 8, borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12 },
+  cabecalho:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  titulo:     { fontSize: 15, fontWeight: '600' },
+  input:      { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12, fontSize: 15 },
+  resto:      { fontSize: 16, fontWeight: '600' },
+  parcela:    { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  detalhe:    { fontSize: 13, color: cores.textoMedio, width: 80 },
+  link:       { color: cores.primaria, fontSize: 14 },
+  erro:       { fontSize: 13, color: cores.negativo },
+});

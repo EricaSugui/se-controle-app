@@ -1,0 +1,39 @@
+import { describe, expect, it } from '@jest/globals';
+import { dividirEmParcelas, erroDosMeios, meioVazio, meiosParaApi, parcelasDoMeio, valoresDosMeios } from './meiosDaCompra';
+
+const meio = (cartaoContaId: number | null, valor: number | null, extra = {}) => ({ ...meioVazio(), cartaoContaId, valor, ...extra });
+
+describe('compra paga por mais de um meio', () => {
+  it('divide as parcelas com os centavos na primeira', () => {
+    expect(dividirEmParcelas(100, 3)).toEqual([33.34, 33.33, 33.33]);
+    expect(dividirEmParcelas(50, 1)).toEqual([50]);
+  });
+
+  it('o último meio fica com o resto', () => {
+    expect(valoresDosMeios(150, [meio(1, 100), meio(2, null)])).toEqual([100, 50]);
+    expect(valoresDosMeios(150, [meio(1, 50), meio(2, 30), meio(3, null)])).toEqual([50, 30, 70]);
+    expect(valoresDosMeios(null, [meio(1, 50), meio(2, null)])).toEqual([50, null]);
+  });
+
+  it('usa as parcelas digitadas quando há e a divisão quando não', () => {
+    expect(parcelasDoMeio(meio(1, 40, { totalParcelas: '3' }), 40)).toEqual([13.34, 13.33, 13.33]);
+    expect(parcelasDoMeio(meio(1, 40, { totalParcelas: '3', parcelas: [13.33, 13.33, 13.34] }), 40)).toEqual([13.33, 13.33, 13.34]);
+  });
+
+  it('diz o que falta para salvar', () => {
+    expect(erroDosMeios(null, [meio(1, 10), meio(2, null)])).toMatch(/total/);
+    expect(erroDosMeios(100, [meio(1, null), meio(2, null)])).toMatch(/meio 1/);
+    expect(erroDosMeios(100, [meio(1, 100), meio(2, null)])).toMatch(/passam do total/);
+    expect(erroDosMeios(100, [meio(null, 60), meio(2, null)])).toMatch(/conta/);
+    expect(erroDosMeios(100, [meio(1, 60), meio(1, null)])).toMatch(/diferente/);
+    expect(erroDosMeios(100, [meio(1, 60, { totalParcelas: '2', parcelas: [10, 10] }), meio(2, null)])).toMatch(/parcelas somam/);
+    expect(erroDosMeios(100, [meio(1, 60), meio(2, null)])).toBeNull();
+  });
+
+  it('monta os meios para a API, com parcelas só quando digitadas', () => {
+    expect(meiosParaApi(100, [meio(1, 60), meio(2, null, { totalParcelas: '2', parcelas: [20, 20] })])).toEqual([
+      { cartao_conta_id: 1, valor: 60, total_parcelas: 1 },
+      { cartao_conta_id: 2, valor: 40, total_parcelas: 2, parcelas: [20, 20] },
+    ]);
+  });
+});

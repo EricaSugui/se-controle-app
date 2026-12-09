@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { deCompra, deParcela, rotuloMoeda, rotuloMoedaDaApi, rotuloParcelas } from './linhaDespesa';
+import { deCompra, deParcela, marcaDoGrupo, rotuloMoeda, rotuloMoedaDaApi, rotuloParcelas } from './linhaDespesa';
 import type { Compra, ParcelaCaixa } from '@/src/types';
 
 const compra = {
@@ -56,5 +56,21 @@ describe('rotuloMoedaDaApi', () => {
   it('lê os campos da API (receita)', () => {
     expect(rotuloMoedaDaApi({ moeda_original: 'JPY', valor_original: 300000, conversao: 'estimada' })).toMatch(/300\.000 · estimado/);
     expect(rotuloMoedaDaApi({})).toBeUndefined();
+  });
+});
+
+describe('compra paga por mais de um meio na lista', () => {
+  it('a marca só aparece com duas ou mais partes ativas', () => {
+    const parte = (partes: number, posicao: number) => deCompra({ ...compra, grupo_id: 'g', grupo_partes: partes, grupo_posicao: posicao } as Compra);
+    expect(marcaDoGrupo(parte(2, 1))).toBe('parte 1 de 2');
+    expect(marcaDoGrupo(parte(3, 3))).toBe('parte 3 de 3');
+    expect(marcaDoGrupo(parte(1, 1))).toBeUndefined();
+    expect(marcaDoGrupo(deCompra(compra as Compra))).toBeUndefined();
+  });
+
+  it('o total vem do back quando as parcelas têm valores diferentes', () => {
+    const l = deCompra({ ...compra, total_parcelas: 3, valor_parcela: 13.34, valor_total: 40 } as Compra);
+    expect(l.valor).toBe(40);
+    expect(l.totalCompra).toBe(40);
   });
 });

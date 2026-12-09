@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { createCompra } from '@/src/services/api/compras';
+import { createCompra, createCompraEmGrupo } from '@/src/services/api/compras';
 import { getCategorias } from '@/src/services/api/categorias';
 import { getFormasPagamento } from '@/src/services/api/formasPagamento';
 import { getCartoesContas, saldoNegativoDaCarteira } from '@/src/services/api/cartoesContas';
@@ -11,6 +11,8 @@ import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 import { getMembros } from '@/src/services/api/casas';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { CompraForm, type CompraFormValues } from '@/src/components/domain/CompraForm';
+import { MeiosDaCompra } from '@/src/components/domain/MeiosDaCompra';
+import { erroDosMeios, meioVazio, meiosParaApi, type MeioRascunho } from '@/src/utils/meiosDaCompra';
 import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
 import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
@@ -85,6 +87,10 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
   // idempotência: a mesma chave em toda tentativa de salvar estes dados
   const chaveDeEnvio = useRef(new ChaveDeEnvio()).current;
   const [vinculo, setVinculo] = useState<OcorrenciaRecorrente | null>(null);
+  // compra paga por mais de um meio (não vale com conta recorrente, outra moeda ou linha do extrato)
+  const [variosMeios, setVariosMeios] = useState(false);
+  const [totalDaCompra, setTotalDaCompra] = useState<number | null>(null);
+  const [meios, setMeios] = useState<MeioRascunho[]>([meioVazio(), meioVazio()]);
   // Muda a cada foco para remontar o VinculoRecorrencia (estado inicial).
   const [chaveFormulario, setChaveFormulario] = useState(0);
 
@@ -95,6 +101,9 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
       setValues(valoresIniciais(pre));
       chaveDeEnvio.renovar();
       setVinculo(null);
+      setVariosMeios(false);
+      setTotalDaCompra(null);
+      setMeios([meioVazio(), meioVazio()]);
       setChaveFormulario((k) => k + 1);
     }, [pre, chaveDeEnvio])
   );
@@ -105,6 +114,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
   const aoVincular = useCallback((o: OcorrenciaRecorrente | null) => {
     setVinculo(o);
     if (!o) return;
+    setVariosMeios(false);
     setValues((v) => {
       // contrato em outra moeda: herda a moeda (só à vista); o valor em reais vem da cotação
       const moeda = moedaDoContrato(o, v, v.valorParcela);
@@ -169,15 +179,44 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
     values.pessoaId != null &&
     values.categoriaId != null &&
     values.data !== '' &&
-    values.valorParcela != null &&
+    (variosMeios ? erroDosMeios(totalDaCompra, meios) === null : values.valorParcela != null) &&
     !salvando;
 
   // em dinheiro, a conta vazia é a carteira: não herda a do contrato
   const emDinheiro = formas.find((f) => f.id === values.formaPagamentoId)?.usa_carteira === true;
 
   const moedaDaCarteira = useMoedaDaCasa(values.casaId);
+  // fora do recorte da primeira versão: conta recorrente, outra moeda e despesa vinda do extrato
+  const podeVariosMeios = !vinculo && !values.moedaOriginal && pre == null;
+
+  async function salvarEmVariosMeios() {
+    if (values.casaId == null || values.pessoaId == null || values.categoriaId == null || totalDaCompra == null) return;
+    setSalvando(true);
+    try {
+      const dados = {
+        casa_id: values.casaId,
+        pessoa_id: values.pessoaId,
+        categoria_id: values.categoriaId,
+        descricao: values.descricao.trim() || null,
+        data: values.data,
+        competencia: values.competencia,
+        acerto_eixo: values.acertoEixo,
+        ...(usaRateio && pagadores ? { pagadores } : {}),
+        total: totalDaCompra,
+        meios: meiosParaApi(totalDaCompra, meios),
+      };
+      const r = await createCompraEmGrupo(dados, chaveDeEnvio.obter(dados));
+      chaveDeEnvio.renovar();
+      aoSalvar(r.partes[0]);
+    } catch (e: unknown) {
+      notificar('Erro', mensagemDeErroAoSalvar(e));
+    } finally {
+      setSalvando(false);
+    }
+  }
 
   async function salvar() {
+    if (variosMeios) return salvarEmVariosMeios();
     if (values.casaId == null || values.pessoaId == null || values.categoriaId == null) return;
     if (!values.data || values.valorParcela == null) return;
 
@@ -240,7 +279,24 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
           cartoes={cartoes}
           formas={formas}
           nova
+          semMeio={variosMeios}
         />
+        {variosMeios && (
+          <MeiosDaCompra
+            total={totalDaCompra}
+            onTotalChange={setTotalDaCompra}
+            meios={meios}
+            onChange={setMeios}
+            cartoes={cartoes}
+            moeda={moedaDaCarteira}
+            erro={erroDosMeios(totalDaCompra, meios)}
+          />
+        )}
+        {podeVariosMeios && (
+          <Pressable onPress={() => { setVariosMeios(!variosMeios); chaveDeEnvio.renovar(); }}>
+            <Text style={styles.link}>{variosMeios ? 'Pagar com um meio só' : 'Pagar com mais de um meio'}</Text>
+          </Pressable>
+        )}
         {vinculo && values.cartaoContaId === null && !emDinheiro && (
           <Text style={styles.hint}>Sem cartão/conta escolhido, vale o padrão da conta recorrente.</Text>
         )}
@@ -263,6 +319,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
 const styles = StyleSheet.create({
   container:         { padding: 24, gap: 12 },
   hint:              { fontSize: 13, color: '#777' },
+  link:              { color: '#1565c0', fontSize: 14 },
   botao:             { backgroundColor: '#1565c0', borderRadius: 8, padding: 14, alignItems: 'center', marginTop: 16 },
   botaoDesabilitado: { opacity: 0.5 },
   botaoTexto:        { color: '#fff', fontWeight: '600', fontSize: 15 },
