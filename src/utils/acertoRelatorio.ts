@@ -1,4 +1,5 @@
-import type { AcertoPeriodo, AcertoRelatorioResumo } from '@/src/types';
+import type { AcertoPeriodo, AcertoRelatorioDespesa, AcertoRelatorioResumo } from '@/src/types';
+import { formatDate } from './formatters';
 /** A confirmação tem hora: o dia é o do aparelho, não o de UTC. */
 export const dataDoAcerto = (instante: string) => new Date(instante).toLocaleDateString('pt-BR');
 
@@ -35,4 +36,21 @@ export function criarChaveIdempotencia(): string {
   const agora = Date.now().toString(36);
   const aleatorio = Math.random().toString(36).slice(2);
   return `acerto-${agora}-${aleatorio}`;
+}
+
+/**
+ * A legenda de uma despesa no relatório: a data, quem lançou e, nos acertos novos,
+ * quem pagou e a parte de cada pessoa (percentual e valor). Acerto antigo, sem
+ * esses dados, mostra só a data e quem lançou, como sempre.
+ */
+export function detalheDaDespesa(
+  d: Pick<AcertoRelatorioDespesa, 'data' | 'nome_pessoa' | 'pagou_nome' | 'partes'>,
+  dinheiro: (v: number) => string
+): string {
+  if (!d.pagou_nome && !d.partes?.length) return `${formatDate(d.data)} · ${d.nome_pessoa}`;
+  const primeira = [formatDate(d.data), `Lançada por ${d.nome_pessoa}`, d.pagou_nome ? `Pagou ${d.pagou_nome}` : null].filter(Boolean).join(' · ');
+  if (!d.partes?.length) return primeira;
+  const partes = d.partes.map((x) => `${x.nome} ${String(x.percentual).replace('.', ',')}% (${dinheiro(x.valor)})`).join(' · ');
+  return `${primeira}
+Parte de cada um: ${partes}`;
 }
