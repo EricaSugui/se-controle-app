@@ -1,16 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
+import { useAuth } from '@/src/context/AuthContext';
+import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
+import { getCartoesContas } from '@/src/services/api/cartoesContas';
 import { createDivida, getPreviaDeDivida } from '@/src/services/api/dividas';
 import { cores, raio } from '@/src/theme/tokens';
 import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import { notificar } from '@/src/utils/confirmar';
 import { formatCurrency } from '@/src/utils/formatters';
-import type { DividaInput, PreviaDeDivida } from '@/src/types';
+import type { CartaoConta, DividaInput, PreviaDeDivida } from '@/src/types';
 
 export default function NovaDividaScreen() {
+  const { user } = useAuth();
+  const [tipo, setTipo] = useState<'consignado' | 'banco'>('consignado');
+  const [contas, setContas] = useState<CartaoConta[]>([]);
+  const [contaId, setContaId] = useState<number | null>(null);
   const [descricao, setDescricao] = useState('Consignado');
   const [principal, setPrincipal] = useState<number | null>(null);
   const [parcelas, setParcelas] = useState('');
@@ -22,9 +29,19 @@ export default function NovaDividaScreen() {
   const chave = useRef(new ChaveDeEnvio());
 
   const n = Number(parcelas);
-  const completo = principal !== null && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
+  // empréstimo do banco: a parcela sai de uma conta de débito sua
+  useEffect(() => {
+    getCartoesContas(true).then((cs) => setContas(cs.filter((c) => c.tipo === 'debito' && c.titular_id === Number(user?.id)))).catch(() => {});
+  }, [user?.id]);
+
+  function escolherTipo(t: 'consignado' | 'banco') {
+    setTipo(t);
+    setDescricao((atual) => (atual === 'Consignado' && t === 'banco' ? 'Empréstimo do banco' : atual === 'Empréstimo do banco' && t === 'consignado' ? 'Consignado' : atual));
+  }
+
+  const completo = (tipo === 'consignado' || contaId !== null) && principal !== null && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
   const input: DividaInput | null = completo
-    ? { descricao: descricao.trim(), tipo: 'consignado', principal: principal!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
+    ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'banco' ? contaId : null, principal: principal!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
     : null;
 
   // mostra os juros assim que os dados estão completos, sem gravar nada
@@ -40,7 +57,7 @@ export default function NovaDividaScreen() {
       ativo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [principal, parcelas, valorParcela, primeiro]);
+  }, [tipo, contaId, principal, parcelas, valorParcela, primeiro]);
 
   async function salvar() {
     if (!input || !input.descricao) return;
@@ -61,6 +78,21 @@ export default function NovaDividaScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.label}>Que tipo de empréstimo?</Text>
+        <View style={styles.fichas}>
+          {([['consignado', 'Consignado (desconto em folha)'], ['banco', 'Empréstimo do banco (debita da conta)']] as const).map(([t, nome]) => (
+            <Pressable key={t} style={[styles.ficha, tipo === t && styles.fichaAtiva]} onPress={() => escolherTipo(t)} accessibilityRole="button">
+              <Text style={[styles.fichaTexto, tipo === t && styles.fichaTextoAtivo]}>{nome}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {tipo === 'banco' && (
+          <>
+            <Text style={styles.label}>Conta de onde a parcela sai</Text>
+            <CartaoContaSelector contas={contas} contaSelecionadaId={contaId} onSelect={setContaId} nenhumLabel="Escolha a conta" />
+          </>
+        )}
+
         <Text style={styles.label}>Nome</Text>
         <TextInput style={styles.input} value={descricao} onChangeText={setDescricao} maxLength={120} />
 
@@ -106,6 +138,11 @@ const styles = StyleSheet.create({
   previaRotulo: { color: cores.textoMedio, fontSize: 13 },
   previaValor:  { color: cores.textoForte, fontSize: 24, fontWeight: '700' },
   ajuda:        { fontSize: 13, color: '#777' },
+  fichas:       { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  ficha:        { borderWidth: 1, borderColor: '#ccc', borderRadius: raio.md, paddingVertical: 10, paddingHorizontal: 14 },
+  fichaAtiva:   { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  fichaTexto:   { fontSize: 14, color: '#555' },
+  fichaTextoAtivo: { color: cores.primaria, fontWeight: '600' },
   erro:         { color: '#c62828', fontSize: 13, marginTop: 8 },
   botao:        { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center', marginTop: 16 },
   desabilitado: { opacity: 0.5 },
