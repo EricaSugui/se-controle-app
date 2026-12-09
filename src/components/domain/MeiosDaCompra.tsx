@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
+import { FormaPagamentoSelector } from '@/src/components/ui/FormaPagamentoSelector';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { formatCurrency } from '@/src/utils/formatters';
 import { contasDoSeletor, formaDaConta } from '@/src/utils/carteira';
@@ -61,6 +62,16 @@ export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, 
                 mudar(i, { cartaoContaId: id, ...(forma ? { formaPagamentoId: forma.id } : {}) });
               }}
             />
+            {formas.length > 0 && (
+              <>
+                <Text style={styles.label}>Forma de pagamento</Text>
+                <FormaPagamentoSelector
+                  formas={formas}
+                  formaSelecionadaId={m.formaPagamentoId ?? null}
+                  onSelect={(id) => mudar(i, { formaPagamentoId: id })}
+                />
+              </>
+            )}
             <Text style={styles.label}>{ultimo ? 'O resto' : 'Valor neste meio'}</Text>
             {ultimo ? (
               <Text style={styles.resto}>{valor == null ? '—' : formatCurrency(valor, moeda)}</Text>
