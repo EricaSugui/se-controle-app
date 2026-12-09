@@ -22,6 +22,7 @@ import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { useAuth } from '@/src/context/AuthContext';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { mensagemDeConfirmacaoDoAcerto } from '@/src/utils/acertoConfirmacao';
 import { criarChaveIdempotencia } from '@/src/utils/acertoRelatorio';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { quemPagaQuem, type Transferencia } from '@/src/utils/quemPagaQuem';
@@ -148,13 +149,11 @@ export default function AcertoContasScreen() {
   }
 
   function pedirConfirmacaoAcerto() {
-    const total = acerto?.saldos.reduce((soma, pessoa) => soma + pessoa.devido, 0) ?? 0;
-    const participantes = acerto?.saldos.length ?? 0;
+    const moeda = moedaDaCasa(casaId);
     confirmar(
       {
         titulo: 'Confirmar acerto de contas',
-        mensagem:
-          `${participantes} participante(s), total de ${formatCurrency(total, moedaDaCasa(casaId))}. Esta ação é definitiva: o acerto será salvo como um relatório e não poderá ser cancelado. Compras incluídas posteriormente só poderão ser ajustadas por estorno.`,
+        mensagem: mensagemDeConfirmacaoDoAcerto(quemPagaQuem(acerto?.saldos ?? []), (v) => formatCurrency(v, moeda)),
         textoConfirmar: 'Confirmar acerto',
         destrutivo: false,
       },
