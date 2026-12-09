@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { formatCurrency } from '@/src/utils/formatters';
-import { contasDoSeletor } from '@/src/utils/carteira';
+import { contasDoSeletor, formaDaConta } from '@/src/utils/carteira';
 import { MAXIMO_DE_MEIOS, meioVazio, parcelasDoMeio, valoresDosMeios, type MeioRascunho } from '@/src/utils/meiosDaCompra';
 import { cores, raio } from '@/src/theme/tokens';
-import type { CartaoConta } from '@/src/types';
+import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 type Props = {
   total: number | null;
@@ -14,6 +14,7 @@ type Props = {
   meios: MeioRascunho[];
   onChange: (meios: MeioRascunho[]) => void;
   cartoes: CartaoConta[];
+  formas: FormaPagamento[];
   moeda: string;
   /** Texto do que falta para salvar (vem de erroDosMeios). */
   erro: string | null;
@@ -23,7 +24,7 @@ type Props = {
 // parcelas. O último meio é o que falta do total. As parcelas vêm divididas, com
 // os centavos na primeira, e podem ser acertadas uma a uma para bater com a nota.
 // Plano: docs/planos/compra-paga-por-dois-meios.md (workspace).
-export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, moeda, erro }: Props) {
+export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, formas, moeda, erro }: Props) {
   const [ajustando, setAjustando] = useState<number | null>(null);
   const valores = valoresDosMeios(total, meios);
 
@@ -54,7 +55,11 @@ export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, 
               contas={contasDoSeletor(cartoes)}
               moeda={moeda}
               contaSelecionadaId={m.cartaoContaId}
-              onSelect={(id) => mudar(i, { cartaoContaId: id })}
+              onSelect={(id) => {
+                // como no formulário comum: a forma acompanha a conta (sem correspondência, fica a que já estava)
+                const forma = formaDaConta(cartoes.find((c) => c.id === id), formas);
+                mudar(i, { cartaoContaId: id, ...(forma ? { formaPagamentoId: forma.id } : {}) });
+              }}
             />
             <Text style={styles.label}>{ultimo ? 'O resto' : 'Valor neste meio'}</Text>
             {ultimo ? (

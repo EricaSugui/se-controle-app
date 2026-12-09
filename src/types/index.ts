@@ -370,7 +370,7 @@ export type CompraEmGrupoInput = {
   acerto_eixo?: EixoAcerto | null;
   pagadores?: Pagador[] | null;
   total: number;
-  meios: { cartao_conta_id: number | null; valor: number; total_parcelas: number; parcelas?: number[] }[];
+  meios: { cartao_conta_id: number | null; forma_pagamento_id?: number | null; valor: number; total_parcelas: number; parcelas?: number[] }[];
 };
 
 export type Compra = CompraInput & {

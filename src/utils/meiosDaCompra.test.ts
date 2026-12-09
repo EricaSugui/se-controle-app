@@ -36,4 +36,10 @@ describe('compra paga por mais de um meio', () => {
       { cartao_conta_id: 2, valor: 40, total_parcelas: 2, parcelas: [20, 20] },
     ]);
   });
+
+  it('manda a forma de pagamento do meio quando há, e não manda quando não há', () => {
+    const r = meiosParaApi(100, [meio(1, 60, { formaPagamentoId: 7 }), meio(2, null)]);
+    expect(r[0]).toMatchObject({ cartao_conta_id: 1, forma_pagamento_id: 7 });
+    expect(r[1]).not.toHaveProperty('forma_pagamento_id');
+  });
 });

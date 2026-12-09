@@ -5,6 +5,8 @@ export const MAXIMO_DE_MEIOS = 3;
 
 export type MeioRascunho = {
   cartaoContaId: number | null;
+  /** Forma de pagamento: a que combina com a conta, escolhida ao trocar a conta; undefined = a que a parte já tinha. */
+  formaPagamentoId?: number | null;
   /** Último meio: ignorado, vale o resto. */
   valor: number | null;
   totalParcelas: string;
@@ -65,6 +67,7 @@ export function meiosParaApi(total: number, meios: MeioRascunho[]) {
   const valores = valoresDosMeios(total, meios);
   return meios.map((m, i) => ({
     cartao_conta_id: m.cartaoContaId,
+    ...(m.formaPagamentoId !== undefined ? { forma_pagamento_id: m.formaPagamentoId } : {}),
     valor: valores[i] as number,
     total_parcelas: quantasParcelas(m),
     ...(m.parcelas ? { parcelas: m.parcelas } : {}),

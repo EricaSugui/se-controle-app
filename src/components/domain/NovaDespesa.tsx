@@ -288,6 +288,7 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
             meios={meios}
             onChange={setMeios}
             cartoes={cartoes}
+            formas={formas}
             moeda={moedaDaCarteira}
             erro={erroDosMeios(totalDaCompra, meios)}
           />

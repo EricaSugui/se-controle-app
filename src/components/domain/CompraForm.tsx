@@ -11,7 +11,7 @@ import { ContextualHelp } from '@/src/components/ui/ContextualHelp';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaDaData } from '@/src/utils/competencia';
 import { soEspacoPessoal } from '@/src/utils/casas';
-import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ehCarteira, ficaNegativa, hojeLocal } from '@/src/utils/carteira';
+import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ehCarteira, formaDaConta, ficaNegativa, hojeLocal } from '@/src/utils/carteira';
 import {
   aplicarSugestao,
   confirmarManual,
@@ -52,20 +52,6 @@ const OPCOES_ACERTO_EIXO: { valor: EixoAcerto | null; label: string }[] = [
   { valor: 'competencia', label: 'Mês da despesa' },
   { valor: 'caixa', label: 'Por parcela' },
 ];
-
-function normalizarNomeFormaPagamento(nome: string): string {
-  return nome
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
-
-const NOMES_FORMA_POR_TIPO: Record<CartaoConta['tipo'], string> = {
-  credito: 'credito',
-  debito: 'debito',
-  aplicacao: 'aplicacao',
-  dinheiro: 'dinheiro',
-};
 
 type Props = {
   values: CompraFormValues;
@@ -172,11 +158,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
 
   function selecionarCartaoConta(id: number | null) {
     const cartao = cartoes.find((c) => c.id === id);
-    const formaCorrespondente = cartao == null
-      ? undefined
-      : formas.find((forma) =>
-          ehCarteira(cartao) ? forma.usa_carteira : normalizarNomeFormaPagamento(forma.nome) === NOMES_FORMA_POR_TIPO[cartao.tipo]
-        );
+    const formaCorrespondente = formaDaConta(cartao, formas);
 
     onChange({
       ...values,

@@ -75,6 +75,7 @@ export function ConjuntoEditor({ grupoId, onSalvo }: Props) {
         setMeios(g.partes.map((p) => ({
           id: p.id,
           cartaoContaId: p.cartao_conta_id,
+          formaPagamentoId: p.forma_pagamento_id,
           valor: p.valor,
           totalParcelas: String(p.total_parcelas),
           parcelas: p.parcelas.length > 1 ? p.parcelas.map((x) => x.valor) : null,
@@ -196,6 +197,7 @@ export function ConjuntoEditor({ grupoId, onSalvo }: Props) {
           meios={meios}
           onChange={(m) => setMeios(m as (MeioRascunho & { id?: number })[])}
           cartoes={cartoes}
+          formas={formas}
           moeda={moeda}
           erro={problema}
         />
