@@ -48,7 +48,9 @@ export function getCompra(id: number): Promise<Compra> {
   return api.get<Compra>(`/compras/${id}`);
 }
 
-export function createCompra(input: CompraInput): Promise<Compra> {
+/** `chaveDeEnvio`: UUID do lançamento; o reenvio devolve o mesmo resultado, sem duplicar. */
+export function createCompra(input: CompraInput, chaveDeEnvio?: string): Promise<Compra> {
+  if (chaveDeEnvio) return api.postWithHeaders<Compra>('/compras', input, { 'Idempotency-Key': chaveDeEnvio });
   return api.post<Compra>('/compras', input);
 }
 
