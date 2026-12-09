@@ -9,7 +9,8 @@ export function getMeta(id: number): Promise<Meta> {
   return api.get<Meta>(`/metas/${id}`);
 }
 
-export function createMeta(input: MetaInput): Promise<Meta> {
+export function createMeta(input: MetaInput, chaveDeEnvio?: string): Promise<Meta> {
+  if (chaveDeEnvio) return api.postWithHeaders<Meta>('/metas', input, { 'Idempotency-Key': chaveDeEnvio });
   return api.post<Meta>('/metas', input);
 }
 
