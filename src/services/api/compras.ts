@@ -89,6 +89,14 @@ export function getCompraEmGrupo(grupoId: string): Promise<CompraEmGrupo> {
 }
 
 /** Exclui todas as partes (a que já entrou num acerto gera estorno). */
+/** Edita o conjunto: campos comuns em todas as partes; cada meio pelo id da despesa (sem id = parte nova). */
+export function updateCompraEmGrupo(
+  grupoId: string,
+  input: Omit<CompraEmGrupoInput, 'meios'> & { meios: (CompraEmGrupoInput['meios'][number] & { id?: number })[] }
+): Promise<{ grupo_id: string; total: number; partes: Compra[] }> {
+  return api.put(`/compras/grupos/${grupoId}`, input);
+}
+
 export function deleteCompraEmGrupo(grupoId: string): Promise<void> {
   return api.delete<void>(`/compras/grupos/${grupoId}`);
 }

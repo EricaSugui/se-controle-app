@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MarcacaoFiscal, type MarcacaoAtual } from '@/src/components/domain/MarcacaoFiscal';
 import { useNaturezasFiscais } from '@/src/hooks/useNaturezasFiscais';
-import { decidirDespesaFiscal } from '@/src/services/api/fiscal';
+import { decidirConjuntoFiscal, decidirDespesaFiscal } from '@/src/services/api/fiscal';
 import { notificar } from '@/src/utils/confirmar';
 import { cores } from '@/src/theme/tokens';
 import type { MembroCasa } from '@/src/types';
@@ -13,6 +13,8 @@ type Props = {
   categoriaId: number | null;
   inicial: MarcacaoAtual;
   membros: MembroCasa[];
+  /** Compra paga por mais de um meio: a decisão vale para todas as partes. */
+  grupoId?: string | null;
 };
 
 /**
@@ -20,7 +22,7 @@ type Props = {
  * Vale na hora (não depende do Salvar da despesa, que recria as parcelas). A
  * seção some se o país da casa ainda não tem naturezas fiscais.
  */
-export function DedutivelDaDespesa({ compraId, casaId, categoriaId, inicial, membros }: Props) {
+export function DedutivelDaDespesa({ compraId, casaId, categoriaId, inicial, membros, grupoId = null }: Props) {
   const catalogo = useNaturezasFiscais(casaId);
   const [atual, setAtual] = useState<MarcacaoAtual>(inicial);
   const [salvando, setSalvando] = useState(false);
@@ -37,7 +39,7 @@ export function DedutivelDaDespesa({ compraId, casaId, categoriaId, inicial, mem
     setSalvando(true);
     setSalvo(false);
     try {
-      const gravada = await decidirDespesaFiscal(compraId, decisao);
+      const gravada = grupoId ? await decidirConjuntoFiscal(grupoId, decisao) : await decidirDespesaFiscal(compraId, decisao);
       setAtual({ fiscal_status: gravada.fiscal_status, natureza_fiscal_id: gravada.natureza_fiscal_id, beneficiario_id: gravada.beneficiario_id });
       setSalvo(true);
     } catch (e: unknown) {

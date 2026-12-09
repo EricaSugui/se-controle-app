@@ -1140,6 +1140,8 @@ export type Comprovante = ComprovanteSugestao & {
   casa_id: number;
   enviado_por_id: number | null;
   compra_id: number | null; // null = caixa de entrada
+  /** Só em GET /comprovantes?compra_id=: o arquivo é de outra parte da mesma compra paga por mais de um meio. */
+  de_outra_parte?: boolean;
   /** Só na lista dos ligados a despesas. */
   despesa_descricao?: string | null;
   despesa_data?: string | null; // AAAA-MM-DD
