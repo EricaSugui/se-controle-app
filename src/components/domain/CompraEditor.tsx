@@ -10,6 +10,7 @@ import { getMembros } from '@/src/services/api/casas';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { CompraForm, type CompraFormValues } from '@/src/components/domain/CompraForm';
 import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
+import { JuntarComOutraDespesa } from '@/src/components/domain/JuntarComOutraDespesa';
 import { ConjuntoEditor } from '@/src/components/domain/ConjuntoEditor';
 import { ComprovantesDaDespesa } from '@/src/components/domain/ComprovantesDaDespesa';
 import { DedutivelDaDespesa } from '@/src/components/domain/DedutivelDaDespesa';
@@ -332,6 +333,11 @@ function CompraEditorSimples({ id, onSalvo, onCarregado }: Props) {
         {salva && <ParcelasCanceladas compra={salva} parcelas={parcelas} moeda={moedaDaCasa} onMudou={carregar} />}
 
         {salva && <EstornoDaDespesa compra={salva} moeda={moedaDaCasa} cartoes={cartoes} onMudou={carregar} />}
+
+        {/* Só a despesa comum, ainda não acertada e sem estorno, pode ser juntada (o back confere o resto) */}
+        {salva && salva.pode_editar && !temEstorno && !temCanceladas && !salva.moeda_original && !(salva.em_acerto) && (
+          <JuntarComOutraDespesa compra={salva} moeda={moedaDaCasa} onJuntado={onSalvo} />
+        )}
 
         {/* Comprovantes não dependem do formulário: anexar e ver valem na hora */}
         {values.casaId != null && <ComprovantesDaDespesa compraId={id} casaId={values.casaId} />}

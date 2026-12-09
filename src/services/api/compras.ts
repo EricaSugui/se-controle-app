@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { Compra, CompraEmGrupo, CompraEmGrupoInput, CompraInput, CompraParaEstorno, Parcela, ParcelaCaixa } from '../../types';
+import type { Compra, CompraEmGrupo, PreviaDeJuntar, CompraEmGrupoInput, CompraInput, CompraParaEstorno, Parcela, ParcelaCaixa } from '../../types';
 
 /** Registra o que voltou de uma despesa (valor positivo); nasce uma despesa negativa ligada a ela. */
 export function registrarEstorno(
@@ -99,4 +99,18 @@ export function updateCompraEmGrupo(
 
 export function deleteCompraEmGrupo(grupoId: string): Promise<void> {
   return api.delete<void>(`/compras/grupos/${grupoId}`);
+}
+
+/** O que muda nas despesas que entram se forem juntadas; a principal manda. Sem gravar. */
+export function getPreviaDeJuntar(ids: number[], principalId: number): Promise<PreviaDeJuntar> {
+  return api.get<PreviaDeJuntar>(`/compras/grupos/juntar/previa?ids=${ids.join(',')}&principal=${principalId}`);
+}
+
+export function juntarCompras(
+  corpo: { compra_ids: number[]; principal_id: number },
+  chaveDeEnvio?: string
+): Promise<{ grupo_id: string }> {
+  const caminho = '/compras/grupos/juntar';
+  if (chaveDeEnvio) return api.postWithHeaders(caminho, corpo, { 'Idempotency-Key': chaveDeEnvio });
+  return api.post(caminho, corpo);
 }

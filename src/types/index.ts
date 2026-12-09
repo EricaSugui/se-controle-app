@@ -347,6 +347,13 @@ export type ParteDoGrupo = {
   pode_editar: boolean;
 };
 
+export type PreviaDeJuntar = {
+  principal_id: number;
+  grupo_id: string | null;
+  despesas: { id: number; conta: string | null; descricao: string | null }[];
+  mudancas: { compra_id: number; campo: string; rotulo: string; de: string; para: string }[];
+};
+
 export type CompraEmGrupo = {
   grupo_id: string;
   casa_id: number;
