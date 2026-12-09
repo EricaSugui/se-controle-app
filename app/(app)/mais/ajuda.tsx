@@ -54,6 +54,10 @@ const SECOES = [
     texto: 'Se o banco cobrou valor diferente do lançado, na revisão do extrato você pode corrigir o valor: a despesa antiga é cancelada e uma nova, com o valor certo, a substitui. No próximo acerto aparece "era tal valor, agora tal". Vale para despesa à vista; em despesa parcelada, exclua e lance de novo.',
   },
   {
+    titulo: 'Dívidas (consignado)',
+    texto: 'Em Mais → Dívidas, cadastre o que você recebeu, o número de parcelas e o valor de cada uma: o app mostra quanto vai de juros antes de salvar, quanto falta pagar e o total de juros do ano. A parcela vale como paga quando o vencimento chega, e você pode marcar ou desfazer à mão. A dívida é só sua, e por enquanto os juros não entram nos relatórios de despesas.',
+  },
+  {
     titulo: 'Relatórios',
     texto: 'Use os relatórios para acompanhar despesas por período, categoria e pessoa, além de consultar os fechamentos disponíveis.',
   },

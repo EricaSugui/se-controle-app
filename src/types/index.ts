@@ -1318,3 +1318,53 @@ export type ConferenciaDaImportacao = {
   conferencia: ConferenciaSaldo | null;
   motivo: 'fatura' | 'arquivo_sem_saldo' | null;
 };
+
+// Dívidas de parcelas iguais (consignado)
+export interface ParcelaDaDivida {
+  numero: number;
+  vencimento: string;
+  valor: number;
+  principal: number;
+  juros: number;
+  paga: boolean;
+  /** true se a situação vem só da data de vencimento */
+  automatica: boolean;
+}
+
+export interface Divida {
+  id: number;
+  tipo: 'consignado' | 'outro';
+  descricao: string;
+  moeda: string;
+  principal: number;
+  quantidade_parcelas: number;
+  valor_parcela: number;
+  primeiro_vencimento: string;
+  juros_total: number;
+  saldo_devedor: number;
+  parcelas_pagas: number;
+  proximo_vencimento: string | null;
+  parcelas: ParcelaDaDivida[];
+}
+
+export interface DividaInput {
+  descricao: string;
+  tipo?: 'consignado' | 'outro';
+  principal: number;
+  parcelas: number;
+  valor_parcela: number;
+  primeiro_vencimento: string;
+}
+
+export interface PreviaDeDivida {
+  juros_total: number;
+  total_a_pagar: number;
+  parcelas: Omit<ParcelaDaDivida, 'paga' | 'automatica'>[];
+}
+
+export interface JurosDoAno {
+  ano: number;
+  juros_do_ano: number;
+  juros_pagos: number;
+  juros_a_pagar: number;
+}

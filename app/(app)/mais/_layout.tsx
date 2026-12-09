@@ -50,6 +50,9 @@ export default function MaisLayout() {
       <Stack.Screen name="despesas-fixas/justificar" options={{ title: 'Justificar competência' }} />
       <Stack.Screen name="despesas-fixas/reajuste" options={{ title: 'Reajuste' }} />
 
+      <Stack.Screen name="dividas/index" options={{ title: 'Dívidas' }} />
+      <Stack.Screen name="dividas/nova" options={{ title: 'Nova dívida' }} />
+      <Stack.Screen name="dividas/[id]" options={{ title: 'Dívida' }} />
       <Stack.Screen name="metas/index" options={{ title: 'Metas' }} />
       <Stack.Screen name="metas/novo" options={{ title: 'Nova meta' }} />
       <Stack.Screen name="metas/[id]" options={{ title: 'Editar meta' }} />

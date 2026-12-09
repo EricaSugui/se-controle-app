@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
+import { DatePickerField } from '@/src/components/ui/DatePickerField';
+import { createDivida, getPreviaDeDivida } from '@/src/services/api/dividas';
+import { cores, raio } from '@/src/theme/tokens';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
+import { notificar } from '@/src/utils/confirmar';
+import { formatCurrency } from '@/src/utils/formatters';
+import type { DividaInput, PreviaDeDivida } from '@/src/types';
+
+export default function NovaDividaScreen() {
+  const [descricao, setDescricao] = useState('Consignado');
+  const [principal, setPrincipal] = useState<number | null>(null);
+  const [parcelas, setParcelas] = useState('');
+  const [valorParcela, setValorParcela] = useState<number | null>(null);
+  const [primeiro, setPrimeiro] = useState('');
+  const [previa, setPrevia] = useState<PreviaDeDivida | null>(null);
+  const [erroPrevia, setErroPrevia] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const chave = useRef(new ChaveDeEnvio());
+
+  const n = Number(parcelas);
+  const completo = principal !== null && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
+  const input: DividaInput | null = completo
+    ? { descricao: descricao.trim(), tipo: 'consignado', principal: principal!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
+    : null;
+
+  // mostra os juros assim que os dados estão completos, sem gravar nada
+  useEffect(() => {
+    setPrevia(null);
+    setErroPrevia(null);
+    if (!input) return;
+    let ativo = true;
+    getPreviaDeDivida(input)
+      .then((p) => ativo && setPrevia(p))
+      .catch((e: Error) => ativo && setErroPrevia(e.message));
+    return () => {
+      ativo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [principal, parcelas, valorParcela, primeiro]);
+
+  async function salvar() {
+    if (!input || !input.descricao) return;
+    setSalvando(true);
+    try {
+      const criada = await createDivida(input, chave.current.obter(input));
+      chave.current.renovar();
+      router.replace(`/(app)/mais/dividas/${criada.id}` as never);
+    } catch (e: unknown) {
+      notificar('Não foi possível salvar', mensagemDeErroAoSalvar(e));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  const pronto = !!input && !!input.descricao && !!previa && !salvando;
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.label}>Nome</Text>
+        <TextInput style={styles.input} value={descricao} onChangeText={setDescricao} maxLength={120} />
+
+        <Text style={styles.label}>Quanto você recebeu</Text>
+        <CurrencyInput value={principal} onChange={setPrincipal} />
+
+        <Text style={styles.label}>Número de parcelas</Text>
+        <TextInput style={styles.input} value={parcelas} onChangeText={(t) => setParcelas(t.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={3} />
+
+        <Text style={styles.label}>Valor de cada parcela</Text>
+        <CurrencyInput value={valorParcela} onChange={setValorParcela} />
+
+        <Text style={styles.label}>Vencimento da primeira parcela</Text>
+        <View>
+          <DatePickerField valor={primeiro} onSelecionar={setPrimeiro} />
+        </View>
+
+        {erroPrevia && <Text style={styles.erro}>{erroPrevia}</Text>}
+        {previa && (
+          <View style={styles.previa}>
+            <Text style={styles.previaRotulo}>Você vai pagar de juros</Text>
+            <Text style={styles.previaValor}>{formatCurrency(previa.juros_total)}</Text>
+            <Text style={styles.ajuda}>
+              Total a pagar: {formatCurrency(previa.total_a_pagar)}. O juro de cada parcela é calculado sobre o que ainda se deve,
+              por isso é maior no começo.
+            </Text>
+          </View>
+        )}
+
+        <Pressable style={[styles.botao, !pronto && styles.desabilitado]} disabled={!pronto} onPress={salvar}>
+          {salvando ? <ActivityIndicator color={cores.textoInverso} /> : <Text style={styles.botaoTexto}>Salvar dívida</Text>}
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container:    { padding: 24, gap: 8 },
+  label:        { fontSize: 14, color: '#555', marginTop: 10 },
+  input:        { borderWidth: 1, borderColor: '#ccc', borderRadius: raio.md, padding: 10, fontSize: 16 },
+  previa:       { backgroundColor: cores.primariaSuave, borderRadius: raio.md, padding: 16, gap: 4, marginTop: 14 },
+  previaRotulo: { color: cores.textoMedio, fontSize: 13 },
+  previaValor:  { color: cores.textoForte, fontSize: 24, fontWeight: '700' },
+  ajuda:        { fontSize: 13, color: '#777' },
+  erro:         { color: '#c62828', fontSize: 13, marginTop: 8 },
+  botao:        { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center', marginTop: 16 },
+  desabilitado: { opacity: 0.5 },
+  botaoTexto:   { color: cores.textoInverso, fontWeight: '600', fontSize: 15 },
+});
