@@ -618,10 +618,23 @@ export type TipoAvisoAcerto =
   | 'rateio_nao_soma_100'
   | 'combinado_nao_soma_100';
 
+// Por que a despesa aparece no aviso. Os três primeiros a deixam FORA DA CONTA (não entra no
+// snapshot da confirmação e segue editável); rateio_nao_soma_100 só normaliza os percentuais.
+export type MotivoDespesaDoAviso = 'sem_conta' | 'mes_sem_combinado' | 'divisao_invalida' | 'rateio_nao_soma_100';
+
+export type DespesaDoAviso = {
+  compra_id: number;
+  data: string;
+  descricao: string;
+  valor: number;
+  motivo: MotivoDespesaDoAviso;
+};
+
 export type AvisoAcerto = {
   tipo: TipoAvisoAcerto;
   mensagem: string;
   quantidade: number;
+  despesas?: DespesaDoAviso[]; // ausente em back antigo e em combinado_nao_soma_100
 };
 
 export type AcertoContas = {
