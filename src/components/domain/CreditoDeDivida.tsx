@@ -5,7 +5,7 @@ import { cores } from '@/src/theme/tokens';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import type { Divida } from '@/src/types';
 
-export type EscolhaDeDivida = { dividaId: number; parcela: number | null; antecipacaoId?: number | null };
+export type EscolhaDeDivida = { dividaId: number; parcela: number | null; antecipacaoId?: number | null; entrada?: boolean };
 type Escolha = EscolhaDeDivida;
 
 /**
@@ -50,9 +50,19 @@ export function CreditoDeDivida({
             >
               <Text style={styles.titulo}>{d.descricao}</Text>
               <Text style={styles.ajuda}>
-                {saida ? `${d.parcelas_pagas} de ${d.quantidade_parcelas} parcelas pagas · toque para escolher a parcela ou a quitação` : `Recebido ${formatCurrency(d.principal)} · ${d.quantidade_parcelas} parcelas`}
+                {saida ? `${d.parcelas_pagas} de ${d.quantidade_parcelas} parcelas pagas · toque para escolher a parcela, a quitação${d.tipo === 'fatura' ? ' ou a entrada' : ''}` : `Recebido ${formatCurrency(d.principal)} · ${d.quantidade_parcelas} parcelas`}
               </Text>
             </Pressable>
+            {saida && aberta === d.id && d.tipo === 'fatura' && (
+              <Pressable
+                style={[styles.parcela, ativa && escolha?.entrada === true && styles.ativo]}
+                onPress={() => onEscolher({ dividaId: d.id, parcela: null, antecipacaoId: null, entrada: true })}
+                accessibilityRole="button"
+              >
+                <Text style={styles.titulo}>Entrada do parcelamento</Text>
+                <Text style={styles.ajuda}>cobrada na fatura a vencer; não é gasto novo</Text>
+              </Pressable>
+            )}
             {saida && aberta === d.id &&
               (d.antecipacoes ?? []).map((a) => (
                 <Pressable

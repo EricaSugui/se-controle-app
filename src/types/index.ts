@@ -1127,7 +1127,7 @@ export type DecisaoMovimentoInput =
   | { transferencia_manual: { movimento_id: number } | { transferencia_id: number } }
   | { motivo: Exclude<MotivoSemLancamento, 'divida'>; nota?: string | null }
   // crédito de uma dívida: o dinheiro do empréstimo que entrou na conta (não é receita)
-  | { motivo: 'divida'; divida_id: number; parcela?: number | null; antecipacao_id?: number | null; nota?: string | null };
+  | { motivo: 'divida'; divida_id: number; parcela?: number | null; antecipacao_id?: number | null; entrada?: boolean; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
 // A nota (foto ou PDF) guardada junto da despesa. Os campos de valor, data,

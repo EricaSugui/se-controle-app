@@ -631,9 +631,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
         <View style={styles.bloco}>
           <CreditoDeDivida saida={saida} contaId={contaId} escolha={escolhaDivida} onEscolher={setEscolhaDivida} />
           <Rodape
-            podeConcluir={escolhaDivida !== null && (!saida || escolhaDivida.parcela !== null || escolhaDivida.antecipacaoId != null) && !gravando}
+            podeConcluir={escolhaDivida !== null && (!saida || escolhaDivida.parcela !== null || escolhaDivida.antecipacaoId != null || escolhaDivida.entrada === true) && !gravando}
             gravando={gravando}
-            onConcluir={() => gravar({ motivo: 'divida', divida_id: escolhaDivida!.dividaId, parcela: escolhaDivida!.parcela, antecipacao_id: escolhaDivida!.antecipacaoId ?? null })}
+            onConcluir={() => gravar({ motivo: 'divida', divida_id: escolhaDivida!.dividaId, parcela: escolhaDivida!.parcela, antecipacao_id: escolhaDivida!.antecipacaoId ?? null, entrada: escolhaDivida!.entrada === true })}
             onVoltar={() => setModo('escolher')}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}
