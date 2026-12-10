@@ -189,17 +189,18 @@ export function ConjuntoEditor({ grupoId, onSalvo }: Props) {
           cartoes={cartoes}
           formas={formas}
           semMeio
-        />
-
-        <MeiosDaCompra
-          total={total}
-          onTotalChange={setTotal}
-          meios={meios}
-          onChange={(m) => setMeios(m as (MeioRascunho & { id?: number })[])}
-          cartoes={cartoes}
-          formas={formas}
-          moeda={moeda}
-          erro={problema}
+          aposPagamento={
+            <MeiosDaCompra
+              total={total}
+              onTotalChange={setTotal}
+              meios={meios}
+              onChange={(m) => setMeios(m as (MeioRascunho & { id?: number })[])}
+              cartoes={cartoes}
+              formas={formas}
+              moeda={moeda}
+              erro={problema}
+            />
+          }
         />
 
         {/* o arquivo fica ligado a uma parte e aparece em todas */}

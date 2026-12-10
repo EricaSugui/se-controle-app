@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MonthPicker } from '@/src/components/ui/MonthPicker';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
@@ -67,9 +67,11 @@ type Props = {
   semCarteiraAntes?: boolean;
   // compra paga por mais de um meio: esconde moeda, valor, parcelas, conta e forma
   semMeio?: boolean;
+  /** Logo depois do pagamento (ou no lugar dele, com semMeio): os meios e o "pagar com mais de um meio". */
+  aposPagamento?: ReactNode;
 };
 
-export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false, semMeio = false }: Props) {
+export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false, semMeio = false, aposPagamento }: Props) {
   const [seletorCompetenciaVisivel, setSeletorCompetenciaVisivel] = useState(false);
   // à vista ou parcelado: estado da tela, para o campo não sumir enquanto a pessoa digita "12"
   const [parcelado, setParcelado] = useState(Number(values.totalParcelas) > 1);
@@ -378,6 +380,8 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
 
         </>
       )}
+
+      {aposPagamento}
 
       <Text style={styles.label}>Data</Text>
       <DatePickerField
