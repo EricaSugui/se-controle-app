@@ -8,6 +8,7 @@ import type {
   DespesaParaVincular,
   ExclusaoImportacao,
   EventoDaTransferencia,
+  FaturaCandidata,
   FiltroRevisao,
   ImportacaoExtratoListada,
   OpcaoDeAcerto,
@@ -50,6 +51,16 @@ export function getRevisaoImportacao(id: number, filtro: FiltroRevisao = 'todos'
 
 export function decidirMovimento(id: number, decisao: DecisaoMovimentoInput): Promise<{ id: number; avisos: string[] }> {
   return api.put<{ id: number; avisos: string[] }>(`/movimentos-bancarios/${id}/decisao`, decisao);
+}
+
+/** As faturas que uma saída pode ter pago (back 3.62.0). */
+export function getFaturasCandidatas(movimentoId: number): Promise<{ candidatas: FaturaCandidata[]; sugerida: number | null }> {
+  return api.get<{ candidatas: FaturaCandidata[]; sugerida: number | null }>(`/movimentos-bancarios/${movimentoId}/faturas-candidatas`);
+}
+
+/** Liga (ou, com null, solta) a fatura de uma saída já marcada como pagamento de fatura. */
+export function ligarFaturaPaga(movimentoId: number, faturaId: number | null): Promise<{ id: number; fatura_id: number | null; avisos: string[] }> {
+  return api.put<{ id: number; fatura_id: number | null; avisos: string[] }>(`/movimentos-bancarios/${movimentoId}/fatura`, { fatura_id: faturaId });
 }
 
 export function getComprasParaEstorno(movimentoId: number, busca = ''): Promise<CompraParaEstorno[]> {

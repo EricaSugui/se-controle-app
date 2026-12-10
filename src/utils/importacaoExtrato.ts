@@ -2,6 +2,7 @@
 // docs/planos/importacao-extrato-p4a.md, seções 5 e 8.
 
 import { situacaoDosVinculos } from './vinculosDaLinha';
+import { rotuloDaFatura } from './pagamentoDeFatura';
 import { situacaoCurta,textoDoOutroLado, tituloDaTransferencia, tituloDoPar } from './transferencia';
 import type {
   CandidatoMovimento,
@@ -231,7 +232,9 @@ export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}, entrada =
   switch (s.decisao) {
     case 'sem_lancamento': {
       const motivo = ROTULO_MOTIVO[s.motivo];
-      return s.origem === 'memoria' ? `Como da última vez: ${motivo.toLowerCase()}${s.nota ? ` (${s.nota})` : ''}` : motivo;
+      // a fatura que a saída paga, quando a escolha é clara (back 3.62.0)
+      const fatura = s.fatura ? `: ${rotuloDaFatura(s.fatura)}` : '';
+      return s.origem === 'memoria' ? `Como da última vez: ${motivo.toLowerCase()}${fatura}${s.nota ? ` (${s.nota})` : ''}` : `${motivo}${fatura}`;
     }
     case 'acerto':
       return 'Parece um pagamento de acerto já registrado';

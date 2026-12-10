@@ -11,6 +11,9 @@ import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar
 import { PagamentoDeAcerto } from '@/src/components/domain/PagamentoDeAcerto';
 import { TransferenciaEntreContas } from '@/src/components/domain/TransferenciaEntreContas';
 import { HistoricoDaTransferencia } from '@/src/components/domain/HistoricoDaTransferencia';
+import { FaturaDoPagamento } from '@/src/components/domain/FaturaDoPagamento';
+import { ligarFaturaPaga } from '@/src/services/api/importacoesExtrato';
+import { cabeFaturaPaga, rotuloDaFatura } from '@/src/utils/pagamentoDeFatura';
 import { cabePagamentoDeAcerto } from '@/src/utils/pagamentoDeAcerto';
 import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaDiferenca, textoDaSituacao, textoDeDesfazer, type EscolhaInicial } from '@/src/utils/transferencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
@@ -41,7 +44,7 @@ import type { CasaParaAcerto, ContaDeTransferencia, DecisaoMovimentoInput, Despe
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
 // só sugerem — a pessoa confirma.
 
-type Modo = 'escolher' | 'criar' | 'ligar_outra' | 'criar_outra' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento' | 'divida';
+type Modo = 'escolher' | 'criar' | 'ligar_outra' | 'criar_outra' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento' | 'divida' | 'fatura_paga';
 
 // compra e receita têm numeração própria: o candidato se identifica pelos dois
 const chaveDoCandidato = (c: { tipo: string; id: number }) => `${c.tipo}-${c.id}`;
@@ -119,7 +122,9 @@ function resumoDecisao(m: MovimentoRevisao): string {
     const rotulo = d.divida_antecipacao ? 'Quitação antecipada da dívida' : d.divida_parcela ? `Parcela ${d.divida_parcela} da dívida` : 'Crédito de dívida';
     return `${rotulo}${d.divida_descricao ? `: ${d.divida_descricao}` : ''}${d.nota ? ` (${d.nota})` : ''}`;
   }
-  return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
+  // a fatura que a saída pagou (back 3.62.0)
+  const fatura = d.motivo === 'fatura' && d.fatura_paga ? `: ${rotuloDaFatura(d.fatura_paga)}` : '';
+  return `${ROTULO_MOTIVO[d.motivo]}${fatura}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
 export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onLigar, onLigarVarias, onSoltarDespesa, onAtualizar, onSoltar, irParaProxima, onAlternarProxima }: Props) {
@@ -147,6 +152,12 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     setModo('transferencia');
   }
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
+  // pagamento de fatura: a fatura que a saída pagou (a sugerida, se a escolha for clara)
+  const comFatura = cabeFaturaPaga(m, contaTipo);
+  const faturaSugerida = m.sugestoes.find((s) => s.decisao === 'sem_lancamento' && s.motivo === 'fatura' && s.fatura_id != null);
+  const [faturaId, setFaturaId] = useState<number | null>(
+    faturaSugerida && 'fatura_id' in faturaSugerida ? faturaSugerida.fatura_id ?? null : null
+  );
   const [escolhaDivida, setEscolhaDivida] = useState<EscolhaDeDivida | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
@@ -170,6 +181,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     if (s.decisao === 'sem_lancamento') {
       setMotivo(s.motivo);
       setNota(s.nota ?? '');
+      if (s.fatura_id != null) setFaturaId(s.fatura_id);
       setModo('sem_lancamento');
       return;
     }
@@ -317,6 +329,37 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     );
   }
 
+  // já marcada como pagamento de fatura: ligar, trocar ou soltar a fatura sem refazer a decisão
+  const ehPagamentoDeFatura = comFatura && m.decisao?.tipo === 'sem_lancamento' && m.decisao.motivo === 'fatura' && 'fatura_paga' in m.decisao;
+  async function salvarFaturaPaga() {
+    setGravando(true);
+    try {
+      const { avisos } = await ligarFaturaPaga(m.id, faturaId);
+      if (avisos.length > 0) notificar('Salvo', avisos.join('\n'));
+      setModo('escolher');
+      onAtualizar?.();
+    } catch (e: unknown) {
+      notificar('Não deu para salvar', mensagemDeErroAoSalvar(e));
+    } finally {
+      setGravando(false);
+    }
+  }
+
+  if (m.status === 'resolvido' && modo === 'fatura_paga') {
+    return (
+      <ScrollView contentContainerStyle={styles.container}>
+        {evidencia}
+        <FaturaDoPagamento movimentoId={m.id} escolha={faturaId} onEscolher={setFaturaId} />
+        <Pressable style={[styles.botao, gravando && styles.botaoDesabilitado]} disabled={gravando} onPress={salvarFaturaPaga}>
+          {gravando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Salvar</Text>}
+        </Pressable>
+        <Pressable onPress={() => setModo('escolher')}>
+          <Text style={styles.link}>‹ Voltar</Text>
+        </Pressable>
+      </ScrollView>
+    );
+  }
+
   if (m.status === 'resolvido') {
     return (
       <ScrollView contentContainerStyle={styles.container}>
@@ -365,6 +408,18 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               <Text style={styles.opcaoTexto}>Ainda não está no Tenência. O valor já vem com o que falta.</Text>
             </Pressable>
           </View>
+        )}
+        {ehPagamentoDeFatura && m.decisao?.tipo === 'sem_lancamento' && (
+          <Pressable
+            style={styles.opcao}
+            onPress={() => {
+              setFaturaId(m.decisao?.tipo === 'sem_lancamento' ? m.decisao.fatura_paga?.fatura_id ?? null : null);
+              setModo('fatura_paga');
+            }}
+          >
+            <Text style={styles.opcaoTitulo}>{m.decisao.fatura_paga ? 'Trocar a fatura' : 'Dizer qual fatura foi paga'}</Text>
+            <Text style={styles.opcaoTexto}>A fatura soma os pagamentos e mostra quanto falta.</Text>
+          </Pressable>
         )}
         {semOutraConta && (
           <Pressable style={styles.opcao} onPress={() => abrirTransferencia()}>
@@ -648,6 +703,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               <Text style={styles.candidatoTitulo}>{ROTULO_MOTIVO[mot]}</Text>
             </Pressable>
           ))}
+          {comFatura && motivo === 'fatura' && (
+            <FaturaDoPagamento movimentoId={m.id} candidatas={m.faturas_candidatas} escolha={faturaId} onEscolher={setFaturaId} />
+          )}
           {comTransferencia && motivo === 'transferencia' && (
             <Text style={styles.ajuda}>
               Assim o saldo da outra conta não muda. Se ela está no Tenência, use "Transferência ou repasse".
@@ -657,7 +715,13 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           <Rodape
             podeConcluir={motivo != null && !gravando}
             gravando={gravando}
-            onConcluir={() => gravar({ motivo: motivo as Exclude<MotivoSemLancamento, 'divida'>, nota: nota.trim() || null })}
+            onConcluir={() =>
+              gravar({
+                motivo: motivo as Exclude<MotivoSemLancamento, 'divida'>,
+                nota: nota.trim() || null,
+                ...(comFatura && motivo === 'fatura' ? { fatura_id: faturaId } : {}),
+              })
+            }
             onVoltar={() => setModo('escolher')}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}

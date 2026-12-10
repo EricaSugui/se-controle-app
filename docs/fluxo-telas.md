@@ -211,6 +211,14 @@ relatórios, convidar) e Você (perfil, ajuda, administração). Cada card tem
   e **não é gasto nem receita** (motivo e observação). Depois de decidir,
   vai para o próximo (opcional) e pode desfazer. Na fatura, o topo mostra a
   **conferência** do total do banco com o da fatura do Tenência.
+  **Pagamento de fatura** (back 3.62.0): numa saída da conta marcada como
+  pagamento de fatura, o painel pergunta **qual fatura foi paga**, com as
+  faturas dos cartões que vencem perto (a sugerida já marcada, quando o nome
+  do cartão está no extrato ou o valor é o que falta) e "Sem fatura" (cartão
+  fora do Tenência). Resolvida, a linha mostra a fatura e permite trocar. A
+  **tela da fatura** (Cartões e contas → faturas) mostra a situação (em
+  aberto, paga em parte, paga, parcelada, paga a mais), os pagamentos
+  ligados (soltar) e "Ligar pagamento do extrato".
 - **Comprovantes** — a **caixa de entrada**: notas (foto ou PDF) guardadas
   que ainda não têm despesa. Escolhe a casa, **anexa um arquivo** ou **tira
   uma foto** (no celular abre a câmera). Imagem, da câmera ou escolhida,
