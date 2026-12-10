@@ -80,10 +80,25 @@ com Receitas e com "Despesas fixas".
   da fatura que vence no mês), mostrada pela **data da compra**, como a
   fatura nos apps de banco ("2/3"). Celular: agrupada por dia (total do
   dia; "Hoje"/"Ontem" só no mês atual), linha compacta com ›, e o toque abre
-  a janela de detalhes com Editar e Excluir. Desktop: tabela ordenável e
-  edição em painel lateral. Lançamentos vinculados a conta recorrente
-  levam o ↻. A tela de edição também tem **Excluir despesa** (com
-  confirmação), para quem chegou a ela por outro caminho.
+  a janela de detalhes com **Ver detalhes**, Editar e Excluir. Desktop:
+  tabela ordenável; a **linha inteira abre a leitura** (no painel ao lado na
+  tela larga), e a linha tem os links **Ver**, **Editar** e **Excluir**.
+  Lançamentos vinculados a conta recorrente levam o ↻.
+- **Editar, por situação:** quem não lançou nem administra a casa não vê
+  Editar nem Excluir (o motivo aparece). Despesa que **já entrou num
+  acerto** não se edita: à vista, o Editar vira **Corrigir valor** (a antiga
+  fica cancelada, entra outra, e o próximo acerto ajusta); parcelada ou em
+  outra moeda, só excluindo e lançando de novo. Excluir uma despesa acertada
+  avisa que ela não some: fica cancelada, e o próximo acerto ajusta.
+- **Leitura da despesa** (`/despesas/[id]`, `DespesaLeitura`): tudo o que o
+  app sabe, sem formulário: pagamento (forma, conta, cada parcela com data e
+  fatura, canceladas, as partes da compra paga por mais de um meio), quando,
+  casa e acerto (quem paga, como entra no acerto, em que acerto entrou),
+  estornos, comprovantes, imposto de renda e origem (conta recorrente, quem
+  lançou e quando). Registrar estorno e anexar comprovante se faz dali. Os
+  links de outras telas (acerto, conferência de saldo, estornos) abrem a
+  leitura. O formulário fica em `/despesas/[id]/editar`, que também tem
+  **Excluir despesa** (com confirmação).
 - **Nova despesa** (formulário único, `NovaDespesa`): no topo, a pergunta
   opcional "É pagamento de uma conta recorrente?". Ligada, funciona como um
   campo de seleção: a lista (mês de referência com ‹ ›, busca, situação de
