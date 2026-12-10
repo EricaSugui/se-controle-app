@@ -172,6 +172,12 @@ os avisos de configuração incompleta (cartão sem conta de débito, contrato
 sem meio padrão etc.) — guiam, não bloqueiam.
 
 ### 5. Mais (hub de gestão)
+A tela abre em **cards por grupo**: Planejamento (despesas fixas, receitas
+fixas, metas, dívidas), Contas e documentos (cartões e contas, importar
+extrato, comprovantes, imposto de renda), Casa (gerenciar casas, repasses,
+relatórios, convidar) e Você (perfil, ajuda, administração). No celular, 3
+por linha, com ícone e nome; em telas maiores, 3 ou 4 por linha, com uma
+linha dizendo para que serve. **Sair** fica no pé, discreto.
 - **Metas** — lista, criação e edição.
 - **Cartões e contas** — lista, novo, detalhe; **faturas** do cartão. **Moeda da conta** (cabeçalho `conta-com-moeda`): o cadastro escolhe a moeda (reais por padrão), a lista mostra a moeda fora de reais e esconde "Conferir saldo"; conta em outra moeda não entra na importação de extrato, só se compartilha com casa da mesma moeda, e os seletores de conta de despesa, receita e contratos mostram só as contas da moeda da casa. **Espaço por moeda** (cabeçalho `espaco-por-moeda`): ao cadastrar uma conta própria numa moeda em que a pessoa não tem casa, o app avisa, confirma e cria o espaço pessoal daquela moeda ("Espaço dólar" etc.) antes de gravar a conta; com casa na moeda (fora de reais), mostra onde a conta fica disponível. O espaço extra aparece com o próprio nome nos seletores, logo depois de "Pessoal"
   (lista e detalhe); **visibilidade/compartilhamento** com casas
@@ -227,7 +233,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   → Grupos → Envio de comprovantes); quem não está vê só o aviso, e continua
   vendo e apagando o que já enviou. **Apagar para sempre** é só de quem
   enviou; o admin da casa arquiva.
-- **Meus comprovantes** — tudo o que a pessoa enviou, agrupado por casa, com
+- **Meus comprovantes** (link no pé de Comprovantes; não tem card próprio em
+  Mais) — tudo o que a pessoa enviou, agrupado por casa, com
   **Baixar tudo (ZIP)** e por casa. Em casa de onde saiu: ver, baixar, deixar
   privado e apagar, sem os dados da despesa.
 - **Imposto de renda** — revisão das despesas **dedutíveis** do ano (hoje o
