@@ -165,6 +165,17 @@ export type SaqueOuDeposito = {
   pode_desfazer: boolean;
 };
 
+/** Uma correção do valor na mão da carteira (GET /cartoes-contas/:id/ajustes-da-carteira). */
+export type AjusteDaCarteira = {
+  id: number;
+  valor_anterior: number | null;
+  valor_novo: number;
+  esperado: number | null; // o que o Tenência esperava na mão naquela hora
+  diferenca: number | null; // valor_novo - esperado: positivo sobrou, negativo faltou
+  feito_por_nome: string | null;
+  criado_em: string;
+};
+
 export type PapelNaConta = 'titular' | 'gestor';
 
 export type CartaoConta = CartaoContaInput & {
@@ -593,7 +604,7 @@ export type ContaProjetada = {
   conta: {
     id: number;
     nome: string;
-    tipo: 'debito' | 'aplicacao';
+    tipo: 'debito' | 'aplicacao' | 'dinheiro'; // dinheiro: a própria carteira (app com a capacidade carteira)
     titular_id: number;
     titular_nome: string;
   };

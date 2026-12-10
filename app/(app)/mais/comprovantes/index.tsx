@@ -19,6 +19,7 @@ import { casaInicial, soEspacoPessoal } from '@/src/utils/casas';
 import { comQuantidade, legendaDaDespesa, primeiro, selosDaCaixa, selosDeLeitura } from '@/src/utils/comprovantes';
 import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
+import { esquecerRecebido, useArquivoRecebido } from '@/src/utils/arquivoRecebido';
 import { notificar } from '@/src/utils/confirmar';
 import { cores, raio } from '@/src/theme/tokens';
 import type { CasaDashboard, Comprovante } from '@/src/types';
@@ -142,6 +143,13 @@ export default function ComprovantesScreen() {
   }, [recarregar]);
 
   const { enviando, anexar, pergunta, recorte } = useEnvioComprovante(casaId, null, aposEnvio);
+  // arquivo que chegou pelo menu de compartilhar do Android
+  const recebido = useArquivoRecebido();
+  async function guardarRecebido() {
+    if (!recebido) return;
+    await anexar(false, recebido);
+    esquecerRecebido();
+  }
 
   const aposLigar = useCallback(
     (id: number) => {
@@ -196,6 +204,18 @@ export default function ComprovantesScreen() {
       {casaId != null && <PreferenciaDeComprovantes casaId={casaId} aoMudar={() => setPreferencia((v) => v + 1)} />}
 
       {/* a chave faz o aviso do envio acompanhar a preferência recém-mudada */}
+      {recebido && casaId != null && (
+        <View style={styles.recebido}>
+          <Text style={styles.legenda}>Arquivo recebido: {recebido.nome}</Text>
+          <Pressable style={[styles.botaoRecebido, enviando && { opacity: 0.5 }]} disabled={enviando} onPress={guardarRecebido}>
+            <Text style={styles.botaoRecebidoTexto}>Guardar nesta casa</Text>
+          </Pressable>
+          <Pressable onPress={esquecerRecebido}>
+            <Text style={styles.link}>Não usar este arquivo</Text>
+          </Pressable>
+        </View>
+      )}
+
       <BotoesAnexarComprovante key={preferencia} casaId={casaId} enviando={enviando} onAnexar={anexar} />
       <RecorteDaFoto pedido={recorte} />
       <ComprovanteRepetidoSheet pergunta={pergunta} />
@@ -309,6 +329,10 @@ const styles = StyleSheet.create({
   titulo:         { fontSize: 14, fontWeight: '600', color: cores.textoMedio, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 8 },
   vazio:          { fontSize: 14, color: cores.textoSuave },
   bloco:          { gap: 14 },
+  recebido:       { borderWidth: 1, borderColor: cores.primaria, borderRadius: raio.md, padding: 14, gap: 8 },
+  botaoRecebido:  { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 12, alignItems: 'center' },
+  botaoRecebidoTexto: { color: cores.textoInverso, fontWeight: '600' },
+  link:           { color: cores.primaria, fontWeight: '600', textAlign: 'center' },
   ligado:         { gap: 4 },
   agora:          { color: cores.primaria },
   legenda:        { fontSize: 13, fontWeight: '600', color: cores.textoMedio },

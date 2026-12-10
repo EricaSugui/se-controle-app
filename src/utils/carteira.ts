@@ -1,7 +1,7 @@
 // Carteira de dinheiro vivo: o que a tela de despesa oferece e o que mostra.
 // A conta 'dinheiro' vem do back só para quem é titular ou foi autorizado.
 
-import type { CartaoConta, FormaPagamento, SaqueOuDeposito, SaqueOuDepositoInput, TipoDeSaque } from '@/src/types';
+import type { AjusteDaCarteira, CartaoConta, FormaPagamento, SaqueOuDeposito, SaqueOuDepositoInput, TipoDeSaque } from '@/src/types';
 import { formatCurrency } from './formatters';
 
 export const ehCarteira = (conta: Pick<CartaoConta, 'tipo'> | undefined): boolean => conta?.tipo === 'dinheiro';
@@ -46,6 +46,15 @@ export function textoDaDiferenca(saldo: number | null, naMao: number | null, moe
   if (diferenca === 0) return null;
   const quanto = formatCurrency(Math.abs(diferenca), moeda);
   return `Pelo que está lançado, seriam ${formatCurrency(saldo, moeda)}. ${diferenca < 0 ? 'Faltam' : 'Sobram'} ${quanto}.`;
+}
+
+/** O que uma correção do valor na mão mudou, para o histórico. */
+export function textoDoAjuste(a: Pick<AjusteDaCarteira, 'valor_novo' | 'esperado' | 'diferenca'>, moeda: string): string {
+  const novo = formatCurrency(a.valor_novo, moeda);
+  if (a.esperado === null || a.diferenca === null) return `Primeiro valor: ${novo}`;
+  if (a.diferenca === 0) return `${novo}, batia com o lançado`;
+  const quanto = formatCurrency(Math.abs(a.diferenca), moeda);
+  return `${novo} (esperado ${formatCurrency(a.esperado, moeda)}: ${a.diferenca < 0 ? 'faltavam' : 'sobravam'} ${quanto})`;
 }
 
 // quem lança depois de corrigir descontaria o mesmo gasto duas vezes
