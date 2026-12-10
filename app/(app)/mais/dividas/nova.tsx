@@ -62,8 +62,9 @@ export default function NovaDividaScreen() {
     setDescricao((atual) => (Object.values(NOMES).includes(atual) ? NOMES[t] : atual));
   }
 
-  // parcelamento de fatura com entrada: a entrada sai da conta corrente à parte, só o restante vira dívida
-  const financiado = principal === null ? null : tipo === 'fatura' ? principal - (entrada ?? 0) : principal;
+  // o valor é o que o banco financiou (no parcelamento de fatura, o crédito do parcelamento): a entrada, se houve, já ficou
+  // de fora dele (voltou como crédito na fatura) e não entra na conta dos juros
+  const financiado = principal;
   const completo = (tipo === 'consignado' || contaId !== null) && financiado !== null && financiado > 0 && !(tipo === 'fatura' && entrada && !entradaData) && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
   const input: DividaInput | null = completo
     ? { descricao: descricao.trim(), tipo, cartao_conta_id: tipo === 'consignado' ? null : contaId, fatura_id: tipo === 'fatura' ? faturaId : null, entrada: tipo === 'fatura' && entrada ? entrada : null, entrada_data: tipo === 'fatura' && entrada ? entradaData : null, casa_id: tipo === 'banco' ? casaId : null, principal: financiado!, parcelas: n, valor_parcela: valorParcela!, primeiro_vencimento: primeiro }
@@ -142,11 +143,11 @@ export default function NovaDividaScreen() {
         <Text style={styles.label}>Nome</Text>
         <TextInput style={styles.input} value={descricao} onChangeText={setDescricao} maxLength={120} />
 
-        <Text style={styles.label}>{tipo === 'fatura' ? 'Total que você parcelou (fatura atual ou várias faturas)' : 'Quanto você recebeu'}</Text>
+        <Text style={styles.label}>{tipo === 'fatura' ? 'Valor financiado (o que o banco parcelou, já sem a entrada)' : 'Quanto você recebeu'}</Text>
         <CurrencyInput value={principal} onChange={setPrincipal} />
         {tipo === 'fatura' && (
           <>
-            <Text style={styles.label}>Entrada (se o banco pediu)</Text>
+            <Text style={styles.label}>Entrada (opcional, só para a projeção)</Text>
             <CurrencyInput value={entrada} onChange={setEntrada} />
             {!!entrada && (
               <>
@@ -157,8 +158,7 @@ export default function NovaDividaScreen() {
               </>
             )}
             <Text style={styles.ajuda}>
-              {entrada ? `O banco debita a entrada da sua conta corrente; ela vale como pagamento da fatura e não é gasto novo. Entram na dívida ${formatCurrency(financiado ?? 0)}. ` : ''}
-              Sem entrada, deixe em branco e informe a primeira parcela no mês seguinte.
+              A entrada é opcional e não entra na conta dos juros: o banco a debita da sua conta corrente, ela volta como crédito na fatura e vale como pagamento. Informe-a só para a projeção. Sem entrada, deixe em branco.
             </Text>
           </>
         )}
