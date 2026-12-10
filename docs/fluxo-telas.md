@@ -148,6 +148,13 @@ Espelho de Despesas (simetria entre receitas e despesas).
   por dia e detalhes no celular, tabela e painel lateral no desktop). Caixa:
   receitas com data no mês, pela data do recebimento (sem data ficam de
   fora). Linha: valor, descrição (ou a origem) e, abaixo, origem e pessoa.
+  Como em Despesas, a linha da tabela abre a **leitura**, com os links Ver,
+  Editar e Excluir, e o quadro do celular tem **Ver detalhes**. Receita não
+  entra em acerto: com permissão, sempre se edita.
+- **Leitura da receita** (`/receitas/[id]`, `ReceitaLeitura`): líquido,
+  descontos, bruto, outra moeda e conta onde entrou; data e competência;
+  casa, quem recebeu e origem; receita recorrente, quem lançou e quando.
+  O formulário fica em `/receitas/[id]/editar`.
 - **Nova receita** (formulário único, `NovaReceita`): no topo, "É
   recebimento de uma receita recorrente?", mesmo seletor da despesa.
   Escolher uma receita ajusta casa e pessoa ao contrato (na receita da

@@ -186,7 +186,7 @@ export default function GastosScreen() {
 
         <SeletorEixo
           eixo={eixo}
-          onChange={(e) => router.setParams({ eixo: e === 'caixa' ? 'caixa' : undefined, editar: undefined })}
+          onChange={(e) => router.setParams({ eixo: e === 'caixa' ? 'caixa' : undefined, editar: undefined, ver: undefined })}
           dica={eixo === 'caixa'
             ? `Caixa: o que sai da conta em ${competencia}, pela data da compra`
             : 'Competência: despesas decididas neste mês'}

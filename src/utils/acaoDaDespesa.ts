@@ -19,7 +19,7 @@ export type AcaoDeEdicao =
   | { tipo: 'corrigir' }
   | { tipo: 'nenhuma'; motivo: string };
 
-export const MOTIVO_SEM_PERMISSAO = 'Só quem lançou ou quem administra a casa altera esta despesa.';
+export const MOTIVO_SEM_PERMISSAO = 'Só quem lançou ou quem administra a casa pode alterar.';
 const MOTIVO_ACERTADA = 'Já entrou num acerto. Para mudar, exclua e lance de novo.';
 
 export function acaoDeEdicao(d: DespesaParaAcao): AcaoDeEdicao {

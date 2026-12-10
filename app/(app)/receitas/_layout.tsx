@@ -9,7 +9,8 @@ export default function ReceitasLayout() {
     <Stack>
       <Stack.Screen name="index" options={{ title: 'Receitas' }} />
       <Stack.Screen name="novo" options={{ title: 'Nova receita' }} />
-      <Stack.Screen name="[id]" options={{ title: 'Editar receita' }} />
+      <Stack.Screen name="[id]/index" options={{ title: 'Receita' }} />
+      <Stack.Screen name="[id]/editar" options={{ title: 'Editar receita' }} />
     </Stack>
   );
 }

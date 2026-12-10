@@ -28,6 +28,8 @@ export type Receita = ReceitaInput & {
   pessoa_nome: string | null;
   origem_nome: string | null;
   pode_editar: boolean;
+  lancado_por_nome?: string | null; // contrato 3.59.0
+  conta_destino_nome?: string | null;
   created_at: string;
 };
 
