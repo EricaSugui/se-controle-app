@@ -62,7 +62,7 @@ export default function NovaDividaScreen() {
     setDescricao((atual) => (Object.values(NOMES).includes(atual) ? NOMES[t] : atual));
   }
 
-  // parcelamento de fatura com entrada: a entrada é paga à parte, só o restante vira dívida
+  // parcelamento de fatura com entrada: a entrada sai da conta corrente à parte, só o restante vira dívida
   const financiado = principal === null ? null : tipo === 'fatura' ? principal - (entrada ?? 0) : principal;
   const completo = (tipo === 'consignado' || contaId !== null) && financiado !== null && financiado > 0 && !(tipo === 'fatura' && entrada && !entradaData) && valorParcela !== null && primeiro !== '' && Number.isInteger(n) && n >= 1;
   const input: DividaInput | null = completo
@@ -150,14 +150,14 @@ export default function NovaDividaScreen() {
             <CurrencyInput value={entrada} onChange={setEntrada} />
             {!!entrada && (
               <>
-                <Text style={styles.label}>Data da entrada na fatura</Text>
+                <Text style={styles.label}>Data em que a entrada saiu da conta</Text>
                 <View>
                   <DatePickerField valor={entradaData} onSelecionar={setEntradaData} />
                 </View>
               </>
             )}
             <Text style={styles.ajuda}>
-              {entrada ? `O banco cobra a entrada na fatura a vencer; ela não é gasto novo, pois já estava na fatura parcelada. Entram na dívida ${formatCurrency(financiado ?? 0)}. ` : ''}
+              {entrada ? `O banco debita a entrada da sua conta corrente; ela vale como pagamento da fatura e não é gasto novo. Entram na dívida ${formatCurrency(financiado ?? 0)}. ` : ''}
               Sem entrada, deixe em branco e informe a primeira parcela no mês seguinte.
             </Text>
           </>

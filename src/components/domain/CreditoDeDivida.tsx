@@ -23,12 +23,12 @@ export function CreditoDeDivida({
   }, []);
 
   if (!dividas) return <ActivityIndicator />;
-  const lista = saida ? dividas.filter((d) => (d.tipo === 'banco' || d.tipo === 'fatura') && d.cartao_conta_id === contaId) : dividas.filter((d) => d.tipo !== 'fatura' || d.cartao_conta_id === contaId);
+  const lista = saida ? dividas.filter((d) => d.tipo === 'fatura' || (d.tipo === 'banco' && d.cartao_conta_id === contaId)) : dividas.filter((d) => d.tipo !== 'fatura' || d.cartao_conta_id === contaId);
   if (lista.length === 0) {
     return (
       <Text style={styles.ajuda}>
         {saida
-          ? 'Nenhum empréstimo do banco ou parcelamento de fatura cadastrado para esta conta. Cadastre em Mais → Dívidas (com esta conta ou este cartão) e volte aqui.'
+          ? 'Nenhum empréstimo do banco ou parcelamento de fatura cadastrado. Cadastre em Mais → Dívidas e volte aqui.'
           : 'Você ainda não cadastrou nenhuma dívida. Cadastre em Mais → Dívidas e volte aqui.'}
       </Text>
     );
@@ -41,6 +41,8 @@ export function CreditoDeDivida({
       </Text>
       {lista.map((d) => {
         const ativa = escolha?.dividaId === d.id;
+        // parcela e quitação saem da conta da dívida; a entrada do parcelamento sai da conta corrente, qualquer uma sua
+        const daConta = d.cartao_conta_id === contaId;
         return (
           <View key={d.id} style={{ gap: 6 }}>
             <Pressable
@@ -50,7 +52,7 @@ export function CreditoDeDivida({
             >
               <Text style={styles.titulo}>{d.descricao}</Text>
               <Text style={styles.ajuda}>
-                {saida ? `${d.parcelas_pagas} de ${d.quantidade_parcelas} parcelas pagas · toque para escolher a parcela, a quitação${d.tipo === 'fatura' ? ' ou a entrada' : ''}` : `Recebido ${formatCurrency(d.principal)} · ${d.quantidade_parcelas} parcelas`}
+                {saida ? `${d.parcelas_pagas} de ${d.quantidade_parcelas} parcelas pagas · toque para escolher ${daConta ? `a parcela, a quitação${d.tipo === 'fatura' ? ' ou a entrada' : ''}` : 'a entrada'}` : `Recebido ${formatCurrency(d.principal)} · ${d.quantidade_parcelas} parcelas`}
               </Text>
             </Pressable>
             {saida && aberta === d.id && d.tipo === 'fatura' && (
@@ -60,10 +62,10 @@ export function CreditoDeDivida({
                 accessibilityRole="button"
               >
                 <Text style={styles.titulo}>Entrada do parcelamento</Text>
-                <Text style={styles.ajuda}>cobrada na fatura a vencer; não é gasto novo</Text>
+                <Text style={styles.ajuda}>debitada da conta corrente; vale como pagamento da fatura, não é gasto novo</Text>
               </Pressable>
             )}
-            {saida && aberta === d.id &&
+            {saida && aberta === d.id && daConta &&
               (d.antecipacoes ?? []).map((a) => (
                 <Pressable
                   key={`q${a.id}`}
@@ -75,7 +77,7 @@ export function CreditoDeDivida({
                   <Text style={styles.ajuda}>paga em {formatDate(a.data)}</Text>
                 </Pressable>
               ))}
-            {saida && aberta === d.id &&
+            {saida && aberta === d.id && daConta &&
               d.parcelas
                 .filter((p) => p.automatica)
                 .map((p) => (
