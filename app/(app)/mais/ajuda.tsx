@@ -27,7 +27,7 @@ const SECOES = [
   },
   {
     titulo: 'Importar extrato e fatura',
-    texto: 'Em Mais → Importar extrato, escolha a conta ou o cartão e o arquivo do banco. Você revisa cada movimento: criar a despesa ou a receita (o formulário já vem preenchido), ligar ao que já lançou ou marcar que não é gasto nem receita, como pagamento de fatura. Nada é lançado sem você confirmar, importar o mesmo período de novo não duplica nada, e você pode parar e continuar depois.',
+    texto: 'Em Mais → Importar extrato, escolha a conta ou o cartão e o arquivo do banco. Você revisa cada movimento: criar a despesa ou a receita (o formulário já vem preenchido), ligar ao que já lançou ou marcar que não é gasto nem receita, como pagamento de fatura. Nada é lançado sem você confirmar, importar o mesmo período de novo não duplica nada, e você pode parar e continuar depois. No app Android, dá também para mandar o arquivo direto do app do banco, do e-mail ou do WhatsApp: toque em Compartilhar, escolha o Tenência e diga se é extrato ou fatura (escolhendo a conta) ou comprovante (escolhendo a casa).',
   },
   {
     titulo: 'Transferência e repasse',
@@ -35,7 +35,7 @@ const SECOES = [
   },
   {
     titulo: 'Carteira (dinheiro vivo)',
-    texto: 'Cada pessoa tem a sua carteira, em Mais → Cartões e contas. Abra e informe quanto há na mão: dali em diante, o gasto com a forma Dinheiro sai dela na hora, e a receita pode entrar nela. Saquei e Depositei movem o dinheiro entre o banco e a carteira, sem contar como gasto nem receita. O que tem data anterior ao valor informado não muda o saldo, porque já estava contado. Se não bater, informe o valor de novo: antes de guardar, o app mostra quanto falta ou sobra. Saldo negativo avisa, sem impedir. Só você vê a sua carteira, a não ser que marque alguém em Quem pode lançar por você.',
+    texto: 'Cada pessoa tem a sua carteira, em Mais → Cartões e contas. Abra e informe quanto há na mão: dali em diante, o gasto com a forma Dinheiro sai dela na hora, e a receita pode entrar nela. Saquei e Depositei movem o dinheiro entre o banco e a carteira, sem contar como gasto nem receita. O que tem data anterior ao valor informado não muda o saldo, porque já estava contado. Se não bater, informe o valor de novo: antes de guardar, o app mostra quanto falta ou sobra, e cada correção fica no histórico da carteira (quando, quanto faltou ou sobrou e quem corrigiu). Na importação do extrato, a linha de saque já sugere a transferência para a carteira, e a Projeção mostra a carteira junto com as contas. Saldo negativo avisa, sem impedir. Só você vê a sua carteira, a não ser que marque alguém em Quem pode lançar por você.',
   },
   {
     titulo: 'Conferir saldo',

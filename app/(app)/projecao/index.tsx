@@ -60,6 +60,10 @@ export default function ProjecaoScreen() {
   const { dados: data, carregando: loading, erro: error, recarregar: carregar } = useDadosDaTela<SaldoProjetado>(buscar);
 
   function editarConta(c: ContaProjetada) {
+    if (c.conta.tipo === 'dinheiro') {
+      router.push({ pathname: '/(app)/mais/cartoes-contas/carteira', params: { cartaoId: c.conta.id } });
+      return;
+    }
     router.push({
       pathname: '/(app)/mais/cartoes-contas/[id]',
       params: {
@@ -155,7 +159,7 @@ export default function ProjecaoScreen() {
               )}
               <Text style={styles.contaNome}>{c.conta.nome}</Text>
               <Text style={styles.contaTipo}>
-                {c.conta.tipo === 'aplicacao' ? 'Aplicação' : 'Conta'}
+                {c.conta.tipo === 'aplicacao' ? 'Aplicação' : c.conta.tipo === 'dinheiro' ? 'Dinheiro vivo' : 'Conta'}
                 {!minhaConta ? ` · ${c.conta.titular_nome}` : ''}
               </Text>
             </View>
@@ -170,7 +174,9 @@ export default function ProjecaoScreen() {
                 </Text>
                 {minhaConta && (
                   <Pressable onPress={() => editarConta(c)}>
-                    <Text style={styles.cta}>Informe o saldo atual para ver a projeção ›</Text>
+                    <Text style={styles.cta}>
+                      {c.conta.tipo === 'dinheiro' ? 'Informe quanto tem na mão para ver a projeção ›' : 'Informe o saldo atual para ver a projeção ›'}
+                    </Text>
                   </Pressable>
                 )}
               </>

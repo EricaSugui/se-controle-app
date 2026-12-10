@@ -13,6 +13,7 @@ import { useMoedas } from '@/src/context/MoedasContext';
 import { Platform } from 'react-native';
 import { ACEITAR_COMPROVANTE, base64DoDataUrl, bytesDoBase64, tamanhoCabe, textoAvisos } from '@/src/utils/comprovantes';
 import type { ComprovanteEnviado } from '@/src/types';
+import type { ArquivoRecebido } from '@/src/utils/arquivoRecebido';
 
 /**
  * Escolher (ou fotografar) e enviar um comprovante. Imagem passa antes por
@@ -30,7 +31,7 @@ export function useEnvioComprovante(casaId: number | null, compraId: number | nu
   const procurarQr = procurarQrNaNota(useMoedas().paisDaCasa(casaId));
 
   const anexar = useCallback(
-    async (capturar: boolean) => {
+    async (capturar: boolean, recebido: ArquivoRecebido | null = null) => {
       if (casaId == null) return;
       try {
         const pedirRecorte: PedirRecorte = (foto) =>
@@ -43,7 +44,7 @@ export function useEnvioComprovante(casaId: number | null, compraId: number | nu
               },
             })
           );
-        const escolhido = await escolherArquivo(ACEITAR_COMPROVANTE, { capturar, prepararFoto: true, procurarQr, pedirRecorte, aoEscolher: () => setEnviando(true) });
+        const escolhido = await escolherArquivo(ACEITAR_COMPROVANTE, { capturar, prepararFoto: true, procurarQr, pedirRecorte, recebido, aoEscolher: () => setEnviando(true) });
         if (!escolhido) return;
         // na web o recorte é perguntado aqui; no app a escolha já vem recortada
         const parte = Platform.OS === 'web' ? await recortarNoNavegador(escolhido, pedirRecorte) : FOTO_INTEIRA;

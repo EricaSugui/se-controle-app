@@ -45,7 +45,27 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-sharing",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": false
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "application/pdf",
+              "image/*",
+              "text/*",
+              "application/vnd.ms-excel",
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+              "application/vnd.oasis.opendocument.spreadsheet",
+              "application/x-ofx",
+              "application/octet-stream"
+            ]
+          }
+        }
+      ],
       "expo-web-browser",
       "expo-secure-store",
       "expo-sqlite",
