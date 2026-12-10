@@ -1,6 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   base64DoDataUrl,
+  efeitosDaExclusao,
+  escolhaParaExcluir,
+  marcadosDeInicio,
+  textoDaExclusao,
   formaPagamentoDoMovimento,
   sugestaoParaFormulario,
   decisaoDeCompra,
@@ -318,5 +322,37 @@ describe('estorno na revisão', () => {
   it('linha resolvida com estorno diz que é estorno', () => {
     const registro = { descricao: 'Estorno: Loja', data: '2026-09-10', valor: -40, categoria_nome: 'Casa', estorno_de_id: 3 };
     expect(resumoCurtoDaDecisao({ tipo: 'compra', compra_id: 9, decidido_em: '', registro })).toBe('Estorno · Casa');
+  });
+});
+
+describe('excluir uma importação', () => {
+  const l = (tipo: 'compra' | 'receita', id: number, sugerida: boolean, pode_excluir = true) => ({ tipo, id, sugerida, pode_excluir });
+  const lancamentos = [l('compra', 1, true), l('compra', 2, false), l('receita', 3, true), l('compra', 4, true, false)];
+
+  it('marca de início só os sugeridos que podem sair', () => {
+    expect([...marcadosDeInicio(lancamentos)]).toEqual(['compra:1', 'receita:3']);
+  });
+
+  it('manda só os marcados que podem sair, separados por tipo', () => {
+    const marcados = new Set(['compra:1', 'compra:2', 'compra:4']);
+    expect(escolhaParaExcluir(lancamentos, marcados)).toEqual({ compras: [1, 2], receitas: [] });
+  });
+
+  it('descreve o que acontece', () => {
+    const base = { linhas_que_saem: 12, linhas_que_ficam: 0, transferencias: 0, pagamentos_de_acerto: 0, dividas: 0, lancamentos: [] };
+    expect(efeitosDaExclusao(base)).toEqual(['12 linhas do arquivo saem da conta.']);
+    expect(efeitosDaExclusao({ ...base, linhas_que_saem: 0, linhas_que_ficam: 1, transferencias: 1, lancamentos: [{}] })).toEqual([
+      'Nenhuma linha sai da conta.',
+      '1 linha fica, porque também veio em outra importação desta conta.',
+      '1 transferência entre contas é desfeita: a linha da outra conta volta a ficar para revisar.',
+      'Despesas e receitas ligadas: as marcadas são excluídas junto; as desmarcadas ficam, só soltas do extrato.',
+    ]);
+  });
+
+  it('resume o que foi excluído', () => {
+    const r = { linhas_excluidas: 12, linhas_mantidas: 0, transferencias_desfeitas: 0, compras_excluidas: 3, compras_estornadas: 0, receitas_excluidas: 1 };
+    expect(textoDaExclusao(r)).toBe('Importação excluída: 12 linhas saíram, 3 despesas e 1 receita excluídas.');
+    expect(textoDaExclusao({ ...r, linhas_excluidas: 1, compras_excluidas: 0, receitas_excluidas: 0, compras_estornadas: 1, transferencias_desfeitas: 1 }))
+      .toBe('Importação excluída: 1 linha saiu, 1 despesa virou estorno (já estava num acerto), 1 transferência desfeita.');
   });
 });
