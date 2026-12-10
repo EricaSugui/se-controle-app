@@ -218,7 +218,11 @@ relatórios, convidar) e Você (perfil, ajuda, administração). Cada card tem
   fora do Tenência). Resolvida, a linha mostra a fatura e permite trocar. A
   **tela da fatura** (Cartões e contas → faturas) mostra a situação (em
   aberto, paga em parte, paga, parcelada, paga a mais), os pagamentos
-  ligados (soltar) e "Ligar pagamento do extrato".
+  ligados (soltar) e "Ligar pagamento do extrato". **Par com o cartão**: a
+  saída na conta e o crédito "PAGAMENTO" na fatura do cartão (mesmo valor,
+  até 5 dias) aparecem como a outra ponta; concluir com ela marca as duas, com
+  a mesma fatura do cartão, e desfazer qualquer uma volta as duas. Linha
+  resolvida sem par mostra "Ligar ao crédito no cartão" (ou "à saída na conta").
 - **Comprovantes** — a **caixa de entrada**: notas (foto ou PDF) guardadas
   que ainda não têm despesa. Escolhe a casa, **anexa um arquivo** ou **tira
   uma foto** (no celular abre a câmera). Imagem, da câmera ou escolhida,

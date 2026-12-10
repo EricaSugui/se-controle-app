@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { cabeFaturaPaga, detalheDaCandidata, rotuloDaFatura, textoDaSituacaoDaFatura } from './pagamentoDeFatura';
+import { cabeFaturaPaga, detalheDaCandidata, faturasDoPar, rotuloDaFatura, textoDaOutraPonta, textoDaSituacaoDaFatura } from './pagamentoDeFatura';
 import { textoSugestao } from './importacaoExtrato';
 
 const UNICLASS = { fatura_id: 7, cartao_nome: 'Itaú Uniclass', mes_referencia: 'NOV-26', data_vencimento: '2026-11-01' };
@@ -35,5 +35,26 @@ describe('pagamento de fatura', () => {
     expect(textoSugestao({ origem: 'memoria', decisao: 'sem_lancamento', motivo: 'fatura', nota: null, fatura_id: 7, fatura: UNICLASS })).toBe(
       'Como da última vez: pagamento de fatura do cartão: Itaú Uniclass, vence 01/11/2026'
     );
+  });
+});
+
+describe('par com o cartão', () => {
+  const par = { movimento_id: 9, conta_id: 3, conta_nome: 'Itaú PDA', no_cartao: true, data: '2026-11-06', valor: 1000, descricao: 'PAGAMENTO EFETUADO', ja_marcada: false, fatura_paga_id: null, dias_de_diferenca: 0, unico: true };
+
+  it('texto da outra ponta', () => {
+    expect(textoDaOutraPonta(par)).toBe('crédito no cartão Itaú PDA em 06/11/2026');
+    expect(textoDaOutraPonta({ ...par, no_cartao: false, conta_nome: 'Itaú CC' })).toBe('pagamento na conta Itaú CC em 06/11/2026');
+  });
+
+  it('com par no cartão, só as faturas dele', () => {
+    const lista = [{ fatura_id: 1, cartao_conta_id: 3 }, { fatura_id: 2, cartao_conta_id: 4 }];
+    expect(faturasDoPar(lista, par).map((c) => c.fatura_id)).toEqual([1]);
+    expect(faturasDoPar(lista, null)).toHaveLength(2);
+  });
+
+  it('a sugestão do par diz a outra ponta e a fatura', () => {
+    expect(
+      textoSugestao({ origem: 'candidato', decisao: 'sem_lancamento', motivo: 'fatura', nota: null, par_movimento_id: 9, fatura_id: 7, fatura: UNICLASS }, {}, false, [], [par])
+    ).toBe('Pagamento de fatura do cartão, junto com o crédito no cartão Itaú PDA em 06/11/2026 (Itaú Uniclass, vence 01/11/2026)');
   });
 });

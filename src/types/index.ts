@@ -614,6 +614,24 @@ export type ResumoPagamentoFatura = {
   pagamentos: { movimento_id: number; data: string; conta_id: number; conta_nome: string; valor: number; tipo: 'pagamento' | 'entrada' }[];
 };
 
+/** A outra ponta do mesmo pagamento: crédito no cartão ↔ saída na conta (back 3.62.0). */
+export type ParDeFatura = {
+  movimento_id: number;
+  conta_id: number;
+  conta_nome: string;
+  no_cartao: boolean;
+  data: string;
+  valor: number; // com sinal, como na outra linha
+  descricao: string;
+  ja_marcada: boolean;
+  fatura_paga_id: number | null;
+  dias_de_diferenca: number;
+  unico: boolean;
+};
+
+/** A outra ponta já ligada, na decisão. */
+export type OutraPontaDoPagamento = { movimento_id: number; conta_nome: string; no_cartao: boolean; data: string; valor: number };
+
 export type PagamentoParaLigar = {
   movimento_id: number;
   data: string;
@@ -975,7 +993,7 @@ export type DecisaoMovimento =
     }
   | ({ tipo: 'compras'; decidido_em: string } & ResumoDosVinculos)
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
-  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string; divida_id?: number | null; divida_descricao?: string | null; divida_parcela?: number | null; divida_antecipacao?: number | null; fatura_paga?: FaturaResumida | null }
+  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string; divida_id?: number | null; divida_descricao?: string | null; divida_parcela?: number | null; divida_antecipacao?: number | null; fatura_paga?: FaturaResumida | null; par_fatura?: OutraPontaDoPagamento | null }
   | { tipo: 'acerto'; pagamento_id: number; decidido_em: string; registro: { casa_nome: string; de_nome: string; para_nome: string; valor: number; data: string } }
   | {
       tipo: 'transferencia';
@@ -1141,7 +1159,7 @@ export type PreenchimentoReceita = {
 export type SugestaoMovimento =
   | { origem: 'memoria' | 'juros'; decisao: 'compra'; preenchimento: PreenchimentoDespesa }
   | { origem: 'memoria'; decisao: 'receita'; preenchimento: PreenchimentoReceita }
-  | { origem: 'memoria' | 'fatura' | 'transferencia' | 'estorno'; decisao: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; fatura_id?: number; fatura?: FaturaResumida }
+  | { origem: 'memoria' | 'fatura' | 'transferencia' | 'estorno' | 'candidato'; decisao: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; fatura_id?: number; fatura?: FaturaResumida; par_movimento_id?: number }
   | { origem: 'candidato'; decisao: 'vinculo'; tipo: 'compra' | 'receita'; id: number; parcela?: number | null }
   | { origem: 'candidato'; decisao: 'acerto'; pagamento_id: number }
   | { origem: 'candidato'; decisao: 'transferencia'; transferencia_id: number }
@@ -1188,6 +1206,7 @@ export type MovimentoRevisao = {
   transferencias_registradas?: TransferenciaRegistrada[];
   pares_de_transferencia?: ParDeTransferencia[]; // ausente em back antigo
   faturas_candidatas?: FaturaCandidata[]; // saída que paga (ou parece pagar) fatura; back 3.62.0+
+  pares_de_fatura?: ParDeFatura[]; // a outra ponta possível do pagamento de fatura; back 3.62.0+
 };
 
 export type FiltroRevisao = 'todos' | 'pendentes' | 'resolvidos';
@@ -1224,7 +1243,8 @@ export type DecisaoMovimentoInput =
   | { transferencia_par: { movimento_id: number } }
   | { transferencia_manual: { movimento_id: number } | { transferencia_id: number } }
   // fatura_id, só com motivo fatura: a fatura que a saída pagou (null: sem fatura; ausente: mantém a ligada)
-  | { motivo: Exclude<MotivoSemLancamento, 'divida'>; nota?: string | null; fatura_id?: number | null }
+  // par_movimento_id, só com motivo fatura: a outra ponta (null solta; ausente: mantém)
+  | { motivo: Exclude<MotivoSemLancamento, 'divida'>; nota?: string | null; fatura_id?: number | null; par_movimento_id?: number | null }
   // crédito de uma dívida: o dinheiro do empréstimo que entrou na conta (não é receita)
   | { motivo: 'divida'; divida_id: number; parcela?: number | null; antecipacao_id?: number | null; entrada?: boolean; nota?: string | null };
 

@@ -2,7 +2,7 @@
 // se-controle-workspace, docs/planos/pagamento-de-fatura-unido.md.
 
 import { formatCurrency, formatDate } from './formatters';
-import type { FaturaCandidata, FaturaResumida, MovimentoRevisao, SituacaoDaFatura, TipoCartaoConta } from '../types';
+import type { FaturaCandidata, FaturaResumida, MovimentoRevisao, OutraPontaDoPagamento, SituacaoDaFatura, TipoCartaoConta } from '../types';
 
 /** "Itaú Uniclass, vence 01/11/2026" */
 export function rotuloDaFatura(f: FaturaResumida): string {
@@ -33,4 +33,14 @@ export function detalheDaCandidata(c: FaturaCandidata): string {
 /** Só a saída de uma conta (não de cartão) se liga à fatura que pagou. */
 export function cabeFaturaPaga(m: Pick<MovimentoRevisao, 'valor'>, contaTipo: TipoCartaoConta | string | null | undefined): boolean {
   return Number(m.valor) < 0 && contaTipo !== 'credito';
+}
+
+/** "crédito no cartão Itaú PDA em 06/11/2026" ou "pagamento na conta Itaú CC em 06/11/2026" */
+export function textoDaOutraPonta(p: Pick<OutraPontaDoPagamento, 'conta_nome' | 'no_cartao' | 'data'>): string {
+  return `${p.no_cartao ? 'crédito no cartão' : 'pagamento na conta'} ${p.conta_nome} em ${formatDate(p.data)}`;
+}
+
+/** Com par no cartão, só as faturas daquele cartão valem. */
+export function faturasDoPar<T extends { cartao_conta_id: number }>(candidatas: T[], par: { conta_id: number; no_cartao: boolean } | null): T[] {
+  return par && par.no_cartao ? candidatas.filter((c) => c.cartao_conta_id === par.conta_id) : candidatas;
 }

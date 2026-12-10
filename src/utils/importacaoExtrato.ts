@@ -2,7 +2,7 @@
 // docs/planos/importacao-extrato-p4a.md, seções 5 e 8.
 
 import { situacaoDosVinculos } from './vinculosDaLinha';
-import { rotuloDaFatura } from './pagamentoDeFatura';
+import { rotuloDaFatura, textoDaOutraPonta } from './pagamentoDeFatura';
 import { situacaoCurta,textoDoOutroLado, tituloDaTransferencia, tituloDoPar } from './transferencia';
 import type {
   CandidatoMovimento,
@@ -13,6 +13,7 @@ import type {
   LancamentoDaImportacao,
   MotivoSemLancamento,
   MovimentoRevisao,
+  ParDeFatura,
   ParDeTransferencia,
   PreviaExclusaoImportacao,
   SugestaoMovimento,
@@ -228,10 +229,16 @@ type Nomes = {
 };
 
 /** Texto curto da sugestão, para a lista e o painel. */
-export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}, entrada = false, pares: ParDeTransferencia[] = []): string {
+export function textoSugestao(s: SugestaoMovimento, nomes: Nomes = {}, entrada = false, pares: ParDeTransferencia[] = [], paresDeFatura: ParDeFatura[] = []): string {
   switch (s.decisao) {
     case 'sem_lancamento': {
       const motivo = ROTULO_MOTIVO[s.motivo];
+      // a outra ponta do mesmo pagamento (back 3.62.0)
+      const par = s.par_movimento_id ? paresDeFatura.find((p) => p.movimento_id === s.par_movimento_id) : undefined;
+      if (s.par_movimento_id) {
+        const ponta = par ? textoDaOutraPonta(par) : 'a outra ponta do pagamento';
+        return `${motivo}, junto com o ${ponta}${s.fatura ? ` (${rotuloDaFatura(s.fatura)})` : ''}`;
+      }
       // a fatura que a saída paga, quando a escolha é clara (back 3.62.0)
       const fatura = s.fatura ? `: ${rotuloDaFatura(s.fatura)}` : '';
       return s.origem === 'memoria' ? `Como da última vez: ${motivo.toLowerCase()}${fatura}${s.nota ? ` (${s.nota})` : ''}` : `${motivo}${fatura}`;

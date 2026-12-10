@@ -15,9 +15,11 @@ type Props = {
   candidatas?: FaturaCandidata[];
   escolha: number | null;
   onEscolher: (faturaId: number | null) => void;
+  /** Com par no cartão: só as faturas desse cartão. */
+  soDoCartao?: number | null;
 };
 
-export function FaturaDoPagamento({ movimentoId, candidatas, escolha, onEscolher }: Props) {
+export function FaturaDoPagamento({ movimentoId, candidatas, escolha, onEscolher, soDoCartao = null }: Props) {
   const [buscadas, setBuscadas] = useState<FaturaCandidata[] | null>(candidatas ?? null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -35,22 +37,27 @@ export function FaturaDoPagamento({ movimentoId, candidatas, escolha, onEscolher
 
   if (erro) return <Text style={styles.ajuda}>Não deu para buscar as faturas: {erro}</Text>;
   if (!buscadas) return <ActivityIndicator />;
+  const lista = soDoCartao ? buscadas.filter((c) => c.cartao_conta_id === soDoCartao) : buscadas;
 
   return (
     <View style={styles.bloco}>
       <Text style={styles.titulo}>Qual fatura foi paga?</Text>
-      {buscadas.length === 0 && (
+      {lista.length === 0 && (
         <Text style={styles.ajuda}>Nenhuma fatura de cartão seu vence perto desta data. A linha fica só como pagamento de fatura.</Text>
       )}
-      {buscadas.map((c) => (
+      {lista.map((c) => (
         <Pressable key={c.fatura_id} style={[styles.opcao, escolha === c.fatura_id && styles.ativa]} onPress={() => onEscolher(c.fatura_id)}>
           <Text style={styles.opcaoTitulo}>{rotuloDaFatura(c)}</Text>
           <Text style={styles.detalhe}>{detalheDaCandidata(c)}</Text>
         </Pressable>
       ))}
       <Pressable style={[styles.opcao, escolha === null && styles.ativa]} onPress={() => onEscolher(null)}>
-        <Text style={styles.opcaoTitulo}>Sem fatura</Text>
-        <Text style={styles.detalhe}>Cartão que não está no Tenência, ou ligar depois pela tela da fatura.</Text>
+        <Text style={styles.opcaoTitulo}>{soDoCartao ? 'A mais provável' : 'Sem fatura'}</Text>
+        <Text style={styles.detalhe}>
+          {soDoCartao
+            ? 'O Tenência escolhe a fatura do cartão que vence mais perto.'
+            : 'Cartão que não está no Tenência, ou ligar depois pela tela da fatura.'}
+        </Text>
       </Pressable>
     </View>
   );

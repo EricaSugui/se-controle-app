@@ -12,8 +12,9 @@ import { PagamentoDeAcerto } from '@/src/components/domain/PagamentoDeAcerto';
 import { TransferenciaEntreContas } from '@/src/components/domain/TransferenciaEntreContas';
 import { HistoricoDaTransferencia } from '@/src/components/domain/HistoricoDaTransferencia';
 import { FaturaDoPagamento } from '@/src/components/domain/FaturaDoPagamento';
+import { OutraPontaDoPagamento } from '@/src/components/domain/OutraPontaDoPagamento';
 import { ligarFaturaPaga } from '@/src/services/api/importacoesExtrato';
-import { cabeFaturaPaga, rotuloDaFatura } from '@/src/utils/pagamentoDeFatura';
+import { cabeFaturaPaga, faturasDoPar, rotuloDaFatura, textoDaOutraPonta } from '@/src/utils/pagamentoDeFatura';
 import { cabePagamentoDeAcerto } from '@/src/utils/pagamentoDeAcerto';
 import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaDiferenca, textoDaSituacao, textoDeDesfazer, type EscolhaInicial } from '@/src/utils/transferencia';
 import { confirmar, notificar } from '@/src/utils/confirmar';
@@ -44,7 +45,7 @@ import type { CasaParaAcerto, ContaDeTransferencia, DecisaoMovimentoInput, Despe
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
 // só sugerem — a pessoa confirma.
 
-type Modo = 'escolher' | 'criar' | 'ligar_outra' | 'criar_outra' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento' | 'divida' | 'fatura_paga';
+type Modo = 'escolher' | 'criar' | 'ligar_outra' | 'criar_outra' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento' | 'divida' | 'fatura_paga' | 'par_fatura';
 
 // compra e receita têm numeração própria: o candidato se identifica pelos dois
 const chaveDoCandidato = (c: { tipo: string; id: number }) => `${c.tipo}-${c.id}`;
@@ -124,7 +125,8 @@ function resumoDecisao(m: MovimentoRevisao): string {
   }
   // a fatura que a saída pagou (back 3.62.0)
   const fatura = d.motivo === 'fatura' && d.fatura_paga ? `: ${rotuloDaFatura(d.fatura_paga)}` : '';
-  return `${ROTULO_MOTIVO[d.motivo]}${fatura}${d.nota ? ` (${d.nota})` : ''}`;
+  const par = d.motivo === 'fatura' && d.par_fatura ? `. Junto com o ${textoDaOutraPonta(d.par_fatura)}` : '';
+  return `${ROTULO_MOTIVO[d.motivo]}${fatura}${par}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
 export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onLigar, onLigarVarias, onSoltarDespesa, onAtualizar, onSoltar, irParaProxima, onAlternarProxima }: Props) {
@@ -158,6 +160,23 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
   const [faturaId, setFaturaId] = useState<number | null>(
     faturaSugerida && 'fatura_id' in faturaSugerida ? faturaSugerida.fatura_id ?? null : null
   );
+  // a outra ponta do mesmo pagamento (crédito no cartão ↔ saída na conta)
+  const paresDeFatura = m.pares_de_fatura ?? [];
+  const parSugerido = m.sugestoes.find((s) => s.decisao === 'sem_lancamento' && s.par_movimento_id != null);
+  const [parId, setParId] = useState<number | null>(parSugerido && 'par_movimento_id' in parSugerido ? parSugerido.par_movimento_id ?? null : null);
+  const parEscolhido = paresDeFatura.find((p) => p.movimento_id === parId) ?? null;
+  // com par no cartão, a fatura é desse cartão; a escolhida de outro não vale (o back escolhe)
+  const faturaValida = (id: number | null) =>
+    id === null || !parEscolhido?.no_cartao || faturasDoPar(m.faturas_candidatas ?? [], parEscolhido).some((c) => c.fatura_id === id);
+  function decisaoDeFatura(nota: string | null): DecisaoMovimentoInput {
+    return {
+      motivo: 'fatura',
+      nota,
+      // com par e nada marcado, o back escolhe a fatura do cartão do crédito
+      ...(comFatura && (faturaId !== null ? faturaValida(faturaId) : parId === null) ? { fatura_id: faturaId } : {}),
+      ...(parId !== null ? { par_movimento_id: parId } : {}),
+    };
+  }
   const [escolhaDivida, setEscolhaDivida] = useState<EscolhaDeDivida | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
@@ -182,6 +201,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
       setMotivo(s.motivo);
       setNota(s.nota ?? '');
       if (s.fatura_id != null) setFaturaId(s.fatura_id);
+      if (s.par_movimento_id != null) setParId(s.par_movimento_id);
       setModo('sem_lancamento');
       return;
     }
@@ -345,11 +365,35 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     }
   }
 
+  if (m.status === 'resolvido' && modo === 'par_fatura' && m.decisao?.tipo === 'sem_lancamento') {
+    const notaAtual = m.decisao.nota;
+    return (
+      <ScrollView contentContainerStyle={styles.container}>
+        {evidencia}
+        <OutraPontaDoPagamento pares={paresDeFatura} escolha={parId} onEscolher={setParId} />
+        <Pressable
+          style={[styles.botao, (parId === null || gravando) && styles.botaoDesabilitado]}
+          disabled={parId === null || gravando}
+          onPress={() => gravar({ motivo: 'fatura', nota: notaAtual, par_movimento_id: parId })}
+        >
+          {gravando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Ligar</Text>}
+        </Pressable>
+        <Pressable onPress={() => setModo('escolher')}>
+          <Text style={styles.link}>‹ Voltar</Text>
+        </Pressable>
+      </ScrollView>
+    );
+  }
+
   if (m.status === 'resolvido' && modo === 'fatura_paga') {
     return (
       <ScrollView contentContainerStyle={styles.container}>
         {evidencia}
-        <FaturaDoPagamento movimentoId={m.id} escolha={faturaId} onEscolher={setFaturaId} />
+        <FaturaDoPagamento
+          movimentoId={m.id}
+          escolha={faturaId}
+          onEscolher={setFaturaId}
+        />
         <Pressable style={[styles.botao, gravando && styles.botaoDesabilitado]} disabled={gravando} onPress={salvarFaturaPaga}>
           {gravando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Salvar</Text>}
         </Pressable>
@@ -409,6 +453,12 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
             </Pressable>
           </View>
         )}
+        {m.decisao?.tipo === 'sem_lancamento' && m.decisao.motivo === 'fatura' && !m.decisao.par_fatura && paresDeFatura.length > 0 && (
+          <Pressable style={styles.opcao} onPress={() => { setParId(paresDeFatura.length === 1 ? paresDeFatura[0].movimento_id : null); setModo('par_fatura'); }}>
+            <Text style={styles.opcaoTitulo}>{paresDeFatura[0].no_cartao ? 'Ligar ao crédito no cartão' : 'Ligar à saída na conta'}</Text>
+            <Text style={styles.opcaoTexto}>{paresDeFatura.length === 1 ? textoDaOutraPonta(paresDeFatura[0]) : `${paresDeFatura.length} linhas com o mesmo valor`}</Text>
+          </Pressable>
+        )}
         {ehPagamentoDeFatura && m.decisao?.tipo === 'sem_lancamento' && (
           <Pressable
             style={styles.opcao}
@@ -456,6 +506,8 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               ? 'Desfazer cancela a operação inteira e os saldos voltam.'
               : m.decisao?.tipo === 'compras'
               ? 'Desfazer solta todas as despesas desta linha; elas não são apagadas.'
+              : m.decisao?.tipo === 'sem_lancamento' && m.decisao.par_fatura
+              ? 'Desfazer volta as duas pontas (a da conta e a do cartão) para revisão.'
               : 'Desfazer não apaga a despesa ou receita criada.'}
         </Text>
       </ScrollView>
@@ -494,7 +546,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           <Text style={styles.sugestoesTitulo}>{m.sugestoes.length > 1 ? 'Sugestões (escolha uma)' : 'Sugestão'}</Text>
           {m.sugestoes.map((s, i) => (
             <View key={i} style={styles.sugestao}>
-              <Text style={styles.sugestaoTexto}>{textoSugestao(s, nomes, !saida, m.pares_de_transferencia)}</Text>
+              <Text style={styles.sugestaoTexto}>{textoSugestao(s, nomes, !saida, m.pares_de_transferencia, m.pares_de_fatura)}</Text>
               <Pressable style={styles.botaoPequeno} onPress={() => usarSugestao(s)} disabled={gravando}>
                 <Text style={styles.botaoPequenoTexto}>Revisar</Text>
               </Pressable>
@@ -703,8 +755,17 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               <Text style={styles.candidatoTitulo}>{ROTULO_MOTIVO[mot]}</Text>
             </Pressable>
           ))}
+          {motivo === 'fatura' && (
+            <OutraPontaDoPagamento pares={paresDeFatura} escolha={parId} onEscolher={setParId} />
+          )}
           {comFatura && motivo === 'fatura' && (
-            <FaturaDoPagamento movimentoId={m.id} candidatas={m.faturas_candidatas} escolha={faturaId} onEscolher={setFaturaId} />
+            <FaturaDoPagamento
+              movimentoId={m.id}
+              candidatas={m.faturas_candidatas}
+              escolha={faturaId}
+              onEscolher={setFaturaId}
+              soDoCartao={parEscolhido?.no_cartao ? parEscolhido.conta_id : null}
+            />
           )}
           {comTransferencia && motivo === 'transferencia' && (
             <Text style={styles.ajuda}>
@@ -716,11 +777,11 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
             podeConcluir={motivo != null && !gravando}
             gravando={gravando}
             onConcluir={() =>
-              gravar({
-                motivo: motivo as Exclude<MotivoSemLancamento, 'divida'>,
-                nota: nota.trim() || null,
-                ...(comFatura && motivo === 'fatura' ? { fatura_id: faturaId } : {}),
-              })
+              gravar(
+                motivo === 'fatura'
+                  ? decisaoDeFatura(nota.trim() || null)
+                  : { motivo: motivo as Exclude<MotivoSemLancamento, 'divida'>, nota: nota.trim() || null }
+              )
             }
             onVoltar={() => setModo('escolher')}
             irParaProxima={irParaProxima}
