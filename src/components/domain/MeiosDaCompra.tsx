@@ -7,6 +7,7 @@ import { formatCurrency } from '@/src/utils/formatters';
 import { contaAoTrocarForma, contasDaForma, contasDoSeletor, formaAceitaConta, formaDaConta, rotuloDaContaDaForma } from '@/src/utils/carteira';
 import { MAXIMO_DE_MEIOS, meioParcelado, meioVazio, parcelasDoMeio, valoresDosMeios, type MeioRascunho } from '@/src/utils/meiosDaCompra';
 import { cores, raio } from '@/src/theme/tokens';
+import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 type Props = {
@@ -27,6 +28,8 @@ type Props = {
 // Plano: docs/planos/compra-paga-por-dois-meios.md (workspace).
 export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, formas, moeda, erro }: Props) {
   const [ajustando, setAjustando] = useState<number | null>(null);
+  // tela larga: forma e conta lado a lado, como no formulário comum
+  const { amplo } = useBreakpoint();
   const valores = valoresDosMeios(total, meios);
 
   const formaDoMeio = (id: number | null | undefined) => formas.find((f) => f.id === id);
@@ -55,8 +58,9 @@ export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, 
               )}
             </View>
             {/* como no formulário comum: primeiro a forma, depois as contas que combinam com ela */}
+            <View style={amplo && styles.ladoALado}>
             {formas.length > 0 && (
-              <>
+              <View style={[styles.coluna, amplo && styles.metade]}>
                 <Text style={styles.label}>Forma de pagamento</Text>
                 <FormaPagamentoSelector
                   formas={formas}
@@ -65,8 +69,9 @@ export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, 
                     mudar(i, { formaPagamentoId: id, cartaoContaId: contaAoTrocarForma(m.cartaoContaId, formaDoMeio(id), contasDoSeletor(cartoes)) })
                   }
                 />
-              </>
+              </View>
             )}
+            <View style={[styles.coluna, amplo && styles.metade]}>
             <Text style={styles.label}>{rotuloDaContaDaForma(formaDoMeio(m.formaPagamentoId))}</Text>
             <CartaoContaSelector
               contas={contasDaForma(formaDoMeio(m.formaPagamentoId), contasDoSeletor(cartoes))}
@@ -79,6 +84,8 @@ export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, 
                 mudar(i, { cartaoContaId: id, ...(forma ? { formaPagamentoId: forma.id } : {}) });
               }}
             />
+            </View>
+            </View>
             <Text style={styles.label}>{ultimo ? 'O resto' : 'Valor neste meio'}</Text>
             {ultimo ? (
               <Text style={styles.resto}>{valor == null ? '—' : formatCurrency(valor, moeda)}</Text>
@@ -166,6 +173,9 @@ const styles = StyleSheet.create({
   detalhe:    { fontSize: 13, color: cores.textoMedio, width: 80 },
   link:       { color: cores.primaria, fontSize: 14 },
   opcoes:     { flexDirection: 'row', gap: 8 },
+  ladoALado:  { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  coluna:     { gap: 8 },
+  metade:     { flex: 1 },
   opcao:      { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 14 },
   opcaoAtiva: { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
   opcaoTexto: { fontSize: 14, color: cores.textoMedio },

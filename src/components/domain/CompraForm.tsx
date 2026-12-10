@@ -25,6 +25,7 @@ import {
   type CamposMoeda,
 } from '@/src/utils/moeda';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
+import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import type { CartaoConta, CasaDashboard, Categoria, EixoAcerto, FormaPagamento, MembroCasa, MoedaEstrangeira } from '@/src/types';
 import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
 import { SeletorDePessoa } from '@/src/components/ui/SeletorDePessoa';
@@ -73,6 +74,8 @@ type Props = {
 
 export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false, semMeio = false, aposPagamento }: Props) {
   const [seletorCompetenciaVisivel, setSeletorCompetenciaVisivel] = useState(false);
+  // tela larga: forma e conta lado a lado; no celular, uma embaixo da outra (os nomes não caberiam)
+  const { amplo } = useBreakpoint();
   // à vista ou parcelado: estado da tela, para o campo não sumir enquanto a pessoa digita "12"
   const [parcelado, setParcelado] = useState(Number(values.totalParcelas) > 1);
   useEffect(() => {
@@ -316,20 +319,21 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
           </>
         )}
 
+        <View style={amplo && styles.ladoALado}>
         {formas.length > 0 && (
-          <>
+          <View style={[styles.coluna, amplo && styles.metade]}>
             <Text style={styles.label}>Forma de pagamento</Text>
             <FormaPagamentoSelector
               formas={formas}
               formaSelecionadaId={values.formaPagamentoId}
               onSelect={selecionarForma}
             />
-          </>
+          </View>
         )}
 
         {/* em dinheiro, a conta é a carteira: "dinheiro de quem?" logo abaixo */}
         {cartoes.length > 0 && !formaSelecionada?.usa_carteira && (
-          <>
+          <View style={[styles.coluna, amplo && styles.metade]}>
             <Text style={styles.label}>{rotuloDaConta}</Text>
             <CartaoContaSelector
               contas={contasDaLista}
@@ -346,8 +350,9 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
                 A forma "{formaSelecionada.nome}" exige um cartão/conta.
               </Text>
             )}
-          </>
+          </View>
         )}
+        </View>
 
         {emDinheiro && (
           <>
@@ -451,6 +456,9 @@ const styles = StyleSheet.create({
   link:            { fontSize: 13, color: '#1565c0', marginTop: 4 },
 
   opcoesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  ladoALado:       { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  coluna:          { gap: 6 },
+  metade:          { flex: 1 },
   pagamento:       { marginTop: 10 },
   linhaParcelas:   { flexDirection: 'row', gap: 10, alignItems: 'flex-end' },
   colunaParcelas:  { width: 84, gap: 6 },
