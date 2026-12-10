@@ -4,7 +4,7 @@ import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
 import { FormaPagamentoSelector } from '@/src/components/ui/FormaPagamentoSelector';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { formatCurrency } from '@/src/utils/formatters';
-import { contasDoSeletor, formaDaConta } from '@/src/utils/carteira';
+import { contaAoTrocarForma, contasDaForma, contasDoSeletor, formaAceitaConta, formaDaConta, rotuloDaContaDaForma } from '@/src/utils/carteira';
 import { MAXIMO_DE_MEIOS, meioParcelado, meioVazio, parcelasDoMeio, valoresDosMeios, type MeioRascunho } from '@/src/utils/meiosDaCompra';
 import { cores, raio } from '@/src/theme/tokens';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
@@ -29,6 +29,8 @@ export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, 
   const [ajustando, setAjustando] = useState<number | null>(null);
   const valores = valoresDosMeios(total, meios);
 
+  const formaDoMeio = (id: number | null | undefined) => formas.find((f) => f.id === id);
+
   function mudar(i: number, parte: Partial<MeioRascunho>) {
     onChange(meios.map((m, j) => (j === i ? { ...m, ...parte } : m)));
   }
@@ -52,26 +54,31 @@ export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, 
                 </Pressable>
               )}
             </View>
-            <CartaoContaSelector
-              contas={contasDoSeletor(cartoes)}
-              moeda={moeda}
-              contaSelecionadaId={m.cartaoContaId}
-              onSelect={(id) => {
-                // como no formulário comum: a forma acompanha a conta (sem correspondência, fica a que já estava)
-                const forma = formaDaConta(cartoes.find((c) => c.id === id), formas);
-                mudar(i, { cartaoContaId: id, ...(forma ? { formaPagamentoId: forma.id } : {}) });
-              }}
-            />
+            {/* como no formulário comum: primeiro a forma, depois as contas que combinam com ela */}
             {formas.length > 0 && (
               <>
                 <Text style={styles.label}>Forma de pagamento</Text>
                 <FormaPagamentoSelector
                   formas={formas}
                   formaSelecionadaId={m.formaPagamentoId ?? null}
-                  onSelect={(id) => mudar(i, { formaPagamentoId: id })}
+                  onSelect={(id) =>
+                    mudar(i, { formaPagamentoId: id, cartaoContaId: contaAoTrocarForma(m.cartaoContaId, formaDoMeio(id), contasDoSeletor(cartoes)) })
+                  }
                 />
               </>
             )}
+            <Text style={styles.label}>{rotuloDaContaDaForma(formaDoMeio(m.formaPagamentoId))}</Text>
+            <CartaoContaSelector
+              contas={contasDaForma(formaDoMeio(m.formaPagamentoId), contasDoSeletor(cartoes))}
+              moeda={moeda}
+              contaSelecionadaId={m.cartaoContaId}
+              onSelect={(id) => {
+                // a forma só muda se não combinar com a conta escolhida
+                const conta = cartoes.find((c) => c.id === id);
+                const forma = formaAceitaConta(formaDoMeio(m.formaPagamentoId), conta) ? null : formaDaConta(conta, formas);
+                mudar(i, { cartaoContaId: id, ...(forma ? { formaPagamentoId: forma.id } : {}) });
+              }}
+            />
             <Text style={styles.label}>{ultimo ? 'O resto' : 'Valor neste meio'}</Text>
             {ultimo ? (
               <Text style={styles.resto}>{valor == null ? '—' : formatCurrency(valor, moeda)}</Text>

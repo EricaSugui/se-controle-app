@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { antesDoValorNaMao, carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, contasParaSaque, ficaNegativa, hojeLocal, lancamentoDoSaque, rotuloDoSaque, textoDaDiferenca, textoDoAjuste, formaDaConta } from './carteira';
+import { antesDoValorNaMao, carteirasDaDespesa, contaAoTrocarForma, contasDaForma, contasDoSeletor, formaAceitaConta, contasParaSaque, ficaNegativa, hojeLocal, lancamentoDoSaque, rotuloDoSaque, textoDaDiferenca, textoDoAjuste, formaDaConta } from './carteira';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 const conta = (id: number, tipo: CartaoConta['tipo'], papel: CartaoConta['papel'] = 'titular', titular = 1) =>
@@ -30,6 +30,42 @@ describe('carteira na despesa', () => {
     expect(contaAoTrocarForma(minha.id, pix, contas)).toBeNull();
     expect(contaAoTrocarForma(banco.id, pix, contas)).toBe(banco.id);
     expect(contaAoTrocarForma(minha.id, undefined, contas)).toBeNull();
+  });
+
+  describe('a forma escolhe as contas', () => {
+    const cartao = conta(9, 'credito');
+    const aplicacao = conta(10, 'aplicacao');
+    const todas = [banco, minha, cartao, aplicacao];
+    const forma = (nome: string, extra: Partial<FormaPagamento> = {}) => ({ id: 0, nome, ...extra }) as FormaPagamento;
+    const credito = forma('Crédito');
+    const boleto = forma('Boleto', { aceita_carteira: true });
+
+    it('crédito mostra os cartões; PIX e débito, as contas correntes; boleto, também a carteira', () => {
+      expect(contasDaForma(credito, todas)).toEqual([cartao]);
+      expect(contasDaForma(forma('PIX'), todas)).toEqual([banco]);
+      expect(contasDaForma(forma('Débito'), todas)).toEqual([banco]);
+      expect(contasDaForma(boleto, todas)).toEqual([banco, minha]);
+      // back antigo, sem aceita_carteira: o boleto não oferece a carteira
+      expect(contasDaForma(forma('Boleto'), todas)).toEqual([banco]);
+      expect(contasDaForma(dinheiro, todas)).toEqual([minha]);
+      expect(contasDaForma(undefined, todas)).toEqual([banco, cartao, aplicacao]);
+      expect(contasDaForma(forma('Vale-refeição'), todas)).toEqual([banco, cartao, aplicacao]);
+    });
+
+    it('trocar a forma mantém a conta que combina, escolhe a única e solta a que não combina', () => {
+      expect(contaAoTrocarForma(banco.id, credito, todas)).toBe(cartao.id);
+      expect(contaAoTrocarForma(null, credito, [banco, cartao, conta(11, 'credito')])).toBeNull();
+      expect(contaAoTrocarForma(minha.id, boleto, todas)).toBe(minha.id);
+      expect(contaAoTrocarForma(null, boleto, todas)).toBeNull();
+      expect(contaAoTrocarForma(cartao.id, dinheiro, todas)).toBeNull();
+    });
+
+    it('a forma aceita a conta escolhida?', () => {
+      expect(formaAceitaConta(credito, cartao)).toBe(true);
+      expect(formaAceitaConta(credito, banco)).toBe(false);
+      expect(formaAceitaConta(boleto, minha)).toBe(true);
+      expect(formaAceitaConta(credito, undefined)).toBe(true);
+    });
   });
 
   it('hoje no formato da API', () => {

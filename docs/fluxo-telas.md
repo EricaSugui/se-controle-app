@@ -94,8 +94,9 @@ com Receitas e com "Despesas fixas".
   contrato. Conta já paga pede confirmação. Depois o form: **Lançar em** ("Pessoal" ou a casa; some para
   quem só tem o espaço pessoal; já vem com a casa principal), quem gastou
   (não aparece no espaço pessoal),
-  categoria (selector visual), descrição, valor, parcelas, cartão/conta,
-  forma de pagamento, data (competência derivada da data, editável). Ao
+  categoria (selector visual), descrição, À vista ou Parcelado (parcelado: parcelas ao lado do valor de
+  cada parcela), forma de pagamento e depois a conta que combina com ela (crédito: cartões; débito, PIX e
+  boleto: contas correntes, o boleto também a carteira; dinheiro: "dinheiro de quem?"), data (competência derivada da data, editável). Ao
   salvar, volta para a lista. Ajuda curta junto dos conceitos.
 - **Detalhe/edição** de uma compra, com rateio por pagadores quando a
   compra é exceção ao combinado. Em casas sem combinado, o bloco "Acerto

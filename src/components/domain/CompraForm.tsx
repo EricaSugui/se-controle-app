@@ -11,7 +11,7 @@ import { ContextualHelp } from '@/src/components/ui/ContextualHelp';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaDaData } from '@/src/utils/competencia';
 import { soEspacoPessoal } from '@/src/utils/casas';
-import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ehCarteira, formaDaConta, ficaNegativa, hojeLocal } from '@/src/utils/carteira';
+import { carteirasDaDespesa, contaAoTrocarForma, contasDaForma, contasDoSeletor, ehCarteira, formaAceitaConta, formaDaConta, ficaNegativa, hojeLocal, rotuloDaContaDaForma } from '@/src/utils/carteira';
 import {
   aplicarSugestao,
   confirmarManual,
@@ -161,17 +161,24 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
     })),
   ];
 
+  // a forma vem antes da conta e diz que contas aparecem
+  const rotuloDaConta = rotuloDaContaDaForma(formaSelecionada);
+  const contasDaLista = contasDaForma(formaSelecionada, contasDoSeletor(cartoesDaMoeda));
+  // despesa antiga com conta que não combina com a forma: a conta continua visível
+  if (cartaoSelecionado && !ehCarteira(cartaoSelecionado) && !contasDaLista.includes(cartaoSelecionado)) contasDaLista.push(cartaoSelecionado);
+
   // parcelado: só a primeira parcela sai na data da compra
   const saldoDepois = nova ? ficaNegativa(carteiraEscolhida, values.valorParcela, values.data, hojeLocal()) : null;
 
   function selecionarForma(id: number | null) {
     const forma = formas.find((f) => f.id === id);
-    onChange({ ...values, formaPagamentoId: id, cartaoContaId: contaAoTrocarForma(values.cartaoContaId, forma, cartoes) });
+    onChange({ ...values, formaPagamentoId: id, cartaoContaId: contaAoTrocarForma(values.cartaoContaId, forma, contasDoSeletor(cartoesDaMoeda)) });
   }
 
   function selecionarCartaoConta(id: number | null) {
     const cartao = cartoes.find((c) => c.id === id);
-    const formaCorrespondente = formaDaConta(cartao, formas);
+    // a forma vem antes: só muda se não combinar com a conta escolhida
+    const formaCorrespondente = formaAceitaConta(formaSelecionada, cartao) ? null : formaDaConta(cartao, formas);
 
     onChange({
       ...values,
@@ -307,26 +314,6 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
           </>
         )}
 
-        {cartoes.length > 0 && (
-          <>
-            <Text style={styles.label}>Cartão/conta</Text>
-            <CartaoContaSelector
-              contas={contasDoSeletor(cartoesDaMoeda)}
-              moeda={moedaDaCasa}
-              contaSelecionadaId={values.cartaoContaId}
-              onSelect={selecionarCartaoConta}
-            />
-            {cartaoSelecionado?.tipo === 'credito' && (
-              <Text style={styles.hint}>As parcelas serão atribuídas às faturas do cartão.</Text>
-            )}
-            {formaSelecionada?.exige_conta && values.cartaoContaId === null && (
-              <Text style={styles.hint}>
-                A forma "{formaSelecionada.nome}" exige um cartão/conta.
-              </Text>
-            )}
-          </>
-        )}
-
         {formas.length > 0 && (
           <>
             <Text style={styles.label}>Forma de pagamento</Text>
@@ -335,6 +322,28 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
               formaSelecionadaId={values.formaPagamentoId}
               onSelect={selecionarForma}
             />
+          </>
+        )}
+
+        {/* em dinheiro, a conta é a carteira: "dinheiro de quem?" logo abaixo */}
+        {cartoes.length > 0 && !formaSelecionada?.usa_carteira && (
+          <>
+            <Text style={styles.label}>{rotuloDaConta}</Text>
+            <CartaoContaSelector
+              contas={contasDaLista}
+              moeda={moedaDaCasa}
+              contaSelecionadaId={values.cartaoContaId}
+              onSelect={selecionarCartaoConta}
+            />
+            {ehCarteira(cartaoSelecionado) && <Text style={styles.hint}>Pago em dinheiro: sai da sua carteira.</Text>}
+            {cartaoSelecionado?.tipo === 'credito' && (
+              <Text style={styles.hint}>As parcelas serão atribuídas às faturas do cartão.</Text>
+            )}
+            {formaSelecionada?.exige_conta && values.cartaoContaId === null && (
+              <Text style={styles.hint}>
+                A forma "{formaSelecionada.nome}" exige um cartão/conta.
+              </Text>
+            )}
           </>
         )}
 
