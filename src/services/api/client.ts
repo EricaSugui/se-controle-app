@@ -1,3 +1,5 @@
+import { definirManutencao, ehErroDeManutencao } from '@/src/utils/manutencao';
+
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
 // Erro da API com o status e o código que o backend manda (ex.: pdf_com_senha)
@@ -38,6 +40,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     if (response.status === 401) onUnauthorized?.();
     
     const corpo = await response.json().catch(() => null) as { erro?: string; codigo?: string; titulo?: string } | null;
+    // gravação recusada pela manutenção: a faixa aparece já, sem esperar a próxima conferência
+    if (ehErroDeManutencao(response.status, corpo?.codigo)) definirManutencao({ ativa: true, mensagem: corpo?.erro ?? null });
     throw erroDaApi(corpo?.erro ?? `${response.status} ${response.statusText} — ${path}`, response.status, corpo?.codigo, corpo?.titulo);
   }
   if (response.status === 204) return undefined as T;
