@@ -188,13 +188,19 @@ relatórios, convidar) e Você (perfil, ajuda, administração). Cada card tem
   titular, não compartilha nem ativa/desativa.
 - **Importar extrato** — escolher a conta corrente ou o cartão e o arquivo
   do banco (extrato: Itaú TXT, OFX ou PDF, Nubank CSV ou OFX, BTG Excel, Mercado Pago PDF; fatura:
-  Itaú `.xlsx` ou PDF, BTG `.xlsx`/`.ods` sem senha, Nubank CSV, Mercado Pago PDF, pedindo a
-  senha quando o PDF tem). Se o nome no cabeçalho do arquivo não for o do
+  Itaú `.xlsx` ou PDF, BTG `.xlsx`/`.ods`, Nubank CSV, Mercado Pago PDF, pedindo a
+  senha quando o PDF ou a planilha `.xlsx` tem). Se o nome no cabeçalho do arquivo não for o do
   titular da conta, pergunta antes de gravar (Importar mesmo assim / Não
   importar). Reenvios sem nada novo não aparecem na lista (salvo se forem o
   único registro de uma fatura), e cada
   pendência conta só na importação que a trouxe. Mostra o resumo (novas, já vistas, saldos
   ignorados, avisos) e a lista de importações com quantos faltam revisar.
+  **Excluir** (na linha da importação, para quando foi feita na conta
+  errada): a confirmação diz quantas linhas saem e quantas ficam (as que
+  vieram também em outra importação), as transferências desfeitas, e lista
+  as despesas e receitas ligadas; as da conta da importação vêm marcadas
+  para excluir junto, e a pessoa pode desmarcar (as desmarcadas ficam, só
+  soltas do extrato; a acertada vira estorno).
   **Revisão**: filtros Para revisar / Resolvidos / Todos, sugestão na
   lista, e um painel por movimento (ao lado no desktop largo, tela cheia no
   celular) com a evidência do banco, a pergunta ("Vamos entender para onde

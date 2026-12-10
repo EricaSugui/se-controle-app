@@ -6,11 +6,13 @@ import type {
   ConferenciaSaldo,
   DecisaoMovimentoInput,
   DespesaParaVincular,
+  ExclusaoImportacao,
   EventoDaTransferencia,
   FiltroRevisao,
   ImportacaoExtratoListada,
   OpcaoDeAcerto,
   OpcoesDeTransferencia,
+  PreviaExclusaoImportacao,
   ResumoDosVinculos,
   ResumoImportacaoExtrato,
   RevisaoImportacao,
@@ -21,7 +23,7 @@ import type {
 export function importarExtrato(input: {
   cartao_conta_id: number;
   conteudo_base64: string;
-  // só para PDF protegido; vai neste envio e não fica guardada
+  // só para arquivo protegido (PDF ou planilha); vai neste envio e não fica guardada
   senha?: string | null;
   // a pessoa já respondeu que o arquivo é desta conta, apesar do nome diferente
   confirmar_titular?: boolean;
@@ -31,6 +33,15 @@ export function importarExtrato(input: {
 
 export function getImportacoesExtrato(): Promise<ImportacaoExtratoListada[]> {
   return api.get<ImportacaoExtratoListada[]>('/importacoes-extrato');
+}
+
+// Excluir uma importação feita na conta errada (contrato 3.60.0)
+export function getPreviaExclusaoImportacao(id: number): Promise<PreviaExclusaoImportacao> {
+  return api.get<PreviaExclusaoImportacao>(`/importacoes-extrato/${id}/exclusao`);
+}
+
+export function excluirImportacao(id: number, escolha: { compras: number[]; receitas: number[] }): Promise<ExclusaoImportacao> {
+  return api.delete<ExclusaoImportacao>(`/importacoes-extrato/${id}`, escolha);
 }
 
 export function getRevisaoImportacao(id: number, filtro: FiltroRevisao = 'todos'): Promise<RevisaoImportacao> {

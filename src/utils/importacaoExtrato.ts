@@ -7,10 +7,13 @@ import type {
   CandidatoMovimento,
   DecisaoMovimento,
   DecisaoMovimentoInput,
+  ExclusaoImportacao,
   ImportacaoExtrato,
+  LancamentoDaImportacao,
   MotivoSemLancamento,
   MovimentoRevisao,
   ParDeTransferencia,
+  PreviaExclusaoImportacao,
   SugestaoMovimento,
 } from '../types';
 import { MOEDAS_ESTRANGEIRAS, type CamposMoeda } from './moeda';
@@ -317,3 +320,72 @@ export function base64DoDataUrl(dataUrl: string): string {
 
 /** Limite do backend: 1 MB de arquivo. */
 export const TAMANHO_MAXIMO_EXTRATO = 1024 * 1024;
+
+// ---------------------------------------------------------------------------
+// Excluir uma importação feita na conta errada (contrato 3.60.0). Plano:
+// se-controle-workspace, docs/planos/excluir-importacao-e-senha.md, seção 2.
+// ---------------------------------------------------------------------------
+
+type LancamentoMarcavel = Pick<LancamentoDaImportacao, 'tipo' | 'id' | 'sugerida' | 'pode_excluir'>;
+
+export const chaveDoLancamento = (l: Pick<LancamentoDaImportacao, 'tipo' | 'id'>) => `${l.tipo}:${l.id}`;
+
+/** Os que vêm marcados: os sugeridos (na conta da importação e sem outra linha). */
+export function marcadosDeInicio(lancamentos: LancamentoMarcavel[]): Set<string> {
+  return new Set(lancamentos.filter((l) => l.sugerida && l.pode_excluir).map(chaveDoLancamento));
+}
+
+/** O corpo do DELETE: só os marcados que podem sair. */
+export function escolhaParaExcluir(lancamentos: LancamentoMarcavel[], marcados: Set<string>): { compras: number[]; receitas: number[] } {
+  const escolhidos = lancamentos.filter((l) => l.pode_excluir && marcados.has(chaveDoLancamento(l)));
+  return {
+    compras: escolhidos.filter((l) => l.tipo === 'compra').map((l) => l.id),
+    receitas: escolhidos.filter((l) => l.tipo === 'receita').map((l) => l.id),
+  };
+}
+
+const contar = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** O que acontece, em frases curtas, para a confirmação. */
+export function efeitosDaExclusao(
+  p: Pick<PreviaExclusaoImportacao, 'linhas_que_saem' | 'linhas_que_ficam' | 'transferencias' | 'pagamentos_de_acerto' | 'dividas'> & { lancamentos: unknown[] }
+): string[] {
+  const efeitos: string[] = [];
+  efeitos.push(
+    p.linhas_que_saem > 0
+      ? `${contar(p.linhas_que_saem, 'linha do arquivo sai', 'linhas do arquivo saem')} da conta.`
+      : 'Nenhuma linha sai da conta.'
+  );
+  if (p.linhas_que_ficam > 0) {
+    efeitos.push(`${contar(p.linhas_que_ficam, 'linha fica', 'linhas ficam')}, porque também ${p.linhas_que_ficam === 1 ? 'veio' : 'vieram'} em outra importação desta conta.`);
+  }
+  if (p.transferencias > 0) {
+    efeitos.push(`${contar(p.transferencias, 'transferência entre contas é desfeita', 'transferências entre contas são desfeitas')}: a linha da outra conta volta a ficar para revisar.`);
+  }
+  if (p.pagamentos_de_acerto > 0) {
+    efeitos.push(p.pagamentos_de_acerto === 1
+      ? 'O pagamento de acerto ligado a uma linha continua registrado.'
+      : `Os ${p.pagamentos_de_acerto} pagamentos de acerto ligados às linhas continuam registrados.`);
+  }
+  if (p.dividas > 0) efeitos.push('As dívidas ligadas às linhas continuam; as parcelas voltam a seguir só a data.');
+  if (p.lancamentos.length > 0) {
+    efeitos.push('Despesas e receitas ligadas: as marcadas são excluídas junto; as desmarcadas ficam, só soltas do extrato.');
+  }
+  return efeitos;
+}
+
+/** "Importação excluída: 12 linhas saíram, 3 despesas e 1 receita excluídas, 1 despesa virou estorno." */
+export function textoDaExclusao(r: ExclusaoImportacao): string {
+  const partes = [`${contar(r.linhas_excluidas, 'linha saiu', 'linhas saíram')}`];
+  const lancamentos = [
+    r.compras_excluidas > 0 ? contar(r.compras_excluidas, 'despesa', 'despesas') : null,
+    r.receitas_excluidas > 0 ? contar(r.receitas_excluidas, 'receita', 'receitas') : null,
+  ].filter(Boolean);
+  if (lancamentos.length > 0) {
+    const total = r.compras_excluidas + r.receitas_excluidas;
+    partes.push(`${lancamentos.join(' e ')} ${total === 1 ? 'excluída' : 'excluídas'}`);
+  }
+  if (r.compras_estornadas > 0) partes.push(`${contar(r.compras_estornadas, 'despesa virou estorno', 'despesas viraram estorno')} (já estava num acerto)`);
+  if (r.transferencias_desfeitas > 0) partes.push(contar(r.transferencias_desfeitas, 'transferência desfeita', 'transferências desfeitas'));
+  return `Importação excluída: ${partes.join(', ')}.`;
+}

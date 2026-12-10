@@ -884,6 +884,47 @@ export type ImportacaoExtratoListada = ImportacaoExtrato & { conta_nome: string;
 
 export type ResumoImportacaoExtrato = { importacao: ImportacaoExtrato; avisos: string[] };
 
+// Contrato 3.60.0: excluir uma importação feita na conta errada.
+export type LancamentoDaImportacao = {
+  tipo: 'compra' | 'receita';
+  id: number;
+  descricao: string | null;
+  data: string;
+  valor: number;
+  casa_nome: string;
+  conta_id: number | null;
+  conta_nome: string | null;
+  /** Está na conta da importação: provavelmente nasceu dela. */
+  na_conta_da_importacao: boolean;
+  /** Despesa já num acerto confirmado: excluir vira estorno. */
+  em_acerto: boolean;
+  /** Também explica uma linha que fica. */
+  ligada_a_outras_linhas: boolean;
+  pode_excluir: boolean;
+  motivo: string | null;
+  /** Vem marcada para excluir junto. */
+  sugerida: boolean;
+};
+
+export type PreviaExclusaoImportacao = {
+  importacao: { id: number; cartao_conta_id: number; conta_nome: string; conta_tipo: TipoCartaoConta; formato: string; periodo_inicio: string | null; periodo_fim: string | null; fatura_vencimento: string | null };
+  linhas_que_saem: number;
+  linhas_que_ficam: number;
+  transferencias: number;
+  pagamentos_de_acerto: number;
+  dividas: number;
+  lancamentos: LancamentoDaImportacao[];
+};
+
+export type ExclusaoImportacao = {
+  linhas_excluidas: number;
+  linhas_mantidas: number;
+  transferencias_desfeitas: number;
+  compras_excluidas: number;
+  compras_estornadas: number;
+  receitas_excluidas: number;
+};
+
 export type MotivoSemLancamento = 'fatura' | 'transferencia' | 'estorno' | 'outro' | 'divida';
 
 export type DecisaoMovimento =
