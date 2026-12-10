@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { dividirEmParcelas, erroDosMeios, meioVazio, meiosParaApi, parcelasDoMeio, valoresDosMeios } from './meiosDaCompra';
+import { dividirEmParcelas, erroDosMeios, meioParcelado, meioVazio, meiosParaApi, parcelasDoMeio, valoresDosMeios } from './meiosDaCompra';
 
 const meio = (cartaoContaId: number | null, valor: number | null, extra = {}) => ({ ...meioVazio(), cartaoContaId, valor, ...extra });
 
@@ -41,5 +41,14 @@ describe('compra paga por mais de um meio', () => {
     const r = meiosParaApi(100, [meio(1, 60, { formaPagamentoId: 7 }), meio(2, null)]);
     expect(r[0]).toMatchObject({ cartao_conta_id: 1, forma_pagamento_id: 7 });
     expect(r[1]).not.toHaveProperty('forma_pagamento_id');
+  });
+});
+
+describe('à vista ou parcelado no meio', () => {
+  it('vale a escolha da tela; sem ela, o número de parcelas', () => {
+    expect(meioParcelado(meioVazio())).toBe(false);
+    expect(meioParcelado({ ...meioVazio(), totalParcelas: '3' })).toBe(true);
+    expect(meioParcelado({ ...meioVazio(), parcelado: true, totalParcelas: '' })).toBe(true);
+    expect(meioParcelado({ ...meioVazio(), parcelado: false, totalParcelas: '1' })).toBe(false);
   });
 });

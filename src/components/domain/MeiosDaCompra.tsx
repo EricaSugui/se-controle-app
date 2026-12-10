@@ -5,7 +5,7 @@ import { FormaPagamentoSelector } from '@/src/components/ui/FormaPagamentoSelect
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { formatCurrency } from '@/src/utils/formatters';
 import { contasDoSeletor, formaDaConta } from '@/src/utils/carteira';
-import { MAXIMO_DE_MEIOS, meioVazio, parcelasDoMeio, valoresDosMeios, type MeioRascunho } from '@/src/utils/meiosDaCompra';
+import { MAXIMO_DE_MEIOS, meioParcelado, meioVazio, parcelasDoMeio, valoresDosMeios, type MeioRascunho } from '@/src/utils/meiosDaCompra';
 import { cores, raio } from '@/src/theme/tokens';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
@@ -78,15 +78,40 @@ export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, 
             ) : (
               <CurrencyInput moeda={moeda} value={m.valor} onChange={(v) => mudar(i, { valor: v, parcelas: null })} />
             )}
-            <Text style={styles.label}>Parcelas</Text>
-            <TextInput
-              style={styles.input}
-              value={m.totalParcelas}
-              onChangeText={(v) => mudar(i, { totalParcelas: v, parcelas: null })}
-              keyboardType="number-pad"
-              placeholder="1"
-            />
-            {parcelas.length > 1 && (
+            <View style={styles.opcoes}>
+              {[false, true].map((sim) => {
+                const ativa = meioParcelado(m) === sim;
+                return (
+                  <Pressable
+                    key={String(sim)}
+                    style={[styles.opcao, ativa && styles.opcaoAtiva]}
+                    onPress={() => !ativa && mudar(i, { parcelado: sim, totalParcelas: sim ? '2' : '1', parcelas: null })}
+                  >
+                    <Text style={[styles.opcaoTexto, ativa && styles.opcaoTextoAtivo]}>{sim ? 'Parcelado' : 'À vista'}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {meioParcelado(m) && (
+              <View style={styles.linhaParcelas}>
+                <View style={styles.colunaParcelas}>
+                  <Text style={styles.label}>Parcelas</Text>
+                  <TextInput
+                    style={[styles.input, styles.inputParcelas]}
+                    value={m.totalParcelas}
+                    onChangeText={(v) => mudar(i, { totalParcelas: v.replace(/\D/g, ''), parcelas: null })}
+                    keyboardType="number-pad"
+                    placeholder="2"
+                    maxLength={3}
+                    accessibilityLabel={`Quantidade de parcelas do meio ${i + 1}`}
+                  />
+                </View>
+                <Text style={[styles.detalhe, styles.cadaParcela]}>
+                  {parcelas.length > 1 ? `${parcelas.length}x de ${formatCurrency(parcelas[parcelas.length - 1], moeda)}` : 'Informe 2 parcelas ou mais (com 1, escolha À vista).'}
+                </Text>
+              </View>
+            )}
+            {meioParcelado(m) && parcelas.length > 1 && (
               <>
                 <Pressable onPress={() => setAjustando(ajustando === i ? null : i)}>
                   <Text style={styles.link}>
@@ -133,5 +158,14 @@ const styles = StyleSheet.create({
   parcela:    { flexDirection: 'row', alignItems: 'center', gap: 12 },
   detalhe:    { fontSize: 13, color: cores.textoMedio, width: 80 },
   link:       { color: cores.primaria, fontSize: 14 },
+  opcoes:     { flexDirection: 'row', gap: 8 },
+  opcao:      { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 14 },
+  opcaoAtiva: { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  opcaoTexto: { fontSize: 14, color: cores.textoMedio },
+  opcaoTextoAtivo: { color: cores.primaria, fontWeight: '600' },
+  linhaParcelas: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  colunaParcelas: { width: 84, gap: 6 },
+  inputParcelas: { textAlign: 'center' },
+  cadaParcela: { flex: 1, width: undefined, paddingBottom: 14 },
   erro:       { fontSize: 13, color: cores.negativo },
 });

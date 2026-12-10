@@ -10,6 +10,8 @@ export type MeioRascunho = {
   /** Último meio: ignorado, vale o resto. */
   valor: number | null;
   totalParcelas: string;
+  /** À vista ou parcelado, como escolhido na tela; undefined = pelo número de parcelas. */
+  parcelado?: boolean;
   /** Valores digitados à mão, um por parcela; null = divisão automática. */
   parcelas: number[] | null;
 };
@@ -25,6 +27,9 @@ export function dividirEmParcelas(valor: number, quantas: number): number[] {
   const base = Math.floor(c / quantas);
   return Array.from({ length: quantas }, (_, i) => emReais(i === 0 ? c - base * (quantas - 1) : base));
 }
+
+/** O meio está parcelado na tela: pela escolha da pessoa ou, sem ela, por ter mais de uma parcela. */
+export const meioParcelado = (m: MeioRascunho): boolean => m.parcelado ?? Number(m.totalParcelas) > 1;
 
 const quantasParcelas = (m: MeioRascunho) => Math.max(1, Math.floor(Number(m.totalParcelas)) || 1);
 
