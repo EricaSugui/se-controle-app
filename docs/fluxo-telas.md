@@ -35,6 +35,13 @@
 - No app Android, quando há versão nova publicada, uma faixa no topo oferece
   **Atualizar** (abre o endereço de download) ou **Agora não** (volta na
   próxima vez que o app for aberto do zero).
+- Abaixo da **versão mínima** (Android pelo Remote Config, web pela geração
+  publicada), o app abre só a tela "Atualize o Tenência para continuar",
+  sem o login.
+- Durante a **manutenção parcial** (ligada por SQL, por exemplo numa
+  migration), uma faixa no topo diz que dá para consultar, mas não para
+  lançar ou alterar; quem tenta gravar recebe a mesma mensagem. A faixa some
+  sozinha quando a manutenção acaba (o app confere de minuto em minuto).
 - Usuários já cadastrados recebem convites de casa no **sino** de
   notificações; novos usuários recebem o convite por e-mail.
 - Toda pessoa com login tem um **espaço pessoal** ("Pessoal"): o lugar do
