@@ -388,18 +388,24 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
 
       {aposPagamento}
 
-      <Text style={styles.label}>Data</Text>
-      <DatePickerField
-        valor={values.data}
-        // a competência default acompanha a data do evento (não "hoje");
-        // continua editável no seletor abaixo
-        onSelecionar={(v) => onChange({ ...values, data: v, competencia: competenciaDaData(v) })}
-      />
-
-      <Text style={styles.label}>Competência</Text>
-      <Pressable style={styles.input} onPress={() => setSeletorCompetenciaVisivel(true)}>
-        <Text>{values.competencia}</Text>
-      </Pressable>
+      {/* valores curtos: lado a lado também no celular */}
+      <View style={styles.ladoALado}>
+        <View style={[styles.coluna, styles.metade]}>
+          <Text style={styles.label}>Data</Text>
+          <DatePickerField
+            valor={values.data}
+            // a competência default acompanha a data do evento (não "hoje");
+            // continua editável no seletor ao lado
+            onSelecionar={(v) => onChange({ ...values, data: v, competencia: competenciaDaData(v) })}
+          />
+        </View>
+        <View style={[styles.coluna, styles.metade]}>
+          <Text style={styles.label}>Competência</Text>
+          <Pressable style={styles.input} onPress={() => setSeletorCompetenciaVisivel(true)}>
+            <Text style={styles.valorCampo}>{values.competencia}</Text>
+          </Pressable>
+        </View>
+      </View>
       <ContextualHelp
         titulo="O que é competência?"
         texto="É o mês ao qual a compra pertence. O pagamento pode acontecer em outro mês."
@@ -456,9 +462,10 @@ const styles = StyleSheet.create({
   link:            { fontSize: 13, color: '#1565c0', marginTop: 4 },
 
   opcoesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  ladoALado:       { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  ladoALado:       { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   coluna:          { gap: 6 },
   metade:          { flex: 1 },
+  valorCampo:      { fontSize: 16 },
   pagamento:       { marginTop: 10 },
   linhaParcelas:   { flexDirection: 'row', gap: 10, alignItems: 'flex-end' },
   colunaParcelas:  { width: 84, gap: 6 },

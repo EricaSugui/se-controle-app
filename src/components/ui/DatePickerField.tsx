@@ -92,4 +92,8 @@ const webInputStyle: CSSProperties = {
   fontFamily: 'inherit',
   color: cores.texto,
   backgroundColor: 'transparent',
+  // ocupa a coluna (data e competência lado a lado), sem passar dela
+  width: '100%',
+  minWidth: 0,
+  boxSizing: 'border-box',
 };
