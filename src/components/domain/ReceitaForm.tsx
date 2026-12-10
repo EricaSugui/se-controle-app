@@ -271,18 +271,24 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
           ))}
       </View>
 
-      <Text style={styles.label}>Data</Text>
-      <DatePickerField
-        valor={values.data}
-        // a competência default acompanha a data do evento (não "hoje");
-        // continua editável no seletor abaixo
-        onSelecionar={(v) => onChange({ ...values, data: v, competencia: competenciaDaData(v) })}
-      />
-
-      <Text style={styles.label}>Competência</Text>
-      <Pressable style={styles.input} onPress={() => setSeletorCompetenciaVisivel(true)}>
-        <Text>{values.competencia}</Text>
-      </Pressable>
+      {/* valores curtos: lado a lado também no celular, como na despesa */}
+      <View style={styles.ladoALado}>
+        <View style={[styles.coluna, styles.metade]}>
+          <Text style={styles.label}>Data</Text>
+          <DatePickerField
+            valor={values.data}
+            // a competência default acompanha a data do evento (não "hoje");
+            // continua editável no seletor ao lado
+            onSelecionar={(v) => onChange({ ...values, data: v, competencia: competenciaDaData(v) })}
+          />
+        </View>
+        <View style={[styles.coluna, styles.metade]}>
+          <Text style={styles.label}>Competência</Text>
+          <Pressable style={styles.input} onPress={() => setSeletorCompetenciaVisivel(true)}>
+            <Text style={styles.valorCampo}>{values.competencia}</Text>
+          </Pressable>
+        </View>
+      </View>
 
       <MonthPicker
         visivel={seletorCompetenciaVisivel}
@@ -302,6 +308,10 @@ const styles = StyleSheet.create({
   linhaHint:       { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   link:            { fontSize: 13, color: '#1565c0', fontWeight: '600', marginTop: 4 },
   bruto:           { fontSize: 15, fontWeight: '600', marginTop: 6 },
+  ladoALado:       { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  coluna:          { gap: 6 },
+  metade:          { flex: 1 },
+  valorCampo:      { fontSize: 16 },
 
   opcoesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcao:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },
