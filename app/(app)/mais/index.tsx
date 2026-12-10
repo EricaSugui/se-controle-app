@@ -12,9 +12,9 @@ type Icone = ComponentProps<typeof MaterialCommunityIcons>['name'];
 type Item = { nome: string; descricao: string; icone: Icone; href: Href; visivel?: boolean };
 type Grupo = { titulo: string; itens: Item[] };
 
-// Mais: as áreas do app em cards, por grupo. Celular: 2 por linha, ícone e
-// nome; telas maiores: 3 ou 4 por linha, com uma linha dizendo para que serve
-// (quem usa nem sempre sabe o que é "Repasses" ou "Receitas fixas").
+// Mais: as áreas do app em cards, por grupo; 2 por linha no celular, 3 ou 4
+// nas telas maiores. Cada card diz para que serve (quem usa nem sempre sabe
+// o que é "Repasses" ou "Receitas fixas").
 // cast nos href: os tipos de rota gerados listam pastas como .../index
 function grupos(adminSistema: boolean): Grupo[] {
   return [
@@ -82,7 +82,7 @@ export default function MaisScreen() {
               <Text style={styles.grupoTitulo}>{g.titulo}</Text>
               <View style={styles.grade}>
                 {larguraCard > 0 && itens.map((i) => (
-                  <Card key={i.nome} item={i} largura={larguraCard} comDescricao={!compacto} />
+                  <Card key={i.nome} item={i} largura={larguraCard} compacto={compacto} />
                 ))}
               </View>
             </View>
@@ -100,7 +100,7 @@ export default function MaisScreen() {
   );
 }
 
-function Card({ item, largura, comDescricao }: { item: Item; largura: number; comDescricao: boolean }) {
+function Card({ item, largura, compacto }: { item: Item; largura: number; compacto: boolean }) {
   const { hover, hoverProps } = useHover();
   return (
     <Pressable
@@ -110,14 +110,14 @@ function Card({ item, largura, comDescricao }: { item: Item; largura: number; co
       accessibilityLabel={item.nome}
       style={({ pressed }) => [
         styles.card,
-        comDescricao ? styles.cardLargo : styles.cardCompacto,
+        compacto && styles.cardCompacto,
         { width: largura },
         (hover || pressed) && styles.cardAtivo,
       ]}
     >
-      <MaterialCommunityIcons name={item.icone} size={comDescricao ? 26 : 28} color={cores.primaria} />
-      <Text style={[styles.nome, !comDescricao && styles.nomeCompacto]} numberOfLines={2}>{item.nome}</Text>
-      {comDescricao && <Text style={styles.descricao} numberOfLines={2}>{item.descricao}</Text>}
+      <MaterialCommunityIcons name={item.icone} size={26} color={cores.primaria} />
+      <Text style={[styles.nome, compacto && styles.nomeCompacto]} numberOfLines={2}>{item.nome}</Text>
+      <Text style={styles.descricao} numberOfLines={compacto ? 3 : 2}>{item.descricao}</Text>
     </Pressable>
   );
 }
@@ -130,12 +130,12 @@ const styles = StyleSheet.create({
   grupoTitulo:  { fontSize: 13, fontWeight: '600', color: cores.textoSuave, textTransform: 'uppercase', letterSpacing: 0.5 },
   grade:        { flexDirection: 'row', flexWrap: 'wrap', gap: ESPACO },
 
-  card:         { backgroundColor: cores.fundo, borderWidth: 1, borderColor: cores.bordaSuave, borderRadius: raio.lg },
-  cardCompacto: { alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14, paddingHorizontal: 6, minHeight: 96 },
-  cardLargo:    { gap: 6, padding: 16, minHeight: 120 },
+  card:         { gap: 6, padding: 16, minHeight: 120, backgroundColor: cores.fundo, borderWidth: 1, borderColor: cores.bordaSuave, borderRadius: raio.lg },
+  // no celular o card tem ~170px: menos respiro, e a descrição pode ir a 3 linhas
+  cardCompacto: { gap: 4, padding: 12, minHeight: 112 },
   cardAtivo:    { backgroundColor: cores.fundoHover, borderColor: cores.primaria },
   nome:         { fontSize: 15, fontWeight: '600', color: cores.textoForte },
-  nomeCompacto: { fontSize: 13, textAlign: 'center' },
+  nomeCompacto: { fontSize: 14 },
   descricao:    { fontSize: 12, color: cores.textoSuave },
 
   sair:         { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, marginTop: 4 },
