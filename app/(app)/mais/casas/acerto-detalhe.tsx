@@ -6,7 +6,7 @@ import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { notificar } from '@/src/utils/confirmar';
 import { salvarArquivoRelatorio } from '@/src/utils/arquivoRelatorio';
 import type { AcertoPeriodo, AcertoRelatorio } from '@/src/types';
-import { dataDoAcerto, situacaoDoSaldo, textoDaMudanca, textoDoResumo, tituloDoPeriodo } from '@/src/utils/acertoRelatorio';
+import { dataDoAcerto, detalheDaDespesa, situacaoDoSaldo, textoDaMudanca, textoDoResumo, tituloDoPeriodo } from '@/src/utils/acertoRelatorio';
 import { useMoedas } from '@/src/context/MoedasContext';
 
 function rotuloEvento(tipo: AcertoRelatorio['eventos'][number]['tipo']): string {
@@ -154,7 +154,7 @@ function DoPeriodo({ periodo: p, dinheiro }: { periodo: AcertoPeriodo; dinheiro:
       <Text style={styles.section}>Despesas deste acerto: {p.despesas.length}</Text>
       {p.despesas.length === 0 && <Text style={styles.detail}>Nenhuma despesa nova.</Text>}
       {p.despesas.map((d, index) => (
-        <Cartao key={`${d.data}-${index}`} nome={d.descricao} valor={dinheiro(d.valor)} detalhe={`${formatDate(d.data)} · ${d.nome_pessoa}`} />
+        <Cartao key={`${d.data}-${index}`} nome={d.descricao} valor={dinheiro(d.valor)} detalhe={detalheDaDespesa(d, dinheiro)} />
       ))}
 
       {p.mudancas.length > 0 && (
@@ -232,7 +232,7 @@ function ContaCompleta({ acerto, dinheiro }: { acerto: AcertoRelatorio; dinheiro
       {acerto.despesas.map((d, index) => (
         <View key={`${d.data}-${index}`} style={styles.card}>
           <View style={styles.row}><Text style={styles.name}>{d.descricao}</Text><Text>{dinheiro(d.valor)}</Text></View>
-          <Text style={styles.detail}>{formatDate(d.data)} · {d.nome_pessoa}</Text>
+          <Text style={styles.detail}>{detalheDaDespesa(d, dinheiro)}</Text>
         </View>
       ))}
     </>

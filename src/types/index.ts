@@ -711,7 +711,14 @@ export type AcertoRelatorioDespesa = {
   nome_pessoa: string;
   categoria_nome: string | null;
   modo_acerto: EixoAcerto;
+  // quem pagou (titular do cartão ou da conta na confirmação) e a parte de cada pessoa;
+  // ausentes ou vazios nos acertos confirmados antes de 09/12/2026 e em back antigo
+  pagou_pessoa_id?: number | null;
+  pagou_nome?: string | null;
+  partes?: ParteDaDespesaNoAcerto[];
 };
+
+export type ParteDaDespesaNoAcerto = { pessoa_id: number; nome: string; percentual: number; valor: number };
 
 export type AcertoRelatorioTransferencia = {
   de_pessoa_id: number;
