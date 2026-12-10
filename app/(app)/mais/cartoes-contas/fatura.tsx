@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
-import { getFatura, updateFatura } from '@/src/services/api/faturas';
+import { getFatura, getPagamentosParaLigar, updateFatura } from '@/src/services/api/faturas';
+import { ligarFaturaPaga } from '@/src/services/api/importacoesExtrato';
+import { textoDaSituacaoDaFatura } from '@/src/utils/pagamentoDeFatura';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
-import { notificar } from '@/src/utils/confirmar';
-import type { Parcela } from '@/src/types';
+import { confirmar, notificar } from '@/src/utils/confirmar';
+import type { PagamentoParaLigar, Parcela, ResumoPagamentoFatura } from '@/src/types';
 
 type FormDatas = {
   abertura: string;
@@ -23,6 +25,10 @@ export default function FaturaScreen() {
   const [parcelas, setParcelas] = useState<Parcela[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  // pagamento de fatura unido (back 3.62.0): ausente em back antigo
+  const [pagamento, setPagamento] = useState<ResumoPagamentoFatura | null>(null);
+  const [paraLigar, setParaLigar] = useState<PagamentoParaLigar[] | null>(null);
+  const [ligando, setLigando] = useState(false);
 
   // Busca por id (a tela é reaproveitada entre navegações — o fetch keyed no
   // id garante que sempre mostramos os dados da fatura certa).
@@ -39,6 +45,8 @@ export default function FaturaScreen() {
           vencimento: fatura.data_vencimento ? fatura.data_vencimento.slice(0, 10) : '',
         });
         setParcelas(fatura.parcelas ?? []);
+        setPagamento(fatura.pagamento ?? null);
+        setParaLigar(null);
         navigation.setOptions({ title: `Fatura ${fatura.mes_referencia}` });
       })
       .catch((e: Error) => setError(e.message));
@@ -66,6 +74,38 @@ export default function FaturaScreen() {
     } finally {
       setSalvando(false);
     }
+  }
+
+  async function abrirParaLigar() {
+    try {
+      setParaLigar(await getPagamentosParaLigar(id));
+    } catch (e: unknown) {
+      notificar('Erro', (e as Error).message);
+    }
+  }
+
+  async function ligar(movimentoId: number, faturaId: number | null) {
+    setLigando(true);
+    try {
+      const { avisos } = await ligarFaturaPaga(movimentoId, faturaId);
+      if (avisos.length > 0) notificar('Salvo', avisos.join('\n'));
+      carregar();
+    } catch (e: unknown) {
+      notificar('Erro', (e as Error).message);
+    } finally {
+      setLigando(false);
+    }
+  }
+
+  function soltar(movimentoId: number) {
+    confirmar(
+      {
+        titulo: 'Soltar o pagamento',
+        mensagem: 'A linha do extrato continua como pagamento de fatura, só sem esta fatura. Dá para ligar de novo.',
+        textoConfirmar: 'Soltar',
+      },
+      () => { ligar(movimentoId, null); }
+    );
   }
 
   if (error) {
@@ -106,6 +146,57 @@ export default function FaturaScreen() {
 
       <Text style={styles.label}>Data de vencimento</Text>
       <DatePickerField valor={datas.vencimento} onSelecionar={(v) => setDatas({ ...datas, vencimento: v })} />
+
+      {pagamento && (
+        <>
+          <Text style={styles.secaoTitulo}>Pagamento · {textoDaSituacaoDaFatura(pagamento)}</Text>
+          <Text style={styles.parcelaTexto}>
+            {`Total ${formatCurrency(pagamento.total, moeda)} · pago ${formatCurrency(pagamento.pago, moeda)}`}
+            {pagamento.entrada > 0 ? ` · entrada ${formatCurrency(pagamento.entrada, moeda)}` : ''}
+            {pagamento.financiado > 0 ? ` · financiado ${formatCurrency(pagamento.financiado, moeda)}` : ''}
+          </Text>
+          {pagamento.pagamentos.map((p) => (
+            <View key={p.movimento_id} style={[styles.parcelaItem, styles.pagamentoItem]}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.parcelaTexto}>
+                  {`${formatCurrency(p.valor, moeda)} — ${p.conta_nome}${p.tipo === 'entrada' ? ' (entrada do parcelamento)' : ''}`}
+                </Text>
+                <Text style={styles.parcelaData}>{formatDate(p.data)}</Text>
+              </View>
+              {p.tipo === 'pagamento' && (
+                <Pressable disabled={ligando} onPress={() => soltar(p.movimento_id)}>
+                  <Text style={styles.limpar}>Soltar</Text>
+                </Pressable>
+              )}
+            </View>
+          ))}
+          {paraLigar === null ? (
+            <Pressable onPress={abrirParaLigar}>
+              <Text style={styles.limpar}>Ligar pagamento do extrato</Text>
+            </Pressable>
+          ) : paraLigar.length === 0 ? (
+            <Text style={styles.parcelaData}>
+              Nenhuma saída marcada como pagamento de fatura, sem fatura, perto deste vencimento.
+            </Text>
+          ) : (
+            paraLigar.map((l) => (
+              <View key={l.movimento_id} style={[styles.parcelaItem, styles.pagamentoItem]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.parcelaTexto}>{`${formatCurrency(l.valor, moeda)} — ${l.conta_nome}`}</Text>
+                  <Text style={styles.parcelaData}>
+                    {formatDate(l.data)} · {l.descricao}
+                    {l.pelo_nome ? ' · o cartão aparece no extrato' : ''}
+                    {l.valor_igual ? ' · o valor é o que falta' : ''}
+                  </Text>
+                </View>
+                <Pressable disabled={ligando} onPress={() => ligar(l.movimento_id, id)}>
+                  <Text style={styles.limpar}>Ligar</Text>
+                </Pressable>
+              </View>
+            ))
+          )}
+        </>
+      )}
 
       {parcelas.length > 0 && (
         <>
@@ -149,6 +240,7 @@ const styles = StyleSheet.create({
   parcelaItem:       { backgroundColor: '#f5f5f5', borderRadius: 8, padding: 10, marginBottom: 4 },
   parcelaTexto:      { fontSize: 13, color: '#333' },
   parcelaData:       { fontSize: 12, color: '#777', marginTop: 2 },
+  pagamentoItem:     { flexDirection: 'row', alignItems: 'center', gap: 12 },
 
   botao:             { backgroundColor: '#1565c0', borderRadius: 8, padding: 14, alignItems: 'center', marginTop: 20 },
   botaoDesabilitado: { opacity: 0.5 },
