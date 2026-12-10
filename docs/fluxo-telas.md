@@ -139,7 +139,7 @@ Espelho de Despesas (simetria entre receitas e despesas).
   casa, a pessoa é pré-selecionada uma vez e "Nenhuma" é respeitada),
   preenche origem, descrição e valor vazios e usa a conta de destino
   padrão. Depois o form: **Lançar em** (como na despesa),
-  quem recebeu (não aparece no espaço pessoal), origem, descrição, valor bruto, descontos, valor líquido, conta
+  quem recebeu (não aparece no espaço pessoal), origem, descrição, valor líquido (o que entrou; com "Teve descontos?", os descontos e o bruto calculado), conta
   de destino, data, competência. Ao salvar, volta para a lista.
 - **Edição** de uma receita.
 
