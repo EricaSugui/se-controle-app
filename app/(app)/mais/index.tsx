@@ -16,6 +16,7 @@ export default function MaisScreen() {
       <Text style={styles.title}>Mais</Text>
       <Link href="/(app)/mais/ajuda">Ajuda e como usar</Link>
       <Link href="/(app)/mais/metas">Metas</Link>
+      <Link href={'/(app)/mais/dividas' as Href}>Dívidas</Link>
       <Link href="/(app)/mais/cartoes-contas">Cartões e contas</Link>
       {/* cast: os tipos de rota gerados listam esta pasta como .../importar-extrato/index */}
       <Link href={'/(app)/mais/importar-extrato' as Href}>Importar extrato</Link>

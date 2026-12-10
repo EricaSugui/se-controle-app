@@ -577,7 +577,9 @@ export type TipoEventoProjecao =
   | 'despesa_esperada'
   | 'pagamento_acerto'
   | 'transferencia'
-  | 'repasse';
+  | 'repasse'
+  | 'parcela_divida'
+  | 'quitacao_divida';
 
 export type EventoProjecao = {
   data: string;
@@ -864,7 +866,7 @@ export type ImportacaoExtratoListada = ImportacaoExtrato & { conta_nome: string;
 
 export type ResumoImportacaoExtrato = { importacao: ImportacaoExtrato; avisos: string[] };
 
-export type MotivoSemLancamento = 'fatura' | 'transferencia' | 'estorno' | 'outro';
+export type MotivoSemLancamento = 'fatura' | 'transferencia' | 'estorno' | 'outro' | 'divida';
 
 export type DecisaoMovimento =
   | {
@@ -876,7 +878,7 @@ export type DecisaoMovimento =
     }
   | ({ tipo: 'compras'; decidido_em: string } & ResumoDosVinculos)
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
-  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string }
+  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string; divida_id?: number | null; divida_descricao?: string | null; divida_parcela?: number | null; divida_antecipacao?: number | null }
   | { tipo: 'acerto'; pagamento_id: number; decidido_em: string; registro: { casa_nome: string; de_nome: string; para_nome: string; valor: number; data: string } }
   | {
       tipo: 'transferencia';
@@ -1123,7 +1125,9 @@ export type DecisaoMovimentoInput =
   | { repasse_pessoa: { pessoa_id: number; quita_casa_id?: number } }
   | { transferencia_par: { movimento_id: number } }
   | { transferencia_manual: { movimento_id: number } | { transferencia_id: number } }
-  | { motivo: MotivoSemLancamento; nota?: string | null };
+  | { motivo: Exclude<MotivoSemLancamento, 'divida'>; nota?: string | null }
+  // crédito de uma dívida: o dinheiro do empréstimo que entrou na conta (não é receita)
+  | { motivo: 'divida'; divida_id: number; parcela?: number | null; antecipacao_id?: number | null; entrada?: boolean; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
 // A nota (foto ou PDF) guardada junto da despesa. Os campos de valor, data,
@@ -1318,3 +1322,106 @@ export type ConferenciaDaImportacao = {
   conferencia: ConferenciaSaldo | null;
   motivo: 'fatura' | 'arquivo_sem_saldo' | null;
 };
+
+// Dívidas de parcelas iguais (consignado)
+export interface ParcelaDaDivida {
+  /** posição entre as parcelas em vigor (para mostrar: 1ª, 2ª...) */
+  ordem?: number;
+  /** identifica a parcela nas rotas */
+  numero: number;
+  vencimento: string;
+  valor: number;
+  principal: number;
+  juros: number;
+  paga: boolean;
+  /** true se a situação vem só da data de vencimento */
+  automatica: boolean;
+}
+
+export interface Divida {
+  id: number;
+  tipo: 'consignado' | 'banco' | 'fatura' | 'outro';
+  cartao_conta_id: number | null;
+  /** fatura parcelada (tipo fatura), se informada */
+  fatura_id?: number | null;
+  fatura_mes_referencia?: string | null;
+  entrada?: number | null;
+  entrada_data?: string | null;
+  /** casa dos juros (empréstimo do banco); nulo = juros pessoais */
+  casa_id?: number | null;
+  descricao: string;
+  moeda: string;
+  principal: number;
+  quantidade_parcelas: number;
+  valor_parcela: number;
+  primeiro_vencimento: string;
+  juros_total: number;
+  saldo_devedor: number;
+  parcelas_pagas: number;
+  proximo_vencimento: string | null;
+  quitada?: boolean;
+  economia_total?: number;
+  antecipacoes?: Antecipacao[];
+  parcelas: ParcelaDaDivida[];
+}
+
+export interface Antecipacao {
+  id: number;
+  data: string;
+  valor_pago: number;
+  total: boolean;
+  principal_antes: number;
+  principal_depois: number;
+  juros: number;
+  economia: number;
+  novas_parcelas: number | null;
+  novo_valor_parcela: number | null;
+}
+
+export interface AntecipacaoInput {
+  data: string;
+  valor_pago: number;
+  /** quitação parcial: como o banco recalculou o que sobrou */
+  parcelas?: number;
+  valor_parcela?: number;
+}
+
+export interface AntecipacaoPrevia {
+  total: boolean;
+  principal_antes: number;
+  principal_depois: number;
+  juros: number;
+  economia: number;
+  parcelas_encerradas: number;
+  novas: Omit<ParcelaDaDivida, 'paga' | 'automatica'>[];
+}
+
+export interface DividaInput {
+  descricao: string;
+  tipo?: 'consignado' | 'banco' | 'fatura' | 'outro';
+  /** tipo banco: a conta de débito de onde a parcela sai; tipo fatura: o cartão de crédito parcelado */
+  cartao_conta_id?: number | null;
+  /** só no tipo fatura: a fatura que foi parcelada (opcional) */
+  fatura_id?: number | null;
+  /** só no tipo fatura: a entrada cobrada na fatura a vencer (fora do principal) e a data em que ela entra */
+  entrada?: number | null;
+  entrada_data?: string | null;
+  casa_id?: number | null;
+  principal: number;
+  parcelas: number;
+  valor_parcela: number;
+  primeiro_vencimento: string;
+}
+
+export interface PreviaDeDivida {
+  juros_total: number;
+  total_a_pagar: number;
+  parcelas: Omit<ParcelaDaDivida, 'paga' | 'automatica'>[];
+}
+
+export interface JurosDoAno {
+  ano: number;
+  juros_do_ano: number;
+  juros_pagos: number;
+  juros_a_pagar: number;
+}
