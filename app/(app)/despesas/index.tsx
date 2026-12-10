@@ -6,9 +6,9 @@ import { CabecalhoDia, DetalhesLancamento, LinhaLancamento } from '@/src/compone
 import { agruparPorDia } from '@/src/utils/agruparPorDia';
 import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { useHover } from '@/src/hooks/useHover';
-import { deleteCompra, getCompras, getComprasCaixa } from '@/src/services/api/compras';
+import { deleteCompra, deleteCompraEmGrupo, getCompras, getComprasCaixa } from '@/src/services/api/compras';
 import { SeletorEixo, type Eixo } from '@/src/components/ui/SeletorEixo';
-import { deCompra, deParcela, rotuloMoeda, rotuloParcelas, type LinhaDespesa } from '@/src/utils/linhaDespesa';
+import { deCompra, deParcela, marcaDoGrupo, rotuloMoeda, rotuloParcelas, type LinhaDespesa } from '@/src/utils/linhaDespesa';
 import { textoValorDuplo } from '@/src/utils/moeda';
 import { marcaDeEstorno } from '@/src/utils/estorno';
 import { cores, raio } from '@/src/theme/tokens';
@@ -115,16 +115,19 @@ export default function GastosScreen() {
     confirmar(
       {
         titulo: 'Excluir despesa',
-        mensagem: `Deseja excluir esta despesa${item.descricao ? ` (${item.descricao})` : ''}? Todas as parcelas serão removidas.`,
+        mensagem: item.grupoId && item.grupoPartes >= 2
+          ? `Esta compra foi paga por ${item.grupoPartes} meios${item.descricao ? ` (${item.descricao})` : ''}. Deseja excluir as ${item.grupoPartes} partes? Todas as parcelas serão removidas.`
+          : `Deseja excluir esta despesa${item.descricao ? ` (${item.descricao})` : ''}? Todas as parcelas serão removidas.`,
         textoConfirmar: 'Excluir',
       },
-      () => excluir(item.compraId)
+      () => excluir(item.compraId, item.grupoId && item.grupoPartes >= 2 ? item.grupoId : null)
     );
   }
 
-  async function excluir(id: number) {
+  async function excluir(id: number, grupoId: string | null = null) {
     try {
-      await deleteCompra(id);
+      if (grupoId) await deleteCompraEmGrupo(grupoId);
+      else await deleteCompra(id);
       // Excluir o que está aberto no painel deixaria um formulário órfão.
       if (editandoId === id) fecharPainel();
       carregar();
@@ -286,6 +289,7 @@ export default function GastosScreen() {
                   valor: textoValorDuplo(detalhe.valor, detalhe.moedaOriginal, detalhe.valorOriginal, moedaEmFoco),
                 }]
               : []),
+            ...(marcaDoGrupo(detalhe) ? [{ rotulo: 'Pago por mais de um meio', valor: `${marcaDoGrupo(detalhe)} da mesma compra` }] : []),
             { rotulo: 'Competência', valor: detalhe.competencia },
             ...(detalhe.estornado > 0 ? [{ rotulo: 'Já voltou', valor: formatCurrency(detalhe.estornado, moedaEmFoco) }] : []),
           ]}
@@ -303,7 +307,9 @@ export default function GastosScreen() {
 const corDoValor = (valor: number) => (valor < 0 ? cores.positivo : cores.negativo);
 
 const marcaDaLinha = (l: LinhaDespesa) =>
-  marcaDeEstorno({ estornoDeId: l.estornoDeId, aIdentificar: l.aIdentificar, estornado: l.estornado, total: l.totalCompra, canceladas: l.canceladas });
+  [marcaDeEstorno({ estornoDeId: l.estornoDeId, aIdentificar: l.aIdentificar, estornado: l.estornado, total: l.totalCompra, canceladas: l.canceladas }), marcaDoGrupo(l)]
+    .filter(Boolean)
+    .join(' · ') || undefined;
 
 function BotaoNova() {
   const { hover, hoverProps } = useHover();

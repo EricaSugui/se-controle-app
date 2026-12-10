@@ -95,3 +95,24 @@ export function ficaNegativa(carteira: CartaoConta | null | undefined, valor: nu
   const depois = Math.round((carteira.saldo_atual - valor) * 100) / 100;
   return depois < 0 ? depois : null;
 }
+
+const NOMES_FORMA_POR_TIPO: Record<CartaoConta['tipo'], string> = {
+  credito: 'credito',
+  debito: 'debito',
+  aplicacao: 'aplicacao',
+  dinheiro: 'dinheiro',
+};
+
+const semAcento = (nome: string) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * A forma de pagamento que combina com a conta: carteira é "dinheiro"; cartão de crédito,
+ * "crédito"; conta de débito, "débito". Sem correspondência, nenhuma (a forma que já estava vale).
+ */
+export function formaDaConta<F extends { id: number; nome: string; usa_carteira?: boolean }>(
+  conta: Pick<CartaoConta, 'tipo'> | undefined,
+  formas: F[]
+): F | undefined {
+  if (!conta) return undefined;
+  return formas.find((forma) => (ehCarteira(conta) ? forma.usa_carteira === true : semAcento(forma.nome) === NOMES_FORMA_POR_TIPO[conta.tipo]));
+}

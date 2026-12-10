@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { antesDoValorNaMao, carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, contasParaSaque, ficaNegativa, hojeLocal, lancamentoDoSaque, rotuloDoSaque, textoDaDiferenca } from './carteira';
+import { antesDoValorNaMao, carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, contasParaSaque, ficaNegativa, hojeLocal, lancamentoDoSaque, rotuloDoSaque, textoDaDiferenca, formaDaConta } from './carteira';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 const conta = (id: number, tipo: CartaoConta['tipo'], papel: CartaoConta['papel'] = 'titular', titular = 1) =>
@@ -90,5 +90,23 @@ describe('aviso antes de salvar', () => {
     expect(ficaNegativa(com(null), 15, '2026-12-08', '2026-12-08')).toBeNull();
     expect(ficaNegativa(com(10), 15, '2026-12-07', '2026-12-08')).toBeNull();
     expect(ficaNegativa(com(10), 15, '2026-12-09', '2026-12-08')).toBeNull();
+  });
+});
+
+describe('forma de pagamento que combina com a conta', () => {
+  const formas = [
+    { id: 1, nome: 'PIX' },
+    { id: 2, nome: 'Crédito' },
+    { id: 3, nome: 'Débito' },
+    { id: 4, nome: 'Dinheiro', usa_carteira: true },
+  ];
+  it('cartão de crédito, débito e carteira', () => {
+    expect(formaDaConta({ tipo: 'credito' }, formas)?.id).toBe(2);
+    expect(formaDaConta({ tipo: 'debito' }, formas)?.id).toBe(3);
+    expect(formaDaConta({ tipo: 'dinheiro' }, formas)?.id).toBe(4);
+  });
+  it('sem conta ou sem forma correspondente, nenhuma', () => {
+    expect(formaDaConta(undefined, formas)).toBeUndefined();
+    expect(formaDaConta({ tipo: 'aplicacao' }, formas)).toBeUndefined();
   });
 });
