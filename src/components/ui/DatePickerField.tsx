@@ -1,6 +1,6 @@
 import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { formatDate } from '@/src/utils/formatters';
 import { alturaCampo, cores, raio } from '@/src/theme/tokens';
 
@@ -30,15 +30,7 @@ export function DatePickerField({ valor, onSelecionar, placeholder = 'Selecionar
   // componente iOS nunca renderiza) — usamos o <input type="date"> do DOM,
   // que já trabalha no mesmo formato AAAA-MM-DD.
   if (Platform.OS === 'web') {
-    return (
-      <input
-        type="date"
-        value={valor}
-        onChange={(e) => onSelecionar(e.target.value)}
-        className="campo-data"
-        style={webInputStyle}
-      />
-    );
+    return <CampoDataWeb valor={valor} onSelecionar={onSelecionar} placeholder={placeholder} />;
   }
 
   function abrir() {
@@ -78,8 +70,49 @@ export function DatePickerField({ valor, onSelecionar, placeholder = 'Selecionar
   );
 }
 
+// O formato que o <input type="date"> mostra é do navegador, não do app: no
+// Safari do iPhone sai "10 de dez. de 2026", no Chrome do computador
+// "10/12/2026", e não há CSS que mude. Em tela de toque o app escreve a data
+// (DD/MM/AAAA) e deixa o input invisível por cima: o toque ainda abre o
+// seletor nativo. No computador fica o input visível, onde dá para digitar.
+// O modo só é decidido depois de montar: no build estático não há janela.
+function CampoDataWeb({ valor, onSelecionar, placeholder }: Required<Props>) {
+  const [toque, setToque] = useState(false);
+  useEffect(() => {
+    setToque(typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true);
+  }, []);
+
+  if (!toque) {
+    return (
+      <input
+        type="date"
+        value={valor}
+        onChange={(e) => onSelecionar(e.target.value)}
+        className="campo-data"
+        style={webInputStyle}
+      />
+    );
+  }
+
+  return (
+    <div style={{ position: 'relative', width: '100%', minWidth: 0 }}>
+      <div style={{ ...webInputStyle, display: 'flex', alignItems: 'center', color: valor ? cores.texto : cores.textoSuave }}>
+        {valor ? formatDate(valor) : placeholder}
+      </div>
+      <input
+        type="date"
+        value={valor}
+        onChange={(e) => onSelecionar(e.target.value)}
+        aria-label="Data"
+        // fonte 16: abaixo disso o Safari do iPhone dá zoom ao tocar
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, fontSize: 16, border: 0, margin: 0, padding: 0 }}
+      />
+    </div>
+  );
+}
+
 const styles = StyleSheet.create({
-  input:       { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingHorizontal: 12, height: alturaCampo, justifyContent: 'center' },
+  input:      { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingHorizontal: 12, height: alturaCampo, justifyContent: 'center' },
   texto:       { fontSize: 16, color: cores.texto },
   placeholder: { fontSize: 16, color: cores.textoSuave },
 });
