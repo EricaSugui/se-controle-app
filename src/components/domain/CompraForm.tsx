@@ -71,6 +71,18 @@ type Props = {
 
 export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false, semMeio = false }: Props) {
   const [seletorCompetenciaVisivel, setSeletorCompetenciaVisivel] = useState(false);
+  // à vista ou parcelado: estado da tela, para o campo não sumir enquanto a pessoa digita "12"
+  const [parcelado, setParcelado] = useState(Number(values.totalParcelas) > 1);
+  useEffect(() => {
+    // a importação ou a edição podem trazer a compra já parcelada
+    if (Number(values.totalParcelas) > 1) setParcelado(true);
+  }, [values.totalParcelas]);
+
+  function escolherParcelado(sim: boolean) {
+    if (sim === parcelado) return;
+    setParcelado(sim);
+    set('totalParcelas', sim ? '2' : '1');
+  }
 
   function set<K extends keyof CompraFormValues>(key: K, value: CompraFormValues[K]) {
     onChange({ ...values, [key]: value });
@@ -107,6 +119,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
       return;
     }
     // trocar de moeda recomeça a conversão: estimada, e só à vista
+    setParcelado(false);
     onChange({ ...values, moedaOriginal: codigo, conversao: 'estimada', conversaoFonte: null, totalParcelas: '1' });
   }
 
@@ -252,18 +265,43 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
           </>
         ) : (
           <>
-            <Text style={styles.label}>Valor da parcela</Text>
-            <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+            <View style={[styles.opcoesContainer, styles.pagamento]}>
+              {[false, true].map((sim) => (
+                <Pressable key={String(sim)} style={[styles.opcao, parcelado === sim && styles.opcaoAtiva]} onPress={() => escolherParcelado(sim)}>
+                  <Text style={[styles.opcaoTexto, parcelado === sim && styles.opcaoTextoAtivo]}>{sim ? 'Parcelado' : 'À vista'}</Text>
+                </Pressable>
+              ))}
+            </View>
 
-            <Text style={styles.label}>Total de parcelas</Text>
-            <TextInput
-              style={styles.input}
-              value={values.totalParcelas}
-              onChangeText={(v) => set('totalParcelas', v)}
-              placeholder="Ex: 3"
-              keyboardType="number-pad"
-            />
-            {totalCompra !== null && totalParcelasNum > 1 && (
+            {parcelado ? (
+              <View style={styles.linhaParcelas}>
+                <View style={styles.colunaParcelas}>
+                  <Text style={styles.label}>Parcelas</Text>
+                  <TextInput
+                    style={[styles.input, styles.inputParcelas]}
+                    value={values.totalParcelas}
+                    onChangeText={(v) => set('totalParcelas', v.replace(/\D/g, ''))}
+                    placeholder="2"
+                    keyboardType="number-pad"
+                    maxLength={3}
+                    accessibilityLabel="Quantidade de parcelas"
+                  />
+                </View>
+                <View style={styles.colunaValor}>
+                  <Text style={styles.label}>Valor de cada parcela</Text>
+                  <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+                </View>
+              </View>
+            ) : (
+              <>
+                <Text style={styles.label}>Valor</Text>
+                <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+              </>
+            )}
+            {parcelado && totalParcelasNum < 2 && (
+              <Text style={styles.aviso}>Informe 2 parcelas ou mais (com 1, escolha À vista).</Text>
+            )}
+            {parcelado && totalCompra !== null && totalParcelasNum > 1 && (
               <Text style={styles.hint}>Total da compra: {formatCurrency(totalCompra, moedaDaCasa)}</Text>
             )}
           </>
@@ -400,6 +438,11 @@ const styles = StyleSheet.create({
   link:            { fontSize: 13, color: '#1565c0', marginTop: 4 },
 
   opcoesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pagamento:       { marginTop: 10 },
+  linhaParcelas:   { flexDirection: 'row', gap: 10, alignItems: 'flex-end' },
+  colunaParcelas:  { width: 84, gap: 6 },
+  inputParcelas:   { textAlign: 'center' },
+  colunaValor:     { flex: 1, gap: 6 },
   opcao:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },
   opcaoAtiva:      { borderColor: '#1565c0', backgroundColor: '#e3f2fd' },
   opcaoTexto:      { fontSize: 14, color: '#555' },
