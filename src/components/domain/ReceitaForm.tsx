@@ -1,3 +1,4 @@
+import { alturaCampo } from '@/src/theme/tokens';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MonthPicker } from '@/src/components/ui/MonthPicker';
@@ -284,7 +285,7 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
         </View>
         <View style={[styles.coluna, styles.metade]}>
           <Text style={styles.label}>Competência</Text>
-          <Pressable style={styles.input} onPress={() => setSeletorCompetenciaVisivel(true)}>
+          <Pressable style={[styles.input, styles.campoAoLado]} onPress={() => setSeletorCompetenciaVisivel(true)}>
             <Text style={styles.valorCampo}>{values.competencia}</Text>
           </Pressable>
         </View>
@@ -312,6 +313,8 @@ const styles = StyleSheet.create({
   coluna:          { gap: 6 },
   metade:          { flex: 1 },
   valorCampo:      { fontSize: 16 },
+  // mesma altura do campo de data ao lado (tokens: alturaCampo)
+  campoAoLado:     { height: alturaCampo, justifyContent: 'center', paddingVertical: 0 },
 
   opcoesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcao:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },

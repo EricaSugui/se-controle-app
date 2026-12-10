@@ -2,7 +2,7 @@ import { Platform, Pressable, StyleSheet, Text } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState, type CSSProperties } from 'react';
 import { formatDate } from '@/src/utils/formatters';
-import { cores, raio } from '@/src/theme/tokens';
+import { alturaCampo, cores, raio } from '@/src/theme/tokens';
 
 type Props = {
   valor: string; // formato "AAAA-MM-DD" ou ''
@@ -79,7 +79,7 @@ export function DatePickerField({ valor, onSelecionar, placeholder = 'Selecionar
 }
 
 const styles = StyleSheet.create({
-  input:       { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12 },
+  input:       { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingHorizontal: 12, height: alturaCampo, justifyContent: 'center' },
   texto:       { fontSize: 16, color: cores.texto },
   placeholder: { fontSize: 16, color: cores.textoSuave },
 });
@@ -104,5 +104,5 @@ const webInputStyle: CSSProperties = {
   WebkitAppearance: 'none',
   appearance: 'none',
   display: 'block',
-  minHeight: 46,
+  height: alturaCampo,
 };
