@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { NovaDespesa } from '@/src/components/domain/NovaDespesa';
 import { NovaReceita } from '@/src/components/domain/NovaReceita';
 import { ComprasParaEstorno } from '@/src/components/domain/ComprasParaEstorno';
+import { CreditoDeDivida, type EscolhaDeDivida } from '@/src/components/domain/CreditoDeDivida';
+import { JuntarDaLinha } from '@/src/components/domain/JuntarDaLinha';
 import { LigarOutraDespesa } from '@/src/components/domain/LigarOutraDespesa';
 import { SugestaoPorSoma } from '@/src/components/domain/SugestaoPorSoma';
 import { EstornoAIdentificar } from '@/src/components/domain/EstornoAIdentificar';
@@ -11,7 +13,9 @@ import { TransferenciaEntreContas } from '@/src/components/domain/TransferenciaE
 import { HistoricoDaTransferencia } from '@/src/components/domain/HistoricoDaTransferencia';
 import { cabePagamentoDeAcerto } from '@/src/utils/pagamentoDeAcerto';
 import { cabeTransferencia, decisaoDaEscolha, escolhaInicial, textoDaDiferenca, textoDaSituacao, textoDeDesfazer, type EscolhaInicial } from '@/src/utils/transferencia';
-import { confirmar } from '@/src/utils/confirmar';
+import { confirmar, notificar } from '@/src/utils/confirmar';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
+import { corrigirValorDaDespesa, diferencaDeValor, podeCorrigirValor, textoDaCorrecao } from '@/src/utils/corrigirValorDaDespesa';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { situacaoDosVinculos, valorParaCriar } from '@/src/utils/vinculosDaLinha';
 import { formatarEmMoeda } from '@/src/utils/moeda';
@@ -31,13 +35,13 @@ import {
   tituloDoMovimento,
 } from '@/src/utils/importacaoExtrato';
 import { cores, raio } from '@/src/theme/tokens';
-import type { CasaParaAcerto, ContaDeTransferencia, DecisaoMovimentoInput, FormaPagamento, MotivoSemLancamento, MovimentoRevisao, PessoaParaRepasse, SugestaoMovimento } from '@/src/types';
+import type { CasaParaAcerto, ContaDeTransferencia, DecisaoMovimentoInput, DespesaParaVincular, FormaPagamento, MotivoSemLancamento, MovimentoRevisao, PessoaParaRepasse, SugestaoMovimento } from '@/src/types';
 
 // Painel de revisão de uma linha do extrato (P4a, plano seção 8): a
 // evidência do banco no topo, a pergunta e as quatro decisões. Sugestões
 // só sugerem — a pessoa confirma.
 
-type Modo = 'escolher' | 'criar' | 'ligar_outra' | 'criar_outra' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento';
+type Modo = 'escolher' | 'criar' | 'ligar_outra' | 'criar_outra' | 'vinculo' | 'estorno' | 'acerto' | 'transferencia' | 'sem_lancamento' | 'divida';
 
 // compra e receita têm numeração própria: o candidato se identifica pelos dois
 const chaveDoCandidato = (c: { tipo: string; id: number }) => `${c.tipo}-${c.id}`;
@@ -74,6 +78,8 @@ type Props = {
   onLigarVarias: (entradas: { compra_id: number; parcela?: number }[]) => Promise<void>;
   /** P6: solta uma despesa da linha, sem apagá-la. */
   onSoltarDespesa: (compraId: number, parcela: number | null) => Promise<void>;
+  /** Recarrega a linha (depois de juntar a despesa com outra). */
+  onAtualizar?: () => void;
   /** Solta só esta linha da transferência; a outra ponta fica. */
   onSoltar: () => Promise<void>;
   irParaProxima: boolean;
@@ -109,10 +115,14 @@ function resumoDecisao(m: MovimentoRevisao): string {
     const r = d.registro;
     return `Receita${r.origem_nome ? ` (${r.origem_nome})` : ''}${r.descricao ? `: ${r.descricao}` : ''}`;
   }
+  if (d.motivo === 'divida') {
+    const rotulo = d.divida_antecipacao ? 'Quitação antecipada da dívida' : d.divida_parcela ? `Parcela ${d.divida_parcela} da dívida` : 'Crédito de dívida';
+    return `${rotulo}${d.divida_descricao ? `: ${d.divida_descricao}` : ''}${d.nota ? ` (${d.nota})` : ''}`;
+  }
   return `${ROTULO_MOTIVO[d.motivo]}${d.nota ? ` (${d.nota})` : ''}`;
 }
 
-export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onLigar, onLigarVarias, onSoltarDespesa, onSoltar, irParaProxima, onAlternarProxima }: Props) {
+export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTipo = null, casasParaAcerto = [], contasParaTransferencia, pessoasParaRepasse = [], onCadastrarConta, onDecidir, onDesfazer, onLigar, onLigarVarias, onSoltarDespesa, onAtualizar, onSoltar, irParaProxima, onAlternarProxima }: Props) {
   const saida = ehSaida(m);
   const [modo, setModo] = useState<Modo>('escolher');
   const [sugestaoUsada, setSugestaoUsada] = useState<SugestaoMovimento | null>(null);
@@ -137,9 +147,13 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     setModo('transferencia');
   }
   const [motivo, setMotivo] = useState<MotivoSemLancamento | null>(null);
+  const [escolhaDivida, setEscolhaDivida] = useState<EscolhaDeDivida | null>(null);
   const [nota, setNota] = useState('');
   const [gravando, setGravando] = useState(false);
   const [outra, setOutra] = useState<{ compra_id: number; parcela?: number } | null>(null);
+  const [buscando, setBuscando] = useState(false); // busca livre na linha ainda sem vínculo
+  const [despesaBuscada, setDespesaBuscada] = useState<DespesaParaVincular | null>(null);
+  const chaveDaCorrecao = useRef(new ChaveDeEnvio());
 
   async function gravar(decisao: DecisaoMovimentoInput) {
     setGravando(true);
@@ -241,6 +255,25 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
     );
   }
 
+  // corrige o valor da despesa achada na busca (edita, ou substitui se já foi
+  // acertada) e liga a que ficou valendo à linha
+  async function corrigirELigar(d: DespesaParaVincular) {
+    setGravando(true);
+    try {
+      const idLigavel = await corrigirValorDaDespesa(d, Math.abs(Number(m.valor)), chaveDaCorrecao.current.obter({ id: d.id, valor: Math.abs(Number(m.valor)) }));
+      await onLigar({ compra_id: idLigavel });
+      chaveDaCorrecao.current.renovar();
+      setOutra(null);
+      setDespesaBuscada(null);
+      setBuscando(false);
+      setModo('escolher');
+    } catch (e: unknown) {
+      notificar('Não deu para corrigir o valor', mensagemDeErroAoSalvar(e));
+    } finally {
+      setGravando(false);
+    }
+  }
+
   async function ligarOutra(entrada: { compra_id: number; parcela?: number | null }) {
     setGravando(true);
     try {
@@ -305,6 +338,9 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
                 </Pressable>
               </View>
             ))}
+            {onAtualizar && m.decisao.vinculos.length === 1 && (
+              <JuntarDaLinha compraId={m.decisao.vinculos[0].compra_id} moeda="BRL" onJuntado={onAtualizar} />
+            )}
             <Text style={styles.resolvidoTexto}>
               {formatCurrency(m.decisao.total_ligado)} de {formatCurrency(Math.abs(Number(m.valor)))} · {situacaoDosVinculos(m.decisao.diferenca)}
             </Text>
@@ -453,6 +489,12 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
               </Text>
             </Pressable>
           )}
+          <Pressable style={styles.opcao} onPress={() => { setEscolhaDivida(null); setModo('divida'); }}>
+            <Text style={styles.opcaoTitulo}>{saida ? 'Parcela de empréstimo' : 'Crédito de dívida'}</Text>
+            <Text style={styles.opcaoTexto}>
+              {saida ? 'É a parcela de um empréstimo do banco debitada da conta.' : 'É o dinheiro de um empréstimo seu que caiu na conta.'}
+            </Text>
+          </Pressable>
           <Pressable style={styles.opcao} onPress={() => setModo('sem_lancamento')}>
             <Text style={styles.opcaoTitulo}>{saida ? 'Não é gasto' : 'Não é receita'}</Text>
             <Text style={styles.opcaoTexto}>{saida ? 'Transferência, fatura, estorno...' : 'Transferência, fatura ou outro motivo.'}</Text>
@@ -488,6 +530,34 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
                 </Text>
               </Pressable>
             ))
+          )}
+          {saida && (
+            <View style={styles.bloco}>
+              {!buscando ? (
+                <Pressable onPress={() => setBuscando(true)}>
+                  <Text style={styles.link}>Não está aí? Buscar outra despesa</Text>
+                </Pressable>
+              ) : (
+                <>
+                  <LigarOutraDespesa movimentoId={m.id} onEscolher={setOutra} onDespesa={setDespesaBuscada} />
+                  {despesaBuscada && diferencaDeValor(Number(m.valor), despesaBuscada.valor) !== 0 && (
+                    <Text style={styles.detalhe}>
+                      {podeCorrigirValor(despesaBuscada)
+                        ? textoDaCorrecao(despesaBuscada, Number(m.valor), despesaBuscada.valor, formatCurrency)
+                        : `Lançada por ${formatCurrency(despesaBuscada.valor)}; o banco cobrou ${formatCurrency(Math.abs(Number(m.valor)))}. Ligar mantém o valor lançado. Para corrigir uma despesa parcelada, exclua e lance de novo.`}
+                    </Text>
+                  )}
+                  <Pressable style={[styles.botao, (!outra || gravando) && styles.botaoDesabilitado]} disabled={!outra || gravando} onPress={() => ligarOutra(outra!)}>
+                    <Text style={styles.botaoTexto}>Ligar</Text>
+                  </Pressable>
+                  {despesaBuscada && podeCorrigirValor(despesaBuscada) && diferencaDeValor(Number(m.valor), despesaBuscada.valor) !== 0 && (
+                    <Pressable style={[styles.botao, gravando && styles.botaoDesabilitado]} disabled={gravando} onPress={() => corrigirELigar(despesaBuscada)}>
+                      <Text style={styles.botaoTexto}>Corrigir o valor e ligar</Text>
+                    </Pressable>
+                  )}
+                </>
+              )}
+            </View>
           )}
           <Rodape
             podeConcluir={candidato != null && !gravando}
@@ -557,6 +627,20 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
 
       {modo === 'transferencia' && passoDaTransferencia}
 
+      {modo === 'divida' && (
+        <View style={styles.bloco}>
+          <CreditoDeDivida saida={saida} contaId={contaId} escolha={escolhaDivida} onEscolher={setEscolhaDivida} />
+          <Rodape
+            podeConcluir={escolhaDivida !== null && (!saida || escolhaDivida.parcela !== null || escolhaDivida.antecipacaoId != null || escolhaDivida.entrada === true) && !gravando}
+            gravando={gravando}
+            onConcluir={() => gravar({ motivo: 'divida', divida_id: escolhaDivida!.dividaId, parcela: escolhaDivida!.parcela, antecipacao_id: escolhaDivida!.antecipacaoId ?? null, entrada: escolhaDivida!.entrada === true })}
+            onVoltar={() => setModo('escolher')}
+            irParaProxima={irParaProxima}
+            onAlternarProxima={onAlternarProxima}
+          />
+        </View>
+      )}
+
       {modo === 'sem_lancamento' && (
         <View style={styles.bloco}>
           {MOTIVOS.map((mot) => (
@@ -573,7 +657,7 @@ export function PainelMovimento({ movimento: m, contaId, nomes, formas, contaTip
           <Rodape
             podeConcluir={motivo != null && !gravando}
             gravando={gravando}
-            onConcluir={() => gravar({ motivo: motivo!, nota: nota.trim() || null })}
+            onConcluir={() => gravar({ motivo: motivo as Exclude<MotivoSemLancamento, 'divida'>, nota: nota.trim() || null })}
             onVoltar={() => setModo('escolher')}
             irParaProxima={irParaProxima}
             onAlternarProxima={onAlternarProxima}

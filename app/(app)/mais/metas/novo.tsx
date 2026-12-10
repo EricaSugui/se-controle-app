@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { createMeta } from '@/src/services/api/metas';
@@ -8,6 +8,7 @@ import { useAuth } from '@/src/context/AuthContext';
 import { competenciaAtual } from '@/src/utils/competencia';
 import { espacoPessoal } from '@/src/utils/casas';
 import { notificar } from '@/src/utils/confirmar';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import type { CasaDashboard } from '@/src/types';
 
 export default function NovaMetaScreen() {
@@ -24,6 +25,8 @@ export default function NovaMetaScreen() {
   });
   const [casas, setCasas] = useState<CasaDashboard[]>([]);
   const [salvando, setSalvando] = useState(false);
+  // idempotência: a mesma chave em toda tentativa de salvar estes dados
+  const chaveDeEnvio = useRef(new ChaveDeEnvio()).current;
 
   // A tela fica montada entre navegações — sem o reset, reabrir "+ Nova
   // meta" mostraria o que foi digitado na última vez.
@@ -63,17 +66,19 @@ export default function NovaMetaScreen() {
 
     setSalvando(true);
     try {
-      await createMeta({
+      const dados = {
         objetivo: values.objetivo.trim(),
         valor_atual: values.valorAtual ?? 0,
         meta: values.meta,
         falta: values.falta,
         pessoa_id: values.pessoaId,
         casa_id: values.casaId,
-      });
+      };
+      await createMeta(dados, chaveDeEnvio.obter(dados));
+      chaveDeEnvio.renovar();
       router.back();
     } catch (e: unknown) {
-      notificar('Erro', (e as Error).message);
+      notificar('Erro', mensagemDeErroAoSalvar(e));
     } finally {
       setSalvando(false);
     }

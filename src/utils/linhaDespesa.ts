@@ -34,7 +34,22 @@ export type LinhaDespesa = {
   estornado: number;
   canceladas: number; // parcelas que a loja deixou de cobrar
   totalCompra: number; // valor da compra inteira, nos dois eixos
+  // compra paga por mais de um meio: a marca "parte 1 de 2" só vale com 2 ou mais partes ativas
+  grupoId: string | null;
+  grupoPartes: number;
+  grupoPosicao: number;
 };
+
+const grupoDe = (x: Pick<Compra, 'grupo_id' | 'grupo_partes' | 'grupo_posicao'>) => ({
+  grupoId: x.grupo_id ?? null,
+  grupoPartes: Number(x.grupo_partes ?? 0),
+  grupoPosicao: Number(x.grupo_posicao ?? 0),
+});
+
+/** "parte 1 de 2": só com duas ou mais partes ativas; sozinha, a despesa é comum. */
+export function marcaDoGrupo(l: Pick<LinhaDespesa, 'grupoId' | 'grupoPartes' | 'grupoPosicao'>): string | undefined {
+  return l.grupoId && l.grupoPartes >= 2 ? `parte ${l.grupoPosicao} de ${l.grupoPartes}` : undefined;
+}
 
 const estornoDe = (x: Pick<Compra, 'estorno_de_id' | 'estorno_a_identificar' | 'estornado' | 'parcelas_canceladas'>) => ({
   estornoDeId: x.estorno_de_id ?? null,
@@ -58,7 +73,7 @@ export function deCompra(c: Compra): LinhaDespesa {
     categoria_nome: c.categoria_nome,
     pessoa_nome: c.pessoa_nome,
     cartao_conta_nome: c.cartao_conta_nome,
-    valor: c.valor_parcela * c.total_parcelas,
+    valor: c.valor_total != null ? Number(c.valor_total) : c.valor_parcela * c.total_parcelas,
     valorParcela: c.valor_parcela,
     totalParcelas: c.total_parcelas,
     numeroParcela: null,
@@ -70,7 +85,8 @@ export function deCompra(c: Compra): LinhaDespesa {
     casaId: c.casa_id ?? null,
     ...moedaDe(c),
     ...estornoDe(c),
-    totalCompra: c.valor_parcela * c.total_parcelas,
+    totalCompra: c.valor_total != null ? Number(c.valor_total) : c.valor_parcela * c.total_parcelas,
+    ...grupoDe(c),
   };
 }
 
@@ -95,8 +111,9 @@ export function deParcela(p: ParcelaCaixa): LinhaDespesa {
     casaId: p.casa_id ?? null,
     ...moedaDe(p),
     ...estornoDe(p),
-    // as parcelas de uma compra têm o mesmo valor
-    totalCompra: Number(p.valor) * p.total_parcelas,
+    // as parcelas de uma compra têm o mesmo valor, salvo no conjunto (valor_total vem do back)
+    totalCompra: p.valor_total != null ? Number(p.valor_total) : Number(p.valor) * p.total_parcelas,
+    ...grupoDe(p),
   };
 }
 

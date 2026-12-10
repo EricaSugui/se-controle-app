@@ -38,6 +38,26 @@ const SECOES = [
     texto: 'Cada pessoa tem a sua carteira, em Mais → Cartões e contas. Abra e informe quanto há na mão: dali em diante, o gasto com a forma Dinheiro sai dela na hora, e a receita pode entrar nela. Saquei e Depositei movem o dinheiro entre o banco e a carteira, sem contar como gasto nem receita. O que tem data anterior ao valor informado não muda o saldo, porque já estava contado. Se não bater, informe o valor de novo: antes de guardar, o app mostra quanto falta ou sobra. Saldo negativo avisa, sem impedir. Só você vê a sua carteira, a não ser que marque alguém em Quem pode lançar por você.',
   },
   {
+    titulo: 'Conferir saldo',
+    texto: 'Em Mais → Cartões e contas, Conferir saldo compara o que o app calcula com o saldo que o banco mostra. Informe o valor do banco: o app mostra a diferença antes de guardar, e a conferência fica registrada.',
+  },
+  {
+    titulo: 'Estorno',
+    texto: 'Quando o dinheiro de uma compra volta (devolução, cancelamento), abra a despesa e use Registrar estorno. O estorno fica ligado à compra, desconta o valor devolvido e aparece no extrato quando o banco o lança. Na revisão do extrato, um crédito pode ser ligado ao estorno da compra certa.',
+  },
+  {
+    titulo: 'Compra paga por mais de um meio',
+    texto: 'Uma compra paga em dois ou três meios (por exemplo, parte no cartão e parte no Pix) é lançada como um conjunto: informe quanto foi em cada meio e, se quiser, as parcelas de cada um. O total é a soma das partes, e cada parte mostra "parte 1 de 2". Se você já lançou as partes separadas, use Juntar com outra despesa na própria despesa ou na linha do extrato: a principal manda nos dados da compra. Um conjunto já acertado não pode ser editado em conjunto; corrija o valor ou cancele cada parte.',
+  },
+  {
+    titulo: 'Corrigir o valor de uma despesa já acertada',
+    texto: 'Se o banco cobrou valor diferente do lançado, na revisão do extrato você pode corrigir o valor: a despesa antiga é cancelada e uma nova, com o valor certo, a substitui. No próximo acerto aparece "era tal valor, agora tal". Vale para despesa à vista; em despesa parcelada, exclua e lance de novo.',
+  },
+  {
+    titulo: 'Dívidas (consignado, banco e fatura)',
+    texto: 'Em Mais → Dívidas, cadastre o que você recebeu, o número de parcelas e o valor de cada uma: o app mostra quanto vai de juros antes de salvar, quanto falta pagar e o total de juros do ano. A parcela vale como paga quando o vencimento chega, e você pode marcar ou desfazer à mão. A dívida é só sua. No vencimento, o juro de cada parcela vira uma despesa sua na categoria Juros e encargos, e some se você desmarcar a parcela; o principal nunca conta como gasto. Escolha o tipo: consignado (desconto em folha, sem conta) ou empréstimo do banco (a parcela sai de uma conta sua, e o juro fica nela). No empréstimo do banco, você pode dizer que os juros são de uma casa: eles viram despesa dela, na sua conta, e entram no acerto como pagos por você (o consignado fica sempre pessoal). Mude quando quiser, a menos que os juros já tenham entrado num acerto confirmado. A parcela do empréstimo do banco também aparece na projeção da conta. Na revisão do extrato, a entrada do dinheiro do empréstimo se marca como Crédito de dívida: não conta como receita e fica ligada à dívida. No empréstimo do banco, a saída da parcela se marca como Parcela de empréstimo: a parcela passa a valer como paga e o único gasto é o juro. Para pagar antes do prazo, abra a dívida e use Quitar antes do prazo: informe o dia e quanto pagou. Quitando tudo, as parcelas restantes são encerradas; quitando só uma parte, informe como o banco recalculou as parcelas que sobraram. O app mostra a economia, e o gasto é só o juro pago a mais que o principal quitado. Se errar, desfaça a quitação e registre de novo. No empréstimo do banco, a saída da quitação se marca, na revisão do extrato, como Parcela de empréstimo → Quitação. Parcelou a fatura do cartão? Cadastre como Parcelamento de fatura: escolha o cartão de crédito (e, se quiser, a fatura parcelada), o total parcelado, a entrada com a data dela (se o banco pediu: o banco a cobra na fatura a vencer, sem virar gasto novo, e só o restante vira dívida) e a data da primeira parcela na fatura. O juro de cada parcela vira despesa no cartão, e o principal não conta de novo, pois já estava na fatura. No extrato, o crédito do parcelamento, a entrada e a saída das parcelas se marcam como dívida (a entrada na opção Entrada do parcelamento), igual ao empréstimo do banco. Na projeção, a fatura parcelada sai só pelo que não foi parcelado, a entrada entra na fatura da data informada e as parcelas, nas faturas seguintes.',
+  },
+  {
     titulo: 'Relatórios',
     texto: 'Use os relatórios para acompanhar despesas por período, categoria e pessoa, além de consultar os fechamentos disponíveis.',
   },

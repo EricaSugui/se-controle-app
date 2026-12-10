@@ -300,6 +300,10 @@ export type ParcelaCaixa = {
   estorno_a_identificar?: boolean;
   estornado?: number;
   parcelas_canceladas?: number;
+  valor_total?: number | null;
+  grupo_id?: string | null;
+  grupo_partes?: number | null;
+  grupo_posicao?: number | null;
 };
 
 /** Um estorno de uma despesa; `valor` é o que voltou (positivo). */
@@ -331,6 +335,51 @@ export type CompraParaEstorno = {
   cabe_outro: boolean;
 };
 
+export type ParteDoGrupo = {
+  id: number;
+  cartao_conta_id: number | null;
+  cartao_conta_nome: string | null;
+  forma_pagamento_id: number | null;
+  total_parcelas: number;
+  valor: number;
+  parcelas: { numero: number; valor: number }[];
+  em_acerto: boolean;
+  pode_editar: boolean;
+};
+
+export type PreviaDeJuntar = {
+  principal_id: number;
+  grupo_id: string | null;
+  despesas: { id: number; conta: string | null; descricao: string | null }[];
+  mudancas: { compra_id: number; campo: string; rotulo: string; de: string; para: string }[];
+};
+
+export type CompraEmGrupo = {
+  grupo_id: string;
+  casa_id: number;
+  pessoa_id: number;
+  categoria_id: number;
+  descricao: string | null;
+  data: string;
+  competencia: string;
+  acerto_eixo: EixoAcerto | null;
+  total: number;
+  partes: ParteDoGrupo[];
+};
+
+export type CompraEmGrupoInput = {
+  casa_id: number;
+  pessoa_id: number;
+  categoria_id: number;
+  descricao: string | null;
+  data: string;
+  competencia: string;
+  acerto_eixo?: EixoAcerto | null;
+  pagadores?: Pagador[] | null;
+  total: number;
+  meios: { cartao_conta_id: number | null; forma_pagamento_id?: number | null; valor: number; total_parcelas: number; parcelas?: number[] }[];
+};
+
 export type Compra = CompraInput & {
   id: number;
   lancado_por_id: number | null;
@@ -350,6 +399,12 @@ export type Compra = CompraInput & {
   // o dinheiro voltou e ainda não se sabe de qual compra
   estorno_a_identificar?: boolean;
   parcelas_canceladas?: number; // a loja deixou de cobrar; saíram da despesa
+  // compra paga por mais de um meio (contrato 3.44.0): a marca só vale com 2 ou mais partes ativas
+  valor_total?: number | null; // soma das parcelas (as do conjunto podem ter valores diferentes)
+  grupo_id?: string | null;
+  grupo_partes?: number | null;
+  grupo_posicao?: number | null;
+  partes_do_grupo?: ParteDoGrupo[] | null; // só em GET /compras/:id
   em_acerto?: boolean; // só em GET /compras/:id
   created_at: string;
 };
@@ -522,7 +577,9 @@ export type TipoEventoProjecao =
   | 'despesa_esperada'
   | 'pagamento_acerto'
   | 'transferencia'
-  | 'repasse';
+  | 'repasse'
+  | 'parcela_divida'
+  | 'quitacao_divida';
 
 export type EventoProjecao = {
   data: string;
@@ -618,10 +675,23 @@ export type TipoAvisoAcerto =
   | 'rateio_nao_soma_100'
   | 'combinado_nao_soma_100';
 
+// Por que a despesa aparece no aviso. Os três primeiros a deixam FORA DA CONTA (não entra no
+// snapshot da confirmação e segue editável); rateio_nao_soma_100 só normaliza os percentuais.
+export type MotivoDespesaDoAviso = 'sem_conta' | 'mes_sem_combinado' | 'divisao_invalida' | 'rateio_nao_soma_100';
+
+export type DespesaDoAviso = {
+  compra_id: number;
+  data: string;
+  descricao: string;
+  valor: number;
+  motivo: MotivoDespesaDoAviso;
+};
+
 export type AvisoAcerto = {
   tipo: TipoAvisoAcerto;
   mensagem: string;
   quantidade: number;
+  despesas?: DespesaDoAviso[]; // ausente em back antigo e em combinado_nao_soma_100
 };
 
 export type AcertoContas = {
@@ -698,7 +768,14 @@ export type AcertoRelatorioDespesa = {
   nome_pessoa: string;
   categoria_nome: string | null;
   modo_acerto: EixoAcerto;
+  // quem pagou (titular do cartão ou da conta na confirmação) e a parte de cada pessoa;
+  // ausentes ou vazios nos acertos confirmados antes de 09/12/2026 e em back antigo
+  pagou_pessoa_id?: number | null;
+  pagou_nome?: string | null;
+  partes?: ParteDaDespesaNoAcerto[];
 };
+
+export type ParteDaDespesaNoAcerto = { pessoa_id: number; nome: string; percentual: number; valor: number };
 
 export type AcertoRelatorioTransferencia = {
   de_pessoa_id: number;
@@ -789,7 +866,7 @@ export type ImportacaoExtratoListada = ImportacaoExtrato & { conta_nome: string;
 
 export type ResumoImportacaoExtrato = { importacao: ImportacaoExtrato; avisos: string[] };
 
-export type MotivoSemLancamento = 'fatura' | 'transferencia' | 'estorno' | 'outro';
+export type MotivoSemLancamento = 'fatura' | 'transferencia' | 'estorno' | 'outro' | 'divida';
 
 export type DecisaoMovimento =
   | {
@@ -801,7 +878,7 @@ export type DecisaoMovimento =
     }
   | ({ tipo: 'compras'; decidido_em: string } & ResumoDosVinculos)
   | { tipo: 'receita'; receita_id: number; decidido_em: string; registro: { descricao: string | null; data: string | null; valor: number | null; origem_nome: string | null } }
-  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string }
+  | { tipo: 'sem_lancamento'; motivo: MotivoSemLancamento; nota: string | null; decidido_em: string; divida_id?: number | null; divida_descricao?: string | null; divida_parcela?: number | null; divida_antecipacao?: number | null }
   | { tipo: 'acerto'; pagamento_id: number; decidido_em: string; registro: { casa_nome: string; de_nome: string; para_nome: string; valor: number; data: string } }
   | {
       tipo: 'transferencia';
@@ -855,6 +932,8 @@ export type DespesaParaVincular = {
   parcela_sugerida: number | null;
   dias_de_diferenca: number;
   valor_igual_a_diferenca: boolean;
+  /** Já entrou num acerto confirmado: corrigir o valor é substituir (contrato 3.43.0). */
+  acertada?: boolean;
   moeda_original?: MoedaEstrangeira;
   valor_original?: number;
   conversao?: EstadoConversao;
@@ -1046,7 +1125,9 @@ export type DecisaoMovimentoInput =
   | { repasse_pessoa: { pessoa_id: number; quita_casa_id?: number } }
   | { transferencia_par: { movimento_id: number } }
   | { transferencia_manual: { movimento_id: number } | { transferencia_id: number } }
-  | { motivo: MotivoSemLancamento; nota?: string | null };
+  | { motivo: Exclude<MotivoSemLancamento, 'divida'>; nota?: string | null }
+  // crédito de uma dívida: o dinheiro do empréstimo que entrou na conta (não é receita)
+  | { motivo: 'divida'; divida_id: number; parcela?: number | null; antecipacao_id?: number | null; entrada?: boolean; nota?: string | null };
 
 // ─── Comprovantes (P3, C1) ────────────────────────────────────────────────
 // A nota (foto ou PDF) guardada junto da despesa. Os campos de valor, data,
@@ -1070,6 +1151,8 @@ export type Comprovante = ComprovanteSugestao & {
   casa_id: number;
   enviado_por_id: number | null;
   compra_id: number | null; // null = caixa de entrada
+  /** Só em GET /comprovantes?compra_id=: o arquivo é de outra parte da mesma compra paga por mais de um meio. */
+  de_outra_parte?: boolean;
   /** Só na lista dos ligados a despesas. */
   despesa_descricao?: string | null;
   despesa_data?: string | null; // AAAA-MM-DD
@@ -1239,3 +1322,106 @@ export type ConferenciaDaImportacao = {
   conferencia: ConferenciaSaldo | null;
   motivo: 'fatura' | 'arquivo_sem_saldo' | null;
 };
+
+// Dívidas de parcelas iguais (consignado)
+export interface ParcelaDaDivida {
+  /** posição entre as parcelas em vigor (para mostrar: 1ª, 2ª...) */
+  ordem?: number;
+  /** identifica a parcela nas rotas */
+  numero: number;
+  vencimento: string;
+  valor: number;
+  principal: number;
+  juros: number;
+  paga: boolean;
+  /** true se a situação vem só da data de vencimento */
+  automatica: boolean;
+}
+
+export interface Divida {
+  id: number;
+  tipo: 'consignado' | 'banco' | 'fatura' | 'outro';
+  cartao_conta_id: number | null;
+  /** fatura parcelada (tipo fatura), se informada */
+  fatura_id?: number | null;
+  fatura_mes_referencia?: string | null;
+  entrada?: number | null;
+  entrada_data?: string | null;
+  /** casa dos juros (empréstimo do banco); nulo = juros pessoais */
+  casa_id?: number | null;
+  descricao: string;
+  moeda: string;
+  principal: number;
+  quantidade_parcelas: number;
+  valor_parcela: number;
+  primeiro_vencimento: string;
+  juros_total: number;
+  saldo_devedor: number;
+  parcelas_pagas: number;
+  proximo_vencimento: string | null;
+  quitada?: boolean;
+  economia_total?: number;
+  antecipacoes?: Antecipacao[];
+  parcelas: ParcelaDaDivida[];
+}
+
+export interface Antecipacao {
+  id: number;
+  data: string;
+  valor_pago: number;
+  total: boolean;
+  principal_antes: number;
+  principal_depois: number;
+  juros: number;
+  economia: number;
+  novas_parcelas: number | null;
+  novo_valor_parcela: number | null;
+}
+
+export interface AntecipacaoInput {
+  data: string;
+  valor_pago: number;
+  /** quitação parcial: como o banco recalculou o que sobrou */
+  parcelas?: number;
+  valor_parcela?: number;
+}
+
+export interface AntecipacaoPrevia {
+  total: boolean;
+  principal_antes: number;
+  principal_depois: number;
+  juros: number;
+  economia: number;
+  parcelas_encerradas: number;
+  novas: Omit<ParcelaDaDivida, 'paga' | 'automatica'>[];
+}
+
+export interface DividaInput {
+  descricao: string;
+  tipo?: 'consignado' | 'banco' | 'fatura' | 'outro';
+  /** tipo banco: a conta de débito de onde a parcela sai; tipo fatura: o cartão de crédito parcelado */
+  cartao_conta_id?: number | null;
+  /** só no tipo fatura: a fatura que foi parcelada (opcional) */
+  fatura_id?: number | null;
+  /** só no tipo fatura: a entrada cobrada na fatura a vencer (fora do principal) e a data em que ela entra */
+  entrada?: number | null;
+  entrada_data?: string | null;
+  casa_id?: number | null;
+  principal: number;
+  parcelas: number;
+  valor_parcela: number;
+  primeiro_vencimento: string;
+}
+
+export interface PreviaDeDivida {
+  juros_total: number;
+  total_a_pagar: number;
+  parcelas: Omit<ParcelaDaDivida, 'paga' | 'automatica'>[];
+}
+
+export interface JurosDoAno {
+  ano: number;
+  juros_do_ano: number;
+  juros_pagos: number;
+  juros_a_pagar: number;
+}

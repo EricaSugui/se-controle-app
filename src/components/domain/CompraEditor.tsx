@@ -10,6 +10,8 @@ import { getMembros } from '@/src/services/api/casas';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { CompraForm, type CompraFormValues } from '@/src/components/domain/CompraForm';
 import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
+import { JuntarComOutraDespesa } from '@/src/components/domain/JuntarComOutraDespesa';
+import { ConjuntoEditor } from '@/src/components/domain/ConjuntoEditor';
 import { ComprovantesDaDespesa } from '@/src/components/domain/ComprovantesDaDespesa';
 import { DedutivelDaDespesa } from '@/src/components/domain/DedutivelDaDespesa';
 import { EstornoDaDespesa } from '@/src/components/domain/EstornoDaDespesa';
@@ -28,7 +30,7 @@ import { jornadaFiscalAtiva } from '@/src/utils/recursos';
 import type { CartaoConta, CasaDashboard, Categoria, Compra, FormaPagamento, MembroCasa, Parcela } from '@/src/types';
 import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 
-type Props = {
+export type Props = {
   id: number;
   /** Chamado depois de salvar ou excluir. Quem usa decide: voltar ou fechar o painel. */
   onSalvo: () => void;
@@ -39,7 +41,7 @@ type Props = {
 // Edição de compra usada em dois contextos: tela cheia (gastos/[id]) e
 // painel lateral do master-detail (gastos/index no desktop). O que muda
 // entre eles é só o que acontece ao salvar, daí `onSalvo` vir de fora.
-export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
+function CompraEditorSimples({ id, onSalvo, onCarregado }: Props) {
   const [values, setValues] = useState<CompraFormValues | null>(null);
   const moedaDaCasa = useMoedaDaCasa(values?.casaId);
   const [parcelas, setParcelas] = useState<Parcela[]>([]);
@@ -332,6 +334,11 @@ export function CompraEditor({ id, onSalvo, onCarregado }: Props) {
 
         {salva && <EstornoDaDespesa compra={salva} moeda={moedaDaCasa} cartoes={cartoes} onMudou={carregar} />}
 
+        {/* Só a despesa comum, ainda não acertada e sem estorno, pode ser juntada (o back confere o resto) */}
+        {salva && salva.pode_editar && !temEstorno && !temCanceladas && !salva.moeda_original && !(salva.em_acerto) && (
+          <JuntarComOutraDespesa compra={salva} moeda={moedaDaCasa} onJuntado={onSalvo} />
+        )}
+
         {/* Comprovantes não dependem do formulário: anexar e ver valem na hora */}
         {values.casaId != null && <ComprovantesDaDespesa compraId={id} casaId={values.casaId} />}
         {jornadaFiscalAtiva && values.casaId != null && (
@@ -389,3 +396,24 @@ const styles = StyleSheet.create({
   retry:             { padding: 10 },
   retryTexto:        { color: cores.primaria },
 });
+
+// Compra paga por mais de um meio abre a tela do conjunto; as demais, a edição de sempre.
+export function CompraEditor(props: Props) {
+  const [grupoId, setGrupoId] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let atual = true;
+    setGrupoId(undefined);
+    getCompra(props.id)
+      .then((c) => atual && setGrupoId(c.grupo_id && (c.grupo_partes ?? 0) >= 2 ? c.grupo_id : null))
+      .catch(() => atual && setGrupoId(null));
+    return () => { atual = false; };
+  }, [props.id]);
+  if (grupoId === undefined) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+  return grupoId ? <ConjuntoEditor grupoId={grupoId} {...props} /> : <CompraEditorSimples {...props} />;
+}

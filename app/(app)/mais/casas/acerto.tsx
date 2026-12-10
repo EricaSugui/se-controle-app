@@ -22,6 +22,9 @@ import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
 import { useAuth } from '@/src/context/AuthContext';
 import { confirmar, notificar } from '@/src/utils/confirmar';
+import { mensagemDeConfirmacaoDoAcerto } from '@/src/utils/acertoConfirmacao';
+import { despesasParaMostrar, dicaDoAviso, rotuloDoMotivo } from '@/src/utils/avisoDoAcerto';
+import { ChaveDeEnvio, mensagemDeErroAoSalvar } from '@/src/utils/chaveDeEnvio';
 import { criarChaveIdempotencia } from '@/src/utils/acertoRelatorio';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { quemPagaQuem, type Transferencia } from '@/src/utils/quemPagaQuem';
@@ -99,6 +102,8 @@ export default function AcertoContasScreen() {
   }, [acerto, dePessoaId, paraPessoaId]);
 
   const rolagem = useRef<ScrollView>(null);
+  // idempotência do pagamento: a mesma chave em toda tentativa de registrar estes dados
+  const chaveDoPagamento = useRef(new ChaveDeEnvio()).current;
   const inicioDoPagamento = useRef(0);
 
   // leva a sugestão para o formulário; só grava quando a pessoa registrar
@@ -129,18 +134,20 @@ export default function AcertoContasScreen() {
     if (dePessoaId == null || paraPessoaId == null || valor == null) return;
     setSalvando(true);
     try {
-      await registrarPagamentoAcerto(casaId, {
+      const pagamento = {
         de_pessoa_id: dePessoaId,
         para_pessoa_id: paraPessoaId,
         valor,
         data,
         observacao: observacao.trim() || null,
-      });
+      };
+      await registrarPagamentoAcerto(casaId, pagamento, chaveDoPagamento.obter({ casaId, ...pagamento }));
+      chaveDoPagamento.renovar();
       setValor(null);
       setObservacao('');
       carregar();
     } catch (e: unknown) {
-      notificar('Erro', (e as Error).message);
+      notificar('Erro', mensagemDeErroAoSalvar(e));
     } finally {
       setSalvando(false);
     }
@@ -148,13 +155,11 @@ export default function AcertoContasScreen() {
   }
 
   function pedirConfirmacaoAcerto() {
-    const total = acerto?.saldos.reduce((soma, pessoa) => soma + pessoa.devido, 0) ?? 0;
-    const participantes = acerto?.saldos.length ?? 0;
+    const moeda = moedaDaCasa(casaId);
     confirmar(
       {
         titulo: 'Confirmar acerto de contas',
-        mensagem:
-          `${participantes} participante(s), total de ${formatCurrency(total, moedaDaCasa(casaId))}. Esta ação é definitiva: o acerto será salvo como um relatório e não poderá ser cancelado. Compras incluídas posteriormente só poderão ser ajustadas por estorno.`,
+        mensagem: mensagemDeConfirmacaoDoAcerto(quemPagaQuem(acerto?.saldos ?? []), (v) => formatCurrency(v, moeda)),
         textoConfirmar: 'Confirmar acerto',
         destrutivo: false,
       },
@@ -242,14 +247,34 @@ export default function AcertoContasScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView ref={rolagem} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        {acerto.avisos.map((aviso) => (
-          <Pressable key={aviso.tipo} style={styles.aviso} onPress={() => abrirAviso(aviso)}>
-            <Text style={styles.avisoTexto}>
-              {aviso.mensagem}
-              {aviso.tipo !== 'rateio_nao_soma_100' ? ' ›' : ''}
-            </Text>
-          </Pressable>
-        ))}
+        {acerto.avisos.map((aviso) => {
+          const { itens, restantes } = despesasParaMostrar(aviso.despesas);
+          const dica = dicaDoAviso(aviso.despesas);
+          return (
+            <View key={aviso.tipo} style={styles.aviso}>
+              <Pressable onPress={() => abrirAviso(aviso)}>
+                <Text style={styles.avisoTexto}>
+                  {aviso.mensagem}
+                  {aviso.tipo !== 'rateio_nao_soma_100' ? ' ›' : ''}
+                </Text>
+              </Pressable>
+              {itens.map((d) => (
+                <Pressable
+                  key={d.compra_id}
+                  style={styles.avisoDespesa}
+                  onPress={() => router.push({ pathname: '/(app)/despesas/[id]', params: { id: d.compra_id } })}
+                >
+                  <Text style={styles.avisoDespesaTexto}>
+                    {formatDate(d.data)} · {d.descricao} · {formatCurrency(d.valor, moedaDaCasa(casaId))} ›
+                  </Text>
+                  <Text style={styles.avisoDespesaMotivo}>{rotuloDoMotivo(d.motivo)}</Text>
+                </Pressable>
+              ))}
+              {restantes > 0 && <Text style={styles.avisoDespesaMotivo}>e mais {restantes} — corrija estas e volte aqui</Text>}
+              {dica && <Text style={styles.avisoDica}>{dica}</Text>}
+            </View>
+          );
+        })}
 
         {transferencias.length === 0 && acerto.saldos.length > 0 && (
           <Text style={styles.resumo}>Contas em dia — ninguém deve nada.</Text>
@@ -464,6 +489,10 @@ const styles = StyleSheet.create({
 
   aviso:              { backgroundColor: '#fff8e1', borderRadius: 8, padding: 12 },
   avisoTexto:         { color: '#e65100', fontWeight: '600', fontSize: 14 },
+  avisoDespesa:       { paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#e0c080', marginTop: 6 },
+  avisoDespesaTexto:  { color: '#5d4037', fontSize: 13 },
+  avisoDespesaMotivo: { color: '#8d6e63', fontSize: 12 },
+  avisoDica:          { color: '#8d6e63', fontSize: 12, marginTop: 6 },
 
   resumo:             { fontSize: 16, fontWeight: '700', textAlign: 'center', marginVertical: 8 },
 

@@ -225,6 +225,7 @@ export default function RevisaoImportacaoScreen() {
       onDesfazer={() => desfazer(selecionado)}
       onLigar={(e) => ligarOutra(selecionado, e)}
       onLigarVarias={(e) => ligarVarias(selecionado, e)}
+      onAtualizar={carregar}
       onSoltarDespesa={(compraId, parcela) => soltarDespesa(selecionado, compraId, parcela)}
       onSoltar={() => soltar(selecionado)}
       irParaProxima={irParaProxima}

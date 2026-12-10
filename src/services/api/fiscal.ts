@@ -32,3 +32,11 @@ export function baixarPacoteFiscal(casaId: number, de: string, ate: string, bene
   const extra = beneficiarioId !== undefined ? `&beneficiario_id=${beneficiarioId}` : '';
   return api.getBinary(`/fiscal/pacote?casa_id=${casaId}&de=${de}&ate=${ate}${extra}`);
 }
+
+/** A decisão de dedutível para todas as partes de uma compra paga por mais de um meio. */
+export function decidirConjuntoFiscal(
+  grupoId: string,
+  decisao: { fiscal_status: StatusFiscal | null; natureza_fiscal_id?: number | null; beneficiario_id?: number | null }
+): Promise<DecisaoFiscal> {
+  return api.put<{ partes: DecisaoFiscal[] }>(`/compras/grupos/${grupoId}/fiscal`, decisao).then((r) => r.partes[0]);
+}
