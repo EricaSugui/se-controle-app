@@ -35,7 +35,7 @@ const SECOES = [
   },
   {
     titulo: 'Carteira (dinheiro vivo)',
-    texto: 'Cada pessoa tem a sua carteira, em Mais → Cartões e contas. Abra e informe quanto há na mão: dali em diante, o gasto com a forma Dinheiro sai dela na hora, e a receita pode entrar nela. Saquei e Depositei movem o dinheiro entre o banco e a carteira, sem contar como gasto nem receita. O que tem data anterior ao valor informado não muda o saldo, porque já estava contado. Se não bater, informe o valor de novo: antes de guardar, o app mostra quanto falta ou sobra. Saldo negativo avisa, sem impedir. Só você vê a sua carteira, a não ser que marque alguém em Quem pode lançar por você.',
+    texto: 'Cada pessoa tem a sua carteira, em Mais → Cartões e contas. Abra e informe quanto há na mão: dali em diante, o gasto com a forma Dinheiro sai dela na hora, e a receita pode entrar nela. Saquei e Depositei movem o dinheiro entre o banco e a carteira, sem contar como gasto nem receita. O que tem data anterior ao valor informado não muda o saldo, porque já estava contado. Se não bater, informe o valor de novo: antes de guardar, o app mostra quanto falta ou sobra, e cada correção fica no histórico da carteira (quando, quanto faltou ou sobrou e quem corrigiu). Na importação do extrato, a linha de saque já sugere a transferência para a carteira, e a Projeção mostra a carteira junto com as contas. Saldo negativo avisa, sem impedir. Só você vê a sua carteira, a não ser que marque alguém em Quem pode lançar por você.',
   },
   {
     titulo: 'Conferir saldo',

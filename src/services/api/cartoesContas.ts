@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { CartaoConta, CartaoContaInput } from '../../types';
+import type { AjusteDaCarteira, CartaoConta, CartaoContaInput } from '../../types';
 
 // As carteiras só vêm para quem pede: a maioria das telas trata de banco e cartão.
 export async function getCartoesContas(ativo?: boolean, opcoes: { comCarteiras?: boolean } = {}): Promise<CartaoConta[]> {
@@ -21,6 +21,11 @@ export type MudancaNaCarteira = { saldo_base: number; saldo_base_data: string } 
 
 export function updateCarteira(id: number, mudanca: MudancaNaCarteira): Promise<CartaoConta> {
   return api.put<CartaoConta>(`/cartoes-contas/${id}`, mudanca);
+}
+
+/** As últimas correções do valor na mão; vazio com o back que ainda não guarda o histórico. */
+export async function getAjustesDaCarteira(id: number): Promise<AjusteDaCarteira[]> {
+  return api.get<AjusteDaCarteira[]>(`/cartoes-contas/${id}/ajustes-da-carteira`).catch(() => []);
 }
 
 export function createCartaoConta(input: CartaoContaInput): Promise<CartaoConta> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { antesDoValorNaMao, carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, contasParaSaque, ficaNegativa, hojeLocal, lancamentoDoSaque, rotuloDoSaque, textoDaDiferenca, formaDaConta } from './carteira';
+import { antesDoValorNaMao, carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, contasParaSaque, ficaNegativa, hojeLocal, lancamentoDoSaque, rotuloDoSaque, textoDaDiferenca, textoDoAjuste, formaDaConta } from './carteira';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 const conta = (id: number, tipo: CartaoConta['tipo'], papel: CartaoConta['papel'] = 'titular', titular = 1) =>
@@ -108,5 +108,14 @@ describe('forma de pagamento que combina com a conta', () => {
   it('sem conta ou sem forma correspondente, nenhuma', () => {
     expect(formaDaConta(undefined, formas)).toBeUndefined();
     expect(formaDaConta({ tipo: 'aplicacao' }, formas)).toBeUndefined();
+  });
+});
+
+describe('histórico do valor na mão', () => {
+  it('diz o primeiro valor, o que batia e o que faltou ou sobrou', () => {
+    expect(textoDoAjuste({ valor_novo: 100, esperado: null, diferenca: null }, 'BRL')).toMatch(/^Primeiro valor: R\$\s?100,00$/);
+    expect(textoDoAjuste({ valor_novo: 70, esperado: 70, diferenca: 0 }, 'BRL')).toMatch(/batia com o lançado$/);
+    expect(textoDoAjuste({ valor_novo: 65, esperado: 70, diferenca: -5 }, 'BRL')).toMatch(/esperado R\$\s?70,00: faltavam R\$\s?5,00\)$/);
+    expect(textoDoAjuste({ valor_novo: 72, esperado: 70, diferenca: 2 }, 'BRL')).toMatch(/sobravam R\$\s?2,00\)$/);
   });
 });

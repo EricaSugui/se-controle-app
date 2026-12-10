@@ -1,16 +1,16 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
-import { getCartoesContas, updateCarteira, type MudancaNaCarteira } from '@/src/services/api/cartoesContas';
+import { getAjustesDaCarteira, getCartoesContas, updateCarteira, type MudancaNaCarteira } from '@/src/services/api/cartoesContas';
 import { getPessoasRelacionadas } from '@/src/services/api/pessoas';
 import { candidatosAGestor } from '@/src/components/domain/CartaoContaForm';
 import { SaqueEDeposito } from '@/src/components/domain/SaqueEDeposito';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
-import { AVISO_SALDO_NEGATIVO, hojeLocal, LANCE_ANTES_DE_GUARDAR, textoDaDiferenca } from '@/src/utils/carteira';
+import { AVISO_SALDO_NEGATIVO, hojeLocal, LANCE_ANTES_DE_GUARDAR, textoDaDiferenca, textoDoAjuste } from '@/src/utils/carteira';
 import { notificar } from '@/src/utils/confirmar';
-import { formatCurrency } from '@/src/utils/formatters';
+import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { moedaDaConta } from '@/src/utils/moeda';
-import type { CartaoConta, Pessoa } from '@/src/types';
+import type { AjusteDaCarteira, CartaoConta, Pessoa } from '@/src/types';
 
 export default function CarteiraScreen() {
   const { cartaoId } = useLocalSearchParams<{ cartaoId: string }>();
@@ -19,6 +19,7 @@ export default function CarteiraScreen() {
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [naMao, setNaMao] = useState<number | null>(null);
   const [autorizados, setAutorizados] = useState<number[]>([]);
+  const [ajustes, setAjustes] = useState<AjusteDaCarteira[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -31,6 +32,7 @@ export default function CarteiraScreen() {
       setCarteira(achada);
       setAutorizados(achada.gestores.map((g) => g.pessoa_id));
       navigation.setOptions({ title: achada.nome });
+      setAjustes(await getAjustesDaCarteira(achada.id));
     } catch (e: unknown) {
       setErro((e as Error).message);
     }
@@ -41,6 +43,7 @@ export default function CarteiraScreen() {
       // a tela é reaproveitada: não mostrar a carteira aberta antes
       setCarteira(null);
       setNaMao(null);
+      setAjustes([]);
       carregar();
       getPessoasRelacionadas(true).then(setPessoas).catch(() => {});
     }, [carregar])
@@ -106,6 +109,21 @@ export default function CarteiraScreen() {
 
         <SaqueEDeposito carteira={carteira} onMudou={carregar} />
 
+        {ajustes.length > 0 && (
+          <>
+            <Text style={styles.titulo}>Correções do valor na mão</Text>
+            {ajustes.map((a) => (
+              <View key={a.id} style={styles.ajuste}>
+                <Text style={styles.ajusteTexto}>{textoDoAjuste(a, moeda)}</Text>
+                <Text style={styles.ajuda}>
+                  {formatDate(hojeLocal(new Date(a.criado_em)))}
+                  {a.feito_por_nome ? ` · ${a.feito_por_nome}` : ''}
+                </Text>
+              </View>
+            ))}
+          </>
+        )}
+
         {souTitular ? (
           <>
             <Text style={styles.titulo}>Quem pode lançar por você</Text>
@@ -166,5 +184,7 @@ const styles = StyleSheet.create({
   fichaAtiva:        { borderColor: '#1565c0', backgroundColor: '#e3f2fd' },
   fichaTexto:        { fontSize: 14, color: '#555' },
   fichaTextoAtivo:   { color: '#1565c0', fontWeight: '600' },
+  ajuste:            { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#ddd' },
+  ajusteTexto:       { fontSize: 14 },
   erro:              { color: '#c62828', textAlign: 'center', padding: 16 },
 });
