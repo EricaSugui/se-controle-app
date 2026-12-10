@@ -175,7 +175,7 @@ sem meio padrão etc.) — guiam, não bloqueiam.
 A tela abre em **cards por grupo**: Planejamento (despesas fixas, receitas
 fixas, metas, dívidas), Contas e documentos (cartões e contas, importar
 extrato, comprovantes, imposto de renda), Casa (gerenciar casas, repasses,
-relatórios, convidar) e Você (perfil, ajuda, administração). No celular, 3
+relatórios, convidar) e Você (perfil, ajuda, administração). No celular, 2
 por linha, com ícone e nome; em telas maiores, 3 ou 4 por linha, com uma
 linha dizendo para que serve. **Sair** fica no pé, discreto.
 - **Metas** — lista, criação e edição.

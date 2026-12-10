@@ -12,7 +12,7 @@ type Icone = ComponentProps<typeof MaterialCommunityIcons>['name'];
 type Item = { nome: string; descricao: string; icone: Icone; href: Href; visivel?: boolean };
 type Grupo = { titulo: string; itens: Item[] };
 
-// Mais: as áreas do app em cards, por grupo. Celular: 3 por linha, ícone e
+// Mais: as áreas do app em cards, por grupo. Celular: 2 por linha, ícone e
 // nome; telas maiores: 3 ou 4 por linha, com uma linha dizendo para que serve
 // (quem usa nem sempre sabe o que é "Repasses" ou "Receitas fixas").
 // cast nos href: os tipos de rota gerados listam pastas como .../index
@@ -61,7 +61,7 @@ const ESPACO = 12;
 export default function MaisScreen() {
   const { user, signOut } = useAuth();
   const { compacto, amplo } = useBreakpoint();
-  const colunas = amplo ? 4 : 3;
+  const colunas = amplo ? 4 : compacto ? 2 : 3;
   // largura real da área (a barra lateral do desktop come parte da janela)
   const [largura, setLargura] = useState(0);
   const larguraCard = largura > 0 ? Math.floor((largura - ESPACO * (colunas - 1)) / colunas) : 0;
