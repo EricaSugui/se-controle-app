@@ -32,6 +32,7 @@ export default function MaisLayout() {
 
       <Stack.Screen name="importar-extrato/index" options={{ title: 'Importar extrato' }} />
       <Stack.Screen name="importar-extrato/[id]" options={{ title: 'Revisar extrato' }} />
+      <Stack.Screen name="receber-arquivo" options={{ title: 'Arquivo recebido' }} />
 
       <Stack.Screen name="cartoes-contas/index" options={{ title: 'Cartões e contas' }} />
       <Stack.Screen name="cartoes-contas/novo" options={{ title: 'Novo cartão/conta' }} />

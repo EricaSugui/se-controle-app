@@ -7,6 +7,7 @@ import { escolherArquivo, type ArquivoEscolhido } from '@/src/components/ui/esco
 import type { ErroApi } from '@/src/services/api/client';
 import { getCartoesContas } from '@/src/services/api/cartoesContas';
 import { getImportacoesExtrato, importarExtrato } from '@/src/services/api/importacoesExtrato';
+import { esquecerRecebido, useArquivoRecebido } from '@/src/utils/arquivoRecebido';
 import { notificar } from '@/src/utils/confirmar';
 import { formatDate } from '@/src/utils/formatters';
 import { base64DoDataUrl, lotesVisiveis, resumoDoLote, textoDoResultado, TAMANHO_MAXIMO_EXTRATO } from '@/src/utils/importacaoExtrato';
@@ -38,6 +39,8 @@ export default function ImportarExtratoScreen() {
   const [senha, setSenha] = useState('');
   // nome do arquivo diferente do titular: o envio espera a resposta
   const [aguardandoTitular, setAguardandoTitular] = useState<{ arquivo: ArquivoEscolhido; senha: string | null; titulo: string; mensagem: string } | null>(null);
+  // arquivo que chegou pelo menu de compartilhar do Android: entra no lugar do seletor
+  const recebido = useArquivoRecebido();
 
   const carregar = useCallback(() => {
     setCarregando(true);
@@ -65,10 +68,11 @@ export default function ImportarExtratoScreen() {
   async function importar() {
     if (contaId == null) return;
     // no app, qualquer arquivo: o Android não reconhece o tipo de um .ofx; o back detecta pelo conteúdo
-    const arquivo = await escolherArquivo(ACEITAR, { tiposNoApp: ['*/*'] }).catch((e: Error) => {
+    const arquivo = await escolherArquivo(ACEITAR, { tiposNoApp: ['*/*'], recebido }).catch((e: Error) => {
       notificar('Erro', e.message);
       return null;
     });
+    if (recebido) esquecerRecebido();
     if (!arquivo) return;
     setAguardandoTitular(null);
     setAguardandoSenha(null);
@@ -154,12 +158,20 @@ export default function ImportarExtratoScreen() {
             ))}
           </View>
           <Text style={styles.formatos}>{FORMATOS}</Text>
+          {recebido && (
+            <View style={styles.recebido}>
+              <Text style={[styles.resultadoTexto, { flex: 1 }]}>Arquivo recebido: {recebido.nome}</Text>
+              <Pressable onPress={esquecerRecebido}>
+                <Text style={styles.cancelar}>Escolher outro</Text>
+              </Pressable>
+            </View>
+          )}
           <Pressable
             style={[styles.botao, (contaId == null || importando) && styles.botaoDesabilitado]}
             onPress={importar}
             disabled={contaId == null || importando}
           >
-            {importando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>Escolher arquivo e importar</Text>}
+            {importando ? <ActivityIndicator color="#fff" /> : <Text style={styles.botaoTexto}>{recebido ? 'Importar o arquivo recebido' : 'Escolher arquivo e importar'}</Text>}
           </Pressable>
         </>
       )}
@@ -281,6 +293,7 @@ const styles = StyleSheet.create({
   botao:             { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 14, alignItems: 'center', marginTop: 8 },
   botaoDesabilitado: { opacity: 0.5 },
   botaoTexto:        { color: '#fff', fontWeight: '600', fontSize: 15 },
+  recebido: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginTop: 8 },
   senhaBloco:        { backgroundColor: cores.alertaSuave, borderRadius: raio.md, padding: 14, gap: 8, marginTop: 8 },
   input:             { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, padding: 12, fontSize: 15, backgroundColor: cores.fundo },
   linhaBotoes:       { flexDirection: 'row', alignItems: 'center', gap: 16 },

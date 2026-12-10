@@ -6,6 +6,7 @@ import { medirNoAparelho, prepararFotoNoAparelho } from '@/src/components/ui/fot
 import { tipoDoArquivo, tiposDoSeletor } from '@/src/utils/seletorArquivo';
 import { escalaDaFoto } from '@/src/utils/reducaoFoto';
 import { FOTO_INTEIRA, emPontos, girada, semAjuste, type Recorte } from '@/src/utils/recorte';
+import type { ArquivoRecebido } from '@/src/utils/arquivoRecebido';
 
 // Escolha de arquivo: na web (computador e PWA no iPhone) usa um
 // <input type="file">; no app Android, o seletor de arquivos do aparelho
@@ -39,9 +40,16 @@ type Opcoes = {
   aoEscolher?: () => void;
   /** tipos MIME do seletor do app, quando os do `aceitar` não servem */
   tiposNoApp?: string[];
+  /** no app: usa o arquivo que chegou pelo menu de compartilhar, sem abrir o seletor */
+  recebido?: ArquivoRecebido | null;
 };
 
 export function escolherArquivo(aceitar: string, opcoes: Opcoes = {}): Promise<ArquivoEscolhido | null> {
+  if (Platform.OS !== 'web' && opcoes.recebido) {
+    const r = opcoes.recebido;
+    // o arquivo é do app que compartilhou: lê, mas não apaga
+    return lerEApagar(r.uri, r.nome, tipoDoArquivo(r.nome, r.tipo), r.tamanho ?? undefined, opcoes, false);
+  }
   if (Platform.OS !== 'web') {
     return opcoes.capturar ? fotografar(opcoes) : escolherNoAparelho(opcoes.tiposNoApp ?? tiposDoSeletor(aceitar), opcoes);
   }
@@ -53,7 +61,14 @@ export function escolherArquivo(aceitar: string, opcoes: Opcoes = {}): Promise<A
  * dados sensíveis: o conteúdo é lido para a memória e a cópia é apagada na
  * hora, qualquer que seja o resultado.
  */
-async function lerEApagar(uri: string, nome: string, tipo: string, tamanhoInformado: number | undefined, opcoes: Opcoes): Promise<ArquivoEscolhido | null> {
+async function lerEApagar(
+  uri: string,
+  nome: string,
+  tipo: string,
+  tamanhoInformado: number | undefined,
+  opcoes: Opcoes,
+  apagar = true
+): Promise<ArquivoEscolhido | null> {
   const copia = new File(uri);
   try {
     const tamanho = tamanhoInformado ?? copia.size ?? 0;
@@ -83,7 +98,7 @@ async function lerEApagar(uri: string, nome: string, tipo: string, tamanhoInform
     return { nome, tamanho, dataUrl: `data:${tipo};base64,${await copia.base64()}` };
   } finally {
     try {
-      copia.delete();
+      if (apagar) copia.delete();
     } catch {
       // cópia já removida: nada a fazer
     }

@@ -27,7 +27,7 @@ const SECOES = [
   },
   {
     titulo: 'Importar extrato e fatura',
-    texto: 'Em Mais → Importar extrato, escolha a conta ou o cartão e o arquivo do banco. Você revisa cada movimento: criar a despesa ou a receita (o formulário já vem preenchido), ligar ao que já lançou ou marcar que não é gasto nem receita, como pagamento de fatura. Nada é lançado sem você confirmar, importar o mesmo período de novo não duplica nada, e você pode parar e continuar depois.',
+    texto: 'Em Mais → Importar extrato, escolha a conta ou o cartão e o arquivo do banco. Você revisa cada movimento: criar a despesa ou a receita (o formulário já vem preenchido), ligar ao que já lançou ou marcar que não é gasto nem receita, como pagamento de fatura. Nada é lançado sem você confirmar, importar o mesmo período de novo não duplica nada, e você pode parar e continuar depois. No app Android, dá também para mandar o arquivo direto do app do banco, do e-mail ou do WhatsApp: toque em Compartilhar, escolha o Tenência e diga se é extrato ou fatura (escolhendo a conta) ou comprovante (escolhendo a casa).',
   },
   {
     titulo: 'Transferência e repasse',

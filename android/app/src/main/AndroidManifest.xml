@@ -33,6 +33,19 @@
         <data android:scheme="secontrolern"/>
         <data android:scheme="exp+se-controle"/>
       </intent-filter>
+      <!-- "Compartilhar para o Tenência" (expo-sharing): extrato, fatura ou comprovante, um arquivo por vez -->
+      <intent-filter>
+        <action android:name="android.intent.action.SEND"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="application/pdf"/>
+        <data android:mimeType="image/*"/>
+        <data android:mimeType="text/*"/>
+        <data android:mimeType="application/vnd.ms-excel"/>
+        <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
+        <data android:mimeType="application/vnd.oasis.opendocument.spreadsheet"/>
+        <data android:mimeType="application/x-ofx"/>
+        <data android:mimeType="application/octet-stream"/>
+      </intent-filter>
     </activity>
   </application>
 </manifest>
