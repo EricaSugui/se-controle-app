@@ -6,12 +6,16 @@ import * as SplashScreen from 'expo-splash-screen';
 import { AuthProvider, useAuth } from '@/src/context/AuthContext';
 import { OnboardingProvider, useOnboarding } from '@/src/context/OnboardingContext';
 import { MoedasProvider } from '@/src/context/MoedasContext';
+import { AtualizacaoObrigatoria } from '@/src/components/ui/AtualizacaoObrigatoria';
+import { useAtualizacaoObrigatoria } from '@/src/hooks/useAtualizacaoObrigatoria';
 
 SplashScreen.preventAutoHideAsync();
 
 function AppInitializer() {
   const { initializing } = useAuth();
   const { initialized } = useOnboarding();
+  // abaixo da versão mínima, nem o login abre
+  const obrigatoria = useAtualizacaoObrigatoria();
 
   const ready = !initializing && initialized;
 
@@ -23,6 +27,10 @@ function AppInitializer() {
 
   if (!ready) {
     return null;
+  }
+
+  if (obrigatoria) {
+    return <AtualizacaoObrigatoria obrigatoria={obrigatoria} />;
   }
 
   return (

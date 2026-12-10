@@ -327,6 +327,12 @@ do Firebase e App Distribution, assinatura).
   `{"versao":"1.2.0","versao_codigo":3,"url":"https://..."}`; o script de distribuição imprime a
   linha pronta. O app compara com o próprio `versionCode`; no PROD consulta no máximo de hora em
   hora. Sem o parâmetro, não há aviso. O TCC não consulta. APKs anteriores à 1.2.0 não avisam.
+- **Versão mínima obrigatória** (a partir da APK que trouxer `AtualizacaoObrigatoria`): o campo opcional
+  `"versao_codigo_minima": N` no mesmo JSON faz a APK com `versionCode` menor que N abrir só a tela "Atualize o
+  Tenência para continuar", sem o login. Tirar o campo desfaz. A mínima acima de `versao_codigo` é ignorada. Na
+  web, o equivalente é `GERACAO_WEB` (`src/utils/versaoWeb.ts`), publicada na `<meta name="tenencia-geracao">` do
+  `index.html`: somar 1 só numa release que quebra a aba antiga. Plano: se-controle-workspace,
+  `docs/planos/versao-minima.md`.
 - Assinatura release: keystore e senhas vêm das propriedades Gradle
   `TENENCIA_UPLOAD_STORE_FILE`, `TENENCIA_UPLOAD_STORE_PASSWORD`,
   `TENENCIA_UPLOAD_KEY_ALIAS` e `TENENCIA_UPLOAD_KEY_PASSWORD`

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { entradaCarregada, entradaDoHtml, webTemVersaoNova } from './versaoWeb';
+import { entradaCarregada, entradaDoHtml, geracaoDoHtml, webPrecisaRecarregar, webTemVersaoNova } from './versaoWeb';
 
 const html = (hash: string) => `<html><body><script src="/_expo/static/js/web/entry-${hash}.js" defer></script></body></html>`;
 
@@ -21,5 +21,19 @@ describe('aviso de versão nova na web', () => {
     expect(webTemVersaoNova('/e-1.js', '/e-1.js')).toBe(false);
     expect(webTemVersaoNova(null, '/e-2.js')).toBe(false);
     expect(webTemVersaoNova('/e-1.js', null)).toBe(false);
+  });
+});
+
+describe('geração mínima da web', () => {
+  it('lê a geração da <meta> do index.html', () => {
+    expect(geracaoDoHtml('<head><meta name="tenencia-geracao" content="3"/></head>')).toBe(3);
+    expect(geracaoDoHtml(html('abc'))).toBeNull();
+  });
+
+  it('recarrega só quando a publicada é maior que a da aba', () => {
+    expect(webPrecisaRecarregar(1, 2)).toBe(true);
+    expect(webPrecisaRecarregar(2, 2)).toBe(false);
+    expect(webPrecisaRecarregar(3, 2)).toBe(false);
+    expect(webPrecisaRecarregar(1, null)).toBe(false);
   });
 });

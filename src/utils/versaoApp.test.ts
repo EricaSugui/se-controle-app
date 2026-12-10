@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { lerVersaoDoParametro, temVersaoNova } from './versaoApp';
+import { atualizacaoObrigatoria, lerVersaoDoParametro, temVersaoNova } from './versaoApp';
 
 const publicada = { versao: '1.2.0', versao_codigo: 3, url: 'https://exemplo.test/app' };
 
@@ -31,5 +31,24 @@ describe('temVersaoNova', () => {
   it('sem versão instalada ou publicada, não avisa', () => {
     expect(temVersaoNova(undefined, publicada)).toBe(false);
     expect(temVersaoNova(2, null)).toBe(false);
+  });
+});
+
+describe('versão mínima', () => {
+  const comMinima = (minima: unknown) => lerVersaoDoParametro(JSON.stringify({ ...publicada, versao_codigo_minima: minima }));
+
+  it('lê a mínima válida e ignora a inválida ou acima da publicada', () => {
+    expect(comMinima(2)?.versao_codigo_minima).toBe(2);
+    expect(comMinima(3)?.versao_codigo_minima).toBe(3);
+    for (const invalida of [0, '2', 2.5, 4, null]) expect(comMinima(invalida)).toEqual(publicada);
+  });
+
+  it('trava só abaixo da mínima', () => {
+    const p = comMinima(3);
+    expect(atualizacaoObrigatoria(2, p)).toBe(true);
+    expect(atualizacaoObrigatoria(3, p)).toBe(false);
+    expect(atualizacaoObrigatoria(2, publicada)).toBe(false);
+    expect(atualizacaoObrigatoria(undefined, p)).toBe(false);
+    expect(atualizacaoObrigatoria(2, null)).toBe(false);
   });
 });
