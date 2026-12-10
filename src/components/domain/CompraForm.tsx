@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MonthPicker } from '@/src/components/ui/MonthPicker';
 import { DatePickerField } from '@/src/components/ui/DatePickerField';
@@ -11,7 +11,7 @@ import { ContextualHelp } from '@/src/components/ui/ContextualHelp';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
 import { competenciaDaData } from '@/src/utils/competencia';
 import { soEspacoPessoal } from '@/src/utils/casas';
-import { carteirasDaDespesa, contaAoTrocarForma, contasDoSeletor, ehCarteira, formaDaConta, ficaNegativa, hojeLocal } from '@/src/utils/carteira';
+import { carteirasDaDespesa, contaAoTrocarForma, contasDaForma, contasDoSeletor, ehCarteira, formaAceitaConta, formaDaConta, ficaNegativa, hojeLocal, rotuloDaContaDaForma } from '@/src/utils/carteira';
 import {
   aplicarSugestao,
   confirmarManual,
@@ -25,6 +25,7 @@ import {
   type CamposMoeda,
 } from '@/src/utils/moeda';
 import { useCotacaoSugerida } from '@/src/hooks/useCotacaoSugerida';
+import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import type { CartaoConta, CasaDashboard, Categoria, EixoAcerto, FormaPagamento, MembroCasa, MoedaEstrangeira } from '@/src/types';
 import { SeletorDeCasa } from '@/src/components/ui/SeletorDeCasa';
 import { SeletorDePessoa } from '@/src/components/ui/SeletorDePessoa';
@@ -67,10 +68,26 @@ type Props = {
   semCarteiraAntes?: boolean;
   // compra paga por mais de um meio: esconde moeda, valor, parcelas, conta e forma
   semMeio?: boolean;
+  /** Logo depois do pagamento (ou no lugar dele, com semMeio): os meios e o "pagar com mais de um meio". */
+  aposPagamento?: ReactNode;
 };
 
-export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false, semMeio = false }: Props) {
+export function CompraForm({ values, onChange, casas, membros, categorias, cartoes, formas, semCarteiraAntes = false, nova = false, semMeio = false, aposPagamento }: Props) {
   const [seletorCompetenciaVisivel, setSeletorCompetenciaVisivel] = useState(false);
+  // tela larga: forma e conta lado a lado; no celular, uma embaixo da outra (os nomes não caberiam)
+  const { amplo } = useBreakpoint();
+  // à vista ou parcelado: estado da tela, para o campo não sumir enquanto a pessoa digita "12"
+  const [parcelado, setParcelado] = useState(Number(values.totalParcelas) > 1);
+  useEffect(() => {
+    // a importação ou a edição podem trazer a compra já parcelada
+    if (Number(values.totalParcelas) > 1) setParcelado(true);
+  }, [values.totalParcelas]);
+
+  function escolherParcelado(sim: boolean) {
+    if (sim === parcelado) return;
+    setParcelado(sim);
+    set('totalParcelas', sim ? '2' : '1');
+  }
 
   function set<K extends keyof CompraFormValues>(key: K, value: CompraFormValues[K]) {
     onChange({ ...values, [key]: value });
@@ -107,6 +124,7 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
       return;
     }
     // trocar de moeda recomeça a conversão: estimada, e só à vista
+    setParcelado(false);
     onChange({ ...values, moedaOriginal: codigo, conversao: 'estimada', conversaoFonte: null, totalParcelas: '1' });
   }
 
@@ -148,17 +166,24 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
     })),
   ];
 
+  // a forma vem antes da conta e diz que contas aparecem
+  const rotuloDaConta = rotuloDaContaDaForma(formaSelecionada);
+  const contasDaLista = contasDaForma(formaSelecionada, contasDoSeletor(cartoesDaMoeda));
+  // despesa antiga com conta que não combina com a forma: a conta continua visível
+  if (cartaoSelecionado && !ehCarteira(cartaoSelecionado) && !contasDaLista.includes(cartaoSelecionado)) contasDaLista.push(cartaoSelecionado);
+
   // parcelado: só a primeira parcela sai na data da compra
   const saldoDepois = nova ? ficaNegativa(carteiraEscolhida, values.valorParcela, values.data, hojeLocal()) : null;
 
   function selecionarForma(id: number | null) {
     const forma = formas.find((f) => f.id === id);
-    onChange({ ...values, formaPagamentoId: id, cartaoContaId: contaAoTrocarForma(values.cartaoContaId, forma, cartoes) });
+    onChange({ ...values, formaPagamentoId: id, cartaoContaId: contaAoTrocarForma(values.cartaoContaId, forma, contasDoSeletor(cartoesDaMoeda)) });
   }
 
   function selecionarCartaoConta(id: number | null) {
     const cartao = cartoes.find((c) => c.id === id);
-    const formaCorrespondente = formaDaConta(cartao, formas);
+    // a forma vem antes: só muda se não combinar com a conta escolhida
+    const formaCorrespondente = formaAceitaConta(formaSelecionada, cartao) ? null : formaDaConta(cartao, formas);
 
     onChange({
       ...values,
@@ -252,32 +277,71 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
           </>
         ) : (
           <>
-            <Text style={styles.label}>Valor da parcela</Text>
-            <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+            <View style={[styles.opcoesContainer, styles.pagamento]}>
+              {[false, true].map((sim) => (
+                <Pressable key={String(sim)} style={[styles.opcao, parcelado === sim && styles.opcaoAtiva]} onPress={() => escolherParcelado(sim)}>
+                  <Text style={[styles.opcaoTexto, parcelado === sim && styles.opcaoTextoAtivo]}>{sim ? 'Parcelado' : 'À vista'}</Text>
+                </Pressable>
+              ))}
+            </View>
 
-            <Text style={styles.label}>Total de parcelas</Text>
-            <TextInput
-              style={styles.input}
-              value={values.totalParcelas}
-              onChangeText={(v) => set('totalParcelas', v)}
-              placeholder="Ex: 3"
-              keyboardType="number-pad"
-            />
-            {totalCompra !== null && totalParcelasNum > 1 && (
+            {parcelado ? (
+              <View style={styles.linhaParcelas}>
+                <View style={styles.colunaParcelas}>
+                  <Text style={styles.label}>Parcelas</Text>
+                  <TextInput
+                    style={[styles.input, styles.inputParcelas]}
+                    value={values.totalParcelas}
+                    onChangeText={(v) => set('totalParcelas', v.replace(/\D/g, ''))}
+                    placeholder="2"
+                    keyboardType="number-pad"
+                    maxLength={3}
+                    accessibilityLabel="Quantidade de parcelas"
+                  />
+                </View>
+                <View style={styles.colunaValor}>
+                  <Text style={styles.label}>Valor de cada parcela</Text>
+                  <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+                </View>
+              </View>
+            ) : (
+              <>
+                <Text style={styles.label}>Valor</Text>
+                <CurrencyInput moeda={moedaDaCasa} value={values.valorParcela} onChange={(v) => set('valorParcela', v)} />
+              </>
+            )}
+            {parcelado && totalParcelasNum < 2 && (
+              <Text style={styles.aviso}>Informe 2 parcelas ou mais (com 1, escolha À vista).</Text>
+            )}
+            {parcelado && totalCompra !== null && totalParcelasNum > 1 && (
               <Text style={styles.hint}>Total da compra: {formatCurrency(totalCompra, moedaDaCasa)}</Text>
             )}
           </>
         )}
 
-        {cartoes.length > 0 && (
-          <>
-            <Text style={styles.label}>Cartão/conta</Text>
+        <View style={amplo && styles.ladoALado}>
+        {formas.length > 0 && (
+          <View style={[styles.coluna, amplo && styles.metade]}>
+            <Text style={styles.label}>Forma de pagamento</Text>
+            <FormaPagamentoSelector
+              formas={formas}
+              formaSelecionadaId={values.formaPagamentoId}
+              onSelect={selecionarForma}
+            />
+          </View>
+        )}
+
+        {/* em dinheiro, a conta é a carteira: "dinheiro de quem?" logo abaixo */}
+        {cartoes.length > 0 && !formaSelecionada?.usa_carteira && (
+          <View style={[styles.coluna, amplo && styles.metade]}>
+            <Text style={styles.label}>{rotuloDaConta}</Text>
             <CartaoContaSelector
-              contas={contasDoSeletor(cartoesDaMoeda)}
+              contas={contasDaLista}
               moeda={moedaDaCasa}
               contaSelecionadaId={values.cartaoContaId}
               onSelect={selecionarCartaoConta}
             />
+            {ehCarteira(cartaoSelecionado) && <Text style={styles.hint}>Pago em dinheiro: sai da sua carteira.</Text>}
             {cartaoSelecionado?.tipo === 'credito' && (
               <Text style={styles.hint}>As parcelas serão atribuídas às faturas do cartão.</Text>
             )}
@@ -286,19 +350,9 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
                 A forma "{formaSelecionada.nome}" exige um cartão/conta.
               </Text>
             )}
-          </>
+          </View>
         )}
-
-        {formas.length > 0 && (
-          <>
-            <Text style={styles.label}>Forma de pagamento</Text>
-            <FormaPagamentoSelector
-              formas={formas}
-              formaSelecionadaId={values.formaPagamentoId}
-              onSelect={selecionarForma}
-            />
-          </>
-        )}
+        </View>
 
         {emDinheiro && (
           <>
@@ -332,18 +386,26 @@ export function CompraForm({ values, onChange, casas, membros, categorias, carto
         </>
       )}
 
-      <Text style={styles.label}>Data</Text>
-      <DatePickerField
-        valor={values.data}
-        // a competência default acompanha a data do evento (não "hoje");
-        // continua editável no seletor abaixo
-        onSelecionar={(v) => onChange({ ...values, data: v, competencia: competenciaDaData(v) })}
-      />
+      {aposPagamento}
 
-      <Text style={styles.label}>Competência</Text>
-      <Pressable style={styles.input} onPress={() => setSeletorCompetenciaVisivel(true)}>
-        <Text>{values.competencia}</Text>
-      </Pressable>
+      {/* valores curtos: lado a lado também no celular */}
+      <View style={styles.ladoALado}>
+        <View style={[styles.coluna, styles.metade]}>
+          <Text style={styles.label}>Data</Text>
+          <DatePickerField
+            valor={values.data}
+            // a competência default acompanha a data do evento (não "hoje");
+            // continua editável no seletor ao lado
+            onSelecionar={(v) => onChange({ ...values, data: v, competencia: competenciaDaData(v) })}
+          />
+        </View>
+        <View style={[styles.coluna, styles.metade]}>
+          <Text style={styles.label}>Competência</Text>
+          <Pressable style={styles.input} onPress={() => setSeletorCompetenciaVisivel(true)}>
+            <Text style={styles.valorCampo}>{values.competencia}</Text>
+          </Pressable>
+        </View>
+      </View>
       <ContextualHelp
         titulo="O que é competência?"
         texto="É o mês ao qual a compra pertence. O pagamento pode acontecer em outro mês."
@@ -400,6 +462,15 @@ const styles = StyleSheet.create({
   link:            { fontSize: 13, color: '#1565c0', marginTop: 4 },
 
   opcoesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  ladoALado:       { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  coluna:          { gap: 6 },
+  metade:          { flex: 1 },
+  valorCampo:      { fontSize: 16 },
+  pagamento:       { marginTop: 10 },
+  linhaParcelas:   { flexDirection: 'row', gap: 10, alignItems: 'flex-end' },
+  colunaParcelas:  { width: 84, gap: 6 },
+  inputParcelas:   { textAlign: 'center' },
+  colunaValor:     { flex: 1, gap: 6 },
   opcao:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },
   opcaoAtiva:      { borderColor: '#1565c0', backgroundColor: '#e3f2fd' },
   opcaoTexto:      { fontSize: 14, color: '#555' },

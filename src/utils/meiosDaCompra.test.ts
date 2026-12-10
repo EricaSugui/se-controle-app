@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { dividirEmParcelas, erroDosMeios, meioVazio, meiosParaApi, parcelasDoMeio, valoresDosMeios } from './meiosDaCompra';
+import { dividirEmParcelas, erroDosMeios, meioParcelado, meioVazio, meiosParaApi, paraUmMeio, paraVariosMeios, parcelasDoMeio, valoresDosMeios } from './meiosDaCompra';
 
 const meio = (cartaoContaId: number | null, valor: number | null, extra = {}) => ({ ...meioVazio(), cartaoContaId, valor, ...extra });
 
@@ -41,5 +41,39 @@ describe('compra paga por mais de um meio', () => {
     const r = meiosParaApi(100, [meio(1, 60, { formaPagamentoId: 7 }), meio(2, null)]);
     expect(r[0]).toMatchObject({ cartao_conta_id: 1, forma_pagamento_id: 7 });
     expect(r[1]).not.toHaveProperty('forma_pagamento_id');
+  });
+});
+
+describe('à vista ou parcelado no meio', () => {
+  it('vale a escolha da tela; sem ela, o número de parcelas', () => {
+    expect(meioParcelado(meioVazio())).toBe(false);
+    expect(meioParcelado({ ...meioVazio(), totalParcelas: '3' })).toBe(true);
+    expect(meioParcelado({ ...meioVazio(), parcelado: true, totalParcelas: '' })).toBe(true);
+    expect(meioParcelado({ ...meioVazio(), parcelado: false, totalParcelas: '1' })).toBe(false);
+  });
+});
+
+describe('passar do formulário para vários meios e voltar', () => {
+  const form = { valorParcela: 2500, totalParcelas: '2', cartaoContaId: 7, formaPagamentoId: 3 };
+
+  it('o valor digitado vira o total e o pagamento vira o primeiro meio', () => {
+    const r = paraVariosMeios(form, null, [meioVazio(), meioVazio()]);
+    expect(r.total).toBe(5000);
+    expect(r.meios[0]).toMatchObject({ cartaoContaId: 7, formaPagamentoId: 3, totalParcelas: '2', parcelado: true, valor: null });
+    expect(r.meios[1]).toEqual(meioVazio());
+  });
+
+  it('não sobrescreve o que já foi preenchido nos meios', () => {
+    const preenchido = { ...meioVazio(), cartaoContaId: 9, valor: 100 };
+    const r = paraVariosMeios(form, 3000, [preenchido, meioVazio()]);
+    expect(r.total).toBe(3000);
+    expect(r.meios[0]).toBe(preenchido);
+  });
+
+  it('ao voltar, o formulário fica como estava; vazio, recebe o total à vista e o primeiro meio', () => {
+    expect(paraUmMeio(form, 9999, [meioVazio()])).toBe(form);
+    const vazio = { valorParcela: null, totalParcelas: '1', cartaoContaId: null, formaPagamentoId: null };
+    const meio = { ...meioVazio(), cartaoContaId: 4, formaPagamentoId: 6 };
+    expect(paraUmMeio(vazio, 800, [meio])).toEqual({ valorParcela: 800, totalParcelas: '1', cartaoContaId: 4, formaPagamentoId: 6 });
   });
 });

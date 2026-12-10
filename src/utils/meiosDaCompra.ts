@@ -10,11 +10,52 @@ export type MeioRascunho = {
   /** Último meio: ignorado, vale o resto. */
   valor: number | null;
   totalParcelas: string;
+  /** À vista ou parcelado, como escolhido na tela; undefined = pelo número de parcelas. */
+  parcelado?: boolean;
   /** Valores digitados à mão, um por parcela; null = divisão automática. */
   parcelas: number[] | null;
 };
 
 export const meioVazio = (): MeioRascunho => ({ cartaoContaId: null, valor: null, totalParcelas: '1', parcelas: null });
+
+const vazio = (m: MeioRascunho) => m.cartaoContaId === null && m.formaPagamentoId == null && m.valor === null && Number(m.totalParcelas) <= 1;
+
+type PagamentoDoForm = {
+  valorParcela: number | null;
+  totalParcelas: string;
+  cartaoContaId: number | null;
+  formaPagamentoId: number | null;
+};
+
+/**
+ * Ao passar para vários meios: o valor digitado vira o total (parcela x parcelas) e a conta, a
+ * forma e as parcelas viram o primeiro meio, cujo valor a pessoa diz. Nada do que já foi
+ * preenchido nos meios é sobrescrito.
+ */
+export function paraVariosMeios(form: PagamentoDoForm, total: number | null, meios: MeioRascunho[]): { total: number | null; meios: MeioRascunho[] } {
+  const quantas = Math.max(1, Math.floor(Number(form.totalParcelas)) || 1);
+  const doForm = form.valorParcela == null ? null : emReais(emCentavos(form.valorParcela) * quantas);
+  const primeiro: MeioRascunho = vazio(meios[0])
+    ? { ...meios[0], cartaoContaId: form.cartaoContaId, formaPagamentoId: form.formaPagamentoId, totalParcelas: String(quantas), parcelado: quantas > 1 }
+    : meios[0];
+  return { total: total ?? doForm, meios: [primeiro, ...meios.slice(1)] };
+}
+
+/**
+ * Ao voltar para um meio só: o total vira o valor à vista, e a conta e a forma do primeiro meio
+ * vêm para o formulário. O que o formulário já tinha prevalece.
+ */
+export function paraUmMeio<T extends PagamentoDoForm>(form: T, total: number | null, meios: MeioRascunho[]): T {
+  if (form.valorParcela != null) return form;
+  const m = meios[0];
+  return {
+    ...form,
+    valorParcela: total,
+    totalParcelas: '1',
+    cartaoContaId: form.cartaoContaId ?? m?.cartaoContaId ?? null,
+    formaPagamentoId: form.formaPagamentoId ?? m?.formaPagamentoId ?? null,
+  };
+}
 
 const emCentavos = (v: number) => Math.round(v * 100);
 const emReais = (c: number) => c / 100;
@@ -25,6 +66,9 @@ export function dividirEmParcelas(valor: number, quantas: number): number[] {
   const base = Math.floor(c / quantas);
   return Array.from({ length: quantas }, (_, i) => emReais(i === 0 ? c - base * (quantas - 1) : base));
 }
+
+/** O meio está parcelado na tela: pela escolha da pessoa ou, sem ela, por ter mais de uma parcela. */
+export const meioParcelado = (m: MeioRascunho): boolean => m.parcelado ?? Number(m.totalParcelas) > 1;
 
 const quantasParcelas = (m: MeioRascunho) => Math.max(1, Math.floor(Number(m.totalParcelas)) || 1);
 

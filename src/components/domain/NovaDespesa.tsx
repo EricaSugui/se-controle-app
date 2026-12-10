@@ -12,7 +12,7 @@ import { getMembros } from '@/src/services/api/casas';
 import { getDashboard } from '@/src/services/api/dashboard';
 import { CompraForm, type CompraFormValues } from '@/src/components/domain/CompraForm';
 import { MeiosDaCompra } from '@/src/components/domain/MeiosDaCompra';
-import { erroDosMeios, meioVazio, meiosParaApi, type MeioRascunho } from '@/src/utils/meiosDaCompra';
+import { erroDosMeios, meioVazio, meiosParaApi, paraUmMeio, paraVariosMeios, type MeioRascunho } from '@/src/utils/meiosDaCompra';
 import { VinculoRecorrencia } from '@/src/components/domain/VinculoRecorrencia';
 import { useAuth } from '@/src/context/AuthContext';
 import { casaInicial } from '@/src/utils/casas';
@@ -91,6 +91,20 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
   const [variosMeios, setVariosMeios] = useState(false);
   const [totalDaCompra, setTotalDaCompra] = useState<number | null>(null);
   const [meios, setMeios] = useState<MeioRascunho[]>([meioVazio(), meioVazio()]);
+  // O que já foi digitado passa de um modo para o outro: o valor vira o total e o meio de
+  // pagamento vira o primeiro meio; ao voltar, o total vira o valor à vista.
+  function alternarMeios() {
+    chaveDeEnvio.renovar();
+    if (!variosMeios) {
+      const r = paraVariosMeios(values, totalDaCompra, meios);
+      setTotalDaCompra(r.total);
+      setMeios(r.meios);
+    } else {
+      setValues(paraUmMeio(values, totalDaCompra, meios));
+    }
+    setVariosMeios(!variosMeios);
+  }
+
   // Muda a cada foco para remontar o VinculoRecorrencia (estado inicial).
   const [chaveFormulario, setChaveFormulario] = useState(0);
 
@@ -280,24 +294,28 @@ export function NovaDespesa({ preVinculo = null, preValores = null, aoSalvar, so
           formas={formas}
           nova
           semMeio={variosMeios}
+          aposPagamento={
+            <>
+              {variosMeios && (
+                <MeiosDaCompra
+                  total={totalDaCompra}
+                  onTotalChange={setTotalDaCompra}
+                  meios={meios}
+                  onChange={setMeios}
+                  cartoes={cartoes}
+                  formas={formas}
+                  moeda={moedaDaCarteira}
+                  erro={erroDosMeios(totalDaCompra, meios)}
+                />
+              )}
+              {podeVariosMeios && (
+                <Pressable onPress={alternarMeios}>
+                  <Text style={styles.link}>{variosMeios ? 'Pagar com um meio só' : 'Pagar com mais de um meio'}</Text>
+                </Pressable>
+              )}
+            </>
+          }
         />
-        {variosMeios && (
-          <MeiosDaCompra
-            total={totalDaCompra}
-            onTotalChange={setTotalDaCompra}
-            meios={meios}
-            onChange={setMeios}
-            cartoes={cartoes}
-            formas={formas}
-            moeda={moedaDaCarteira}
-            erro={erroDosMeios(totalDaCompra, meios)}
-          />
-        )}
-        {podeVariosMeios && (
-          <Pressable onPress={() => { setVariosMeios(!variosMeios); chaveDeEnvio.renovar(); }}>
-            <Text style={styles.link}>{variosMeios ? 'Pagar com um meio só' : 'Pagar com mais de um meio'}</Text>
-          </Pressable>
-        )}
         {vinculo && values.cartaoContaId === null && !emDinheiro && (
           <Text style={styles.hint}>Sem cartão/conta escolhido, vale o padrão da conta recorrente.</Text>
         )}
