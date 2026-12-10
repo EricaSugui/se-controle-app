@@ -35,6 +35,7 @@ export function DatePickerField({ valor, onSelecionar, placeholder = 'Selecionar
         type="date"
         value={valor}
         onChange={(e) => onSelecionar(e.target.value)}
+        className="campo-data"
         style={webInputStyle}
       />
     );
@@ -89,11 +90,19 @@ const webInputStyle: CSSProperties = {
   borderRadius: raio.md,
   padding: 12,
   fontSize: 16,
-  fontFamily: 'inherit',
+  // 'inherit' pegava a fonte do body, que não tem: no Safari do iPhone virava serifada
+  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   color: cores.texto,
   backgroundColor: 'transparent',
   // ocupa a coluna (data e competência lado a lado), sem passar dela
   width: '100%',
   minWidth: 0,
   boxSizing: 'border-box',
+  // No Safari do iPhone a aparência nativa impõe largura mínima própria e
+  // passava da coluna em tela pequena (iPhone SE). Sem ela, vale a largura acima;
+  // o alinhamento à esquerda está em app/+html.tsx (.campo-data).
+  WebkitAppearance: 'none',
+  appearance: 'none',
+  display: 'block',
+  minHeight: 46,
 };
