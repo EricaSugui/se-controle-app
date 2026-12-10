@@ -68,3 +68,11 @@ export function deleteCompra(id: number): Promise<void> {
 export function getParcelasCompra(compraId: number): Promise<Parcela[]> {
   return api.get<Parcela[]>(`/compras/${compraId}/parcelas`);
 }
+
+/** Despesa já acertada: cancela a antiga e cria a nova com o valor corrigido. */
+export function substituirCompra(compraId: number, valorParcela: number, chaveDeEnvio?: string): Promise<Compra> {
+  const caminho = `/compras/${compraId}/substituir`;
+  const corpo = { valor_parcela: valorParcela };
+  if (chaveDeEnvio) return api.postWithHeaders<Compra>(caminho, corpo, { 'Idempotency-Key': chaveDeEnvio });
+  return api.post<Compra>(caminho, corpo);
+}
