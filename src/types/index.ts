@@ -28,6 +28,8 @@ export type Receita = ReceitaInput & {
   pessoa_nome: string | null;
   origem_nome: string | null;
   pode_editar: boolean;
+  lancado_por_nome?: string | null; // contrato 3.59.0
+  conta_destino_nome?: string | null;
   created_at: string;
 };
 
@@ -303,6 +305,8 @@ export type ParcelaCaixa = {
   categoria_nome: string | null;
   cartao_conta_nome: string | null;
   pode_editar: boolean;
+  em_acerto?: boolean; // contrato 3.59.0
+  acerto_em?: string | null;
   // P2b: compra em outra moeda (só à vista)
   moeda_original?: MoedaEstrangeira | null;
   valor_original?: number | null;
@@ -417,7 +421,9 @@ export type Compra = CompraInput & {
   grupo_partes?: number | null;
   grupo_posicao?: number | null;
   partes_do_grupo?: ParteDoGrupo[] | null; // só em GET /compras/:id
-  em_acerto?: boolean; // só em GET /compras/:id
+  em_acerto?: boolean; // já entrou num acerto confirmado (lista e caixa desde o contrato 3.59.0)
+  acerto_em?: string | null; // quando foi confirmado o acerto mais recente em que entrou
+  lancado_por_nome?: string | null;
   created_at: string;
 };
 

@@ -19,6 +19,13 @@ const estilos = `
   outline-offset: 2px;
   border-radius: ${raio.md}px;
 }
+
+/* Campo de data (DatePickerField): o Safari do iPhone centraliza a data e
+   deixa o miolo com largura própria; à esquerda, como os outros campos. */
+.campo-data::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
 `;
 
 export default function Root({ children }: PropsWithChildren) {

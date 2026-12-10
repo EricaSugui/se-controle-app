@@ -80,10 +80,25 @@ com Receitas e com "Despesas fixas".
   da fatura que vence no mês), mostrada pela **data da compra**, como a
   fatura nos apps de banco ("2/3"). Celular: agrupada por dia (total do
   dia; "Hoje"/"Ontem" só no mês atual), linha compacta com ›, e o toque abre
-  a janela de detalhes com Editar e Excluir. Desktop: tabela ordenável e
-  edição em painel lateral. Lançamentos vinculados a conta recorrente
-  levam o ↻. A tela de edição também tem **Excluir despesa** (com
-  confirmação), para quem chegou a ela por outro caminho.
+  a janela de detalhes com **Ver detalhes**, Editar e Excluir. Desktop:
+  tabela ordenável; a **linha inteira abre a leitura** (no painel ao lado na
+  tela larga), e a linha tem os links **Ver**, **Editar** e **Excluir**.
+  Lançamentos vinculados a conta recorrente levam o ↻.
+- **Editar, por situação:** quem não lançou nem administra a casa não vê
+  Editar nem Excluir (o motivo aparece). Despesa que **já entrou num
+  acerto** não se edita: à vista, o Editar vira **Corrigir valor** (a antiga
+  fica cancelada, entra outra, e o próximo acerto ajusta); parcelada ou em
+  outra moeda, só excluindo e lançando de novo. Excluir uma despesa acertada
+  avisa que ela não some: fica cancelada, e o próximo acerto ajusta.
+- **Leitura da despesa** (`/despesas/[id]`, `DespesaLeitura`): tudo o que o
+  app sabe, sem formulário: pagamento (forma, conta, cada parcela com data e
+  fatura, canceladas, as partes da compra paga por mais de um meio), quando,
+  casa e acerto (quem paga, como entra no acerto, em que acerto entrou),
+  estornos, comprovantes, imposto de renda e origem (conta recorrente, quem
+  lançou e quando). Registrar estorno e anexar comprovante se faz dali. Os
+  links de outras telas (acerto, conferência de saldo, estornos) abrem a
+  leitura. O formulário fica em `/despesas/[id]/editar`, que também tem
+  **Excluir despesa** (com confirmação).
 - **Nova despesa** (formulário único, `NovaDespesa`): no topo, a pergunta
   opcional "É pagamento de uma conta recorrente?". Ligada, funciona como um
   campo de seleção: a lista (mês de referência com ‹ ›, busca, situação de
@@ -133,6 +148,13 @@ Espelho de Despesas (simetria entre receitas e despesas).
   por dia e detalhes no celular, tabela e painel lateral no desktop). Caixa:
   receitas com data no mês, pela data do recebimento (sem data ficam de
   fora). Linha: valor, descrição (ou a origem) e, abaixo, origem e pessoa.
+  Como em Despesas, a linha da tabela abre a **leitura**, com os links Ver,
+  Editar e Excluir, e o quadro do celular tem **Ver detalhes**. Receita não
+  entra em acerto: com permissão, sempre se edita.
+- **Leitura da receita** (`/receitas/[id]`, `ReceitaLeitura`): líquido,
+  descontos, bruto, outra moeda e conta onde entrou; data e competência;
+  casa, quem recebeu e origem; receita recorrente, quem lançou e quando.
+  O formulário fica em `/receitas/[id]/editar`.
 - **Nova receita** (formulário único, `NovaReceita`): no topo, "É
   recebimento de uma receita recorrente?", mesmo seletor da despesa.
   Escolher uma receita ajusta casa e pessoa ao contrato (na receita da
@@ -150,6 +172,12 @@ os avisos de configuração incompleta (cartão sem conta de débito, contrato
 sem meio padrão etc.) — guiam, não bloqueiam.
 
 ### 5. Mais (hub de gestão)
+A tela abre em **cards por grupo**: Planejamento (despesas fixas, receitas
+fixas, metas, dívidas), Contas e documentos (cartões e contas, importar
+extrato, comprovantes, imposto de renda), Casa (gerenciar casas, repasses,
+relatórios, convidar) e Você (perfil, ajuda, administração). Cada card tem
+ícone, nome e uma linha dizendo para que serve; 2 por linha no celular, 3 ou
+4 nas telas maiores. **Sair** fica no pé, discreto.
 - **Metas** — lista, criação e edição.
 - **Cartões e contas** — lista, novo, detalhe; **faturas** do cartão. **Moeda da conta** (cabeçalho `conta-com-moeda`): o cadastro escolhe a moeda (reais por padrão), a lista mostra a moeda fora de reais e esconde "Conferir saldo"; conta em outra moeda não entra na importação de extrato, só se compartilha com casa da mesma moeda, e os seletores de conta de despesa, receita e contratos mostram só as contas da moeda da casa. **Espaço por moeda** (cabeçalho `espaco-por-moeda`): ao cadastrar uma conta própria numa moeda em que a pessoa não tem casa, o app avisa, confirma e cria o espaço pessoal daquela moeda ("Espaço dólar" etc.) antes de gravar a conta; com casa na moeda (fora de reais), mostra onde a conta fica disponível. O espaço extra aparece com o próprio nome nos seletores, logo depois de "Pessoal"
   (lista e detalhe); **visibilidade/compartilhamento** com casas
@@ -205,7 +233,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   → Grupos → Envio de comprovantes); quem não está vê só o aviso, e continua
   vendo e apagando o que já enviou. **Apagar para sempre** é só de quem
   enviou; o admin da casa arquiva.
-- **Meus comprovantes** — tudo o que a pessoa enviou, agrupado por casa, com
+- **Meus comprovantes** (link no pé de Comprovantes; não tem card próprio em
+  Mais) — tudo o que a pessoa enviou, agrupado por casa, com
   **Baixar tudo (ZIP)** e por casa. Em casa de onde saiu: ver, baixar, deixar
   privado e apagar, sem os dados da despesa.
 - **Imposto de renda** — revisão das despesas **dedutíveis** do ano (hoje o

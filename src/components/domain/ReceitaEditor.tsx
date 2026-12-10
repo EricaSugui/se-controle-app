@@ -14,7 +14,7 @@ import { competenciaAtual } from '@/src/utils/competencia';
 import { moedaParaApi } from '@/src/utils/moeda';
 import type { CartaoConta, CasaDashboard, MembroCasa, OrigemReceita, Receita } from '@/src/types';
 
-// Edição de uma receita. Usado pela tela cheia (app/(app)/receitas/[id].tsx,
+// Edição de uma receita. Usado pela tela cheia (app/(app)/receitas/[id]/editar.tsx,
 // no celular) e pelo painel lateral da lista de Receitas (desktop largo), no
 // mesmo padrão do CompraEditor das despesas.
 

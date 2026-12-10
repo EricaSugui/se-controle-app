@@ -10,7 +10,8 @@ export default function DespesasLayout() {
     <Stack>
       <Stack.Screen name="index" options={{ title: 'Despesas' }} />
       <Stack.Screen name="novo" options={{ title: 'Nova despesa' }} />
-      <Stack.Screen name="[id]" options={{ title: 'Editar despesa' }} />
+      <Stack.Screen name="[id]/index" options={{ title: 'Despesa' }} />
+      <Stack.Screen name="[id]/editar" options={{ title: 'Editar despesa' }} />
     </Stack>
   );
 }
