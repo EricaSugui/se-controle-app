@@ -296,7 +296,8 @@ até a baseline do TCC.
 - **Splash da web** (`src/utils/splashWeb.ts`): o `+html.tsx` traz o bloco `#splash-web` (creme e
   `public/splash.png`, o logo da splash da APK com fundo transparente), visível assim que o HTML chega, fora
   do `#root`. Sai no mesmo ponto em que a APK esconde a splash nativa (`app/_layout.tsx`), mas só depois de
-  2 s desde a abertura da página (sem somar espera quando o carregamento passa disso), com esmaecer de 300 ms.
+  2 s na tela, contados do primeiro quadro em que ela foi desenhada (`data-visivel-desde`, gravado pelo
+  script do HTML), sem somar espera quando o carregamento passa disso, com esmaecer de 300 ms.
   Se o app nunca ficar pronto, um script no próprio HTML a remove depois de 15 s.
 - O app é instalável como PWA: `public/manifest.json` (nome "Tenência",
   `display: standalone`, cor `#FDF6EF`) e as metas de `app/+html.tsx`

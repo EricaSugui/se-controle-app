@@ -54,9 +54,17 @@ const estilos = `
 }
 `;
 
+// Marca quando a splash vai de fato para a tela (o primeiro quadro desenhado), para o
+// tempo mínimo contar dali, e não do início da navegação: a espera pelo HTML e a página
+// anterior segurada pelo navegador ao recarregar não comem o mínimo.
 // Se o app nunca ficar pronto (erro ao carregar), a splash não pode esconder a
 // tela para sempre: sai sozinha depois de 15 s.
-const travaDaSplash = `setTimeout(function () { var s = document.getElementById('splash-web'); if (s) s.remove(); }, 15000);`;
+const travaDaSplash = `(function () {
+  var s = document.getElementById('splash-web');
+  if (!s) return;
+  requestAnimationFrame(function () { s.setAttribute('data-visivel-desde', String(performance.now())); });
+  setTimeout(function () { s.remove(); }, 15000);
+})();`;
 
 export default function Root({ children }: PropsWithChildren) {
   return (
