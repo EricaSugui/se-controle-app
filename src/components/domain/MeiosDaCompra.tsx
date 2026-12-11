@@ -4,9 +4,10 @@ import { CartaoContaSelector } from '@/src/components/ui/CartaoContaSelector';
 import { FormaPagamentoSelector } from '@/src/components/ui/FormaPagamentoSelector';
 import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { formatCurrency } from '@/src/utils/formatters';
-import { contasDoSeletor, formaDaConta } from '@/src/utils/carteira';
-import { MAXIMO_DE_MEIOS, meioVazio, parcelasDoMeio, valoresDosMeios, type MeioRascunho } from '@/src/utils/meiosDaCompra';
+import { contaAoTrocarForma, contasDaForma, contasDoSeletor, formaAceitaConta, formaDaConta, rotuloDaContaDaForma } from '@/src/utils/carteira';
+import { MAXIMO_DE_MEIOS, meioParcelado, meioVazio, parcelasDoMeio, valoresDosMeios, type MeioRascunho } from '@/src/utils/meiosDaCompra';
 import { cores, raio } from '@/src/theme/tokens';
+import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import type { CartaoConta, FormaPagamento } from '@/src/types';
 
 type Props = {
@@ -27,7 +28,11 @@ type Props = {
 // Plano: docs/planos/compra-paga-por-dois-meios.md (workspace).
 export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, formas, moeda, erro }: Props) {
   const [ajustando, setAjustando] = useState<number | null>(null);
+  // tela larga: forma e conta lado a lado, como no formulário comum
+  const { amplo } = useBreakpoint();
   const valores = valoresDosMeios(total, meios);
+
+  const formaDoMeio = (id: number | null | undefined) => formas.find((f) => f.id === id);
 
   function mudar(i: number, parte: Partial<MeioRascunho>) {
     onChange(meios.map((m, j) => (j === i ? { ...m, ...parte } : m)));
@@ -52,41 +57,75 @@ export function MeiosDaCompra({ total, onTotalChange, meios, onChange, cartoes, 
                 </Pressable>
               )}
             </View>
-            <CartaoContaSelector
-              contas={contasDoSeletor(cartoes)}
-              moeda={moeda}
-              contaSelecionadaId={m.cartaoContaId}
-              onSelect={(id) => {
-                // como no formulário comum: a forma acompanha a conta (sem correspondência, fica a que já estava)
-                const forma = formaDaConta(cartoes.find((c) => c.id === id), formas);
-                mudar(i, { cartaoContaId: id, ...(forma ? { formaPagamentoId: forma.id } : {}) });
-              }}
-            />
+            {/* como no formulário comum: primeiro a forma, depois as contas que combinam com ela */}
+            <View style={amplo && styles.ladoALado}>
             {formas.length > 0 && (
-              <>
+              <View style={[styles.coluna, amplo && styles.metade]}>
                 <Text style={styles.label}>Forma de pagamento</Text>
                 <FormaPagamentoSelector
                   formas={formas}
                   formaSelecionadaId={m.formaPagamentoId ?? null}
-                  onSelect={(id) => mudar(i, { formaPagamentoId: id })}
+                  onSelect={(id) =>
+                    mudar(i, { formaPagamentoId: id, cartaoContaId: contaAoTrocarForma(m.cartaoContaId, formaDoMeio(id), contasDoSeletor(cartoes)) })
+                  }
                 />
-              </>
+              </View>
             )}
+            <View style={[styles.coluna, amplo && styles.metade]}>
+            <Text style={styles.label}>{rotuloDaContaDaForma(formaDoMeio(m.formaPagamentoId))}</Text>
+            <CartaoContaSelector
+              contas={contasDaForma(formaDoMeio(m.formaPagamentoId), contasDoSeletor(cartoes))}
+              moeda={moeda}
+              contaSelecionadaId={m.cartaoContaId}
+              onSelect={(id) => {
+                // a forma só muda se não combinar com a conta escolhida
+                const conta = cartoes.find((c) => c.id === id);
+                const forma = formaAceitaConta(formaDoMeio(m.formaPagamentoId), conta) ? null : formaDaConta(conta, formas);
+                mudar(i, { cartaoContaId: id, ...(forma ? { formaPagamentoId: forma.id } : {}) });
+              }}
+            />
+            </View>
+            </View>
             <Text style={styles.label}>{ultimo ? 'O resto' : 'Valor neste meio'}</Text>
             {ultimo ? (
               <Text style={styles.resto}>{valor == null ? '—' : formatCurrency(valor, moeda)}</Text>
             ) : (
               <CurrencyInput moeda={moeda} value={m.valor} onChange={(v) => mudar(i, { valor: v, parcelas: null })} />
             )}
-            <Text style={styles.label}>Parcelas</Text>
-            <TextInput
-              style={styles.input}
-              value={m.totalParcelas}
-              onChangeText={(v) => mudar(i, { totalParcelas: v, parcelas: null })}
-              keyboardType="number-pad"
-              placeholder="1"
-            />
-            {parcelas.length > 1 && (
+            <View style={styles.opcoes}>
+              {[false, true].map((sim) => {
+                const ativa = meioParcelado(m) === sim;
+                return (
+                  <Pressable
+                    key={String(sim)}
+                    style={[styles.opcao, ativa && styles.opcaoAtiva]}
+                    onPress={() => !ativa && mudar(i, { parcelado: sim, totalParcelas: sim ? '2' : '1', parcelas: null })}
+                  >
+                    <Text style={[styles.opcaoTexto, ativa && styles.opcaoTextoAtivo]}>{sim ? 'Parcelado' : 'À vista'}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {meioParcelado(m) && (
+              <View style={styles.linhaParcelas}>
+                <View style={styles.colunaParcelas}>
+                  <Text style={styles.label}>Parcelas</Text>
+                  <TextInput
+                    style={[styles.input, styles.inputParcelas]}
+                    value={m.totalParcelas}
+                    onChangeText={(v) => mudar(i, { totalParcelas: v.replace(/\D/g, ''), parcelas: null })}
+                    keyboardType="number-pad"
+                    placeholder="2"
+                    maxLength={3}
+                    accessibilityLabel={`Quantidade de parcelas do meio ${i + 1}`}
+                  />
+                </View>
+                <Text style={[styles.detalhe, styles.cadaParcela]}>
+                  {parcelas.length > 1 ? `${parcelas.length}x de ${formatCurrency(parcelas[parcelas.length - 1], moeda)}` : 'Informe 2 parcelas ou mais (com 1, escolha À vista).'}
+                </Text>
+              </View>
+            )}
+            {meioParcelado(m) && parcelas.length > 1 && (
               <>
                 <Pressable onPress={() => setAjustando(ajustando === i ? null : i)}>
                   <Text style={styles.link}>
@@ -133,5 +172,17 @@ const styles = StyleSheet.create({
   parcela:    { flexDirection: 'row', alignItems: 'center', gap: 12 },
   detalhe:    { fontSize: 13, color: cores.textoMedio, width: 80 },
   link:       { color: cores.primaria, fontSize: 14 },
+  opcoes:     { flexDirection: 'row', gap: 8 },
+  ladoALado:  { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  coluna:     { gap: 8 },
+  metade:     { flex: 1 },
+  opcao:      { borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md, paddingVertical: 8, paddingHorizontal: 14 },
+  opcaoAtiva: { borderColor: cores.primaria, backgroundColor: cores.primariaSuave },
+  opcaoTexto: { fontSize: 14, color: cores.textoMedio },
+  opcaoTextoAtivo: { color: cores.primaria, fontWeight: '600' },
+  linhaParcelas: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  colunaParcelas: { width: 84, gap: 6 },
+  inputParcelas: { textAlign: 'center' },
+  cadaParcela: { flex: 1, width: undefined, paddingBottom: 14 },
   erro:       { fontSize: 13, color: cores.negativo },
 });

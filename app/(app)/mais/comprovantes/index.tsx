@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { BotoesAnexarComprovante } from '@/src/components/domain/BotoesAnexarComprovante';
 import { ComprovanteLinha } from '@/src/components/domain/ComprovanteLinha';
 import { EscolherDespesaSheet } from '@/src/components/domain/EscolherDespesaSheet';
@@ -315,6 +315,12 @@ export default function ComprovantesScreen() {
         <ExportarComprovantes casaId={casaId} />
       ))}
 
+      {/* Na tela Mais há um item só, Comprovantes; os seus, de todas as casas, ficam aqui */}
+      <Pressable onPress={() => router.push('/(app)/mais/comprovantes/meus' as Href)} accessibilityRole="link" style={styles.meus}>
+        <Text style={styles.link}>Meus comprovantes</Text>
+        <Text style={styles.meusDica}>Tudo o que você enviou, de todas as casas, para ver ou baixar</Text>
+      </Pressable>
+
       {casaId != null && (
         <EscolherDespesaSheet visivel={ligando != null} casaId={casaId} onEscolher={ligar} onFechar={() => setLigando(null)} />
       )}
@@ -333,6 +339,8 @@ const styles = StyleSheet.create({
   botaoRecebido:  { backgroundColor: cores.primaria, borderRadius: raio.md, padding: 12, alignItems: 'center' },
   botaoRecebidoTexto: { color: cores.textoInverso, fontWeight: '600' },
   link:           { color: cores.primaria, fontWeight: '600', textAlign: 'center' },
+  meus:           { gap: 2, marginTop: 8, paddingVertical: 8 },
+  meusDica:       { fontSize: 12, color: cores.textoSuave, textAlign: 'center' },
   ligado:         { gap: 4 },
   agora:          { color: cores.primaria },
   legenda:        { fontSize: 13, fontWeight: '600', color: cores.textoMedio },

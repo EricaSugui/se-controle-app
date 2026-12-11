@@ -327,6 +327,12 @@ do Firebase e App Distribution, assinatura).
   `{"versao":"1.2.0","versao_codigo":3,"url":"https://..."}`; o script de distribuição imprime a
   linha pronta. O app compara com o próprio `versionCode`; no PROD consulta no máximo de hora em
   hora. Sem o parâmetro, não há aviso. O TCC não consulta. APKs anteriores à 1.2.0 não avisam.
+- **Versão mínima obrigatória** (a partir da APK que trouxer `AtualizacaoObrigatoria`): o campo opcional
+  `"versao_codigo_minima": N` no mesmo JSON faz a APK com `versionCode` menor que N abrir só a tela "Atualize o
+  Tenência para continuar", sem o login. Tirar o campo desfaz. A mínima acima de `versao_codigo` é ignorada. Na
+  web, o equivalente é `GERACAO_WEB` (`src/utils/versaoWeb.ts`), publicada na `<meta name="tenencia-geracao">` do
+  `index.html`: somar 1 só numa release que quebra a aba antiga. Plano: se-controle-workspace,
+  `docs/planos/versao-minima.md`.
 - Assinatura release: keystore e senhas vêm das propriedades Gradle
   `TENENCIA_UPLOAD_STORE_FILE`, `TENENCIA_UPLOAD_STORE_PASSWORD`,
   `TENENCIA_UPLOAD_KEY_ALIAS` e `TENENCIA_UPLOAD_KEY_PASSWORD`
@@ -416,3 +422,24 @@ do Firebase e App Distribution, assinatura).
 
 Ainda não há build nativo iOS (`/ios` é ignorado). No iPhone o app é usado
 como PWA pela web.
+
+**Testar o DEV local no iPhone** (Safari, mesma rede Wi-Fi do computador):
+
+1. Descobrir o IP do computador na rede: `ipconfig | grep IPv4` (no Git Bash).
+2. Com back e Supabase locais rodando, subir o web apontando para esse IP, em
+   vez de `localhost` (que no iPhone é o próprio iPhone). As variáveis do
+   shell valem sobre as do `.env.dev`:
+
+   ```bash
+   IP=192.168.68.100   # o IP do passo 1
+   EXPO_PUBLIC_API_URL=http://$IP:3000 EXPO_PUBLIC_SUPABASE_URL=http://$IP:54321 npm run web
+   ```
+
+3. No Safari do iPhone: `http://<IP>:8081`. Entrar de novo (a sessão é por
+   endereço). Para conferir se o back responde: `http://<IP>:3000/casas`
+   deve devolver um erro de autenticação em JSON.
+
+Se não abrir, quase sempre é o firewall do Windows bloqueando o Node nas
+redes privadas (liberar em "Permitir um app pelo Firewall") ou o IP que
+mudou. Dá para "Adicionar à Tela de Início" a partir daí, mas por `http`
+não há service worker; para conferir telas, o Safari basta.

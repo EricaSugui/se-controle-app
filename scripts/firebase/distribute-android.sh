@@ -13,6 +13,11 @@
 # próprio). O App ID é lido do google-services.json do flavor, e só as
 # combinações ambiente × grupo abaixo são aceitas — um APK de TCC nunca vai
 # para os testadores VIP, nem um de PROD para o grupo do TCC.
+#
+# Em PROD, depois de distribuir, marca o commit com a tag apk-v<versão> e a
+# envia ao GitHub: dá para saber o código exato de cada APK. Por isso o PROD
+# exige a árvore sem alteração nos arquivos versionados (o APK tem de ser o do
+# commit) e recusa versão que já tenha tag.
 
 set -eo pipefail
 
@@ -76,6 +81,18 @@ if [ -n "${3:-}" ]; then
   NOTES="${NOTES} ${3}"
 fi
 
+TAG="apk-v${VERSION_NAME}"
+if [ "$AMBIENTE" = "prod" ]; then
+  if ! git diff --quiet HEAD --; then
+    echo "Há alterações não commitadas: o APK não corresponderia a um commit. Faça o commit, gere o APK de novo e distribua."
+    exit 1
+  fi
+  if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || git ls-remote --exit-code --tags origin "$TAG" >/dev/null 2>&1; then
+    echo "A tag $TAG já existe: suba a versão (npm run version:bump -- patch|minor) antes de distribuir."
+    exit 1
+  fi
+fi
+
 echo "Distribuindo ${NOTES}"
 echo "App: ${PACKAGE}"
 echo "Confira se o APK foi gerado depois do último version:bump."
@@ -87,6 +104,15 @@ npx firebase appdistribution:distribute "$APK_PATH" \
   --app "$FIREBASE_APP_ID" \
   --groups "$GROUP_ALIAS" \
   --release-notes "$NOTES" | tee "$SAIDA"
+
+if [ "$AMBIENTE" = "prod" ]; then
+  git tag -a "$TAG" -m "APK ${VERSION_NAME} (versionCode ${VERSION_CODE}), grupo ${GROUP_ALIAS}, $(date +%d/%m/%Y)"
+  if git push -q origin "$TAG"; then
+    echo "Tag $TAG criada em $(git rev-parse --short HEAD) e enviada."
+  else
+    echo "Tag $TAG criada só localmente; envie com: git push origin $TAG"
+  fi
+fi
 
 if [ "$AMBIENTE" != "tcc" ]; then
   # link "Share this release" impresso pela CLI: abre a release para quem é testador.

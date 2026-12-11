@@ -20,18 +20,55 @@ export function carteirasDaDespesa(contas: CartaoConta[], membrosIds: number[]) 
   };
 }
 
+type FormaParaConta = Pick<FormaPagamento, 'nome' | 'usa_carteira' | 'aceita_carteira'>;
+
 /**
- * A conta que fica ao trocar a forma de pagamento: dinheiro solta a conta do
- * banco ou cartão (o back põe a carteira); as outras formas soltam a carteira.
+ * As contas que combinam com a forma de pagamento, escolhida antes da conta: crédito mostra os
+ * cartões; débito, PIX e boleto, as contas correntes (o boleto também a carteira, se o back aceita:
+ * pago em dinheiro na lotérica); dinheiro, as carteiras. Sem forma, ou outra forma, todas menos as carteiras.
+ */
+export function contasDaForma(forma: FormaParaConta | undefined, contas: CartaoConta[]): CartaoConta[] {
+  if (forma?.usa_carteira) return contas.filter(ehCarteira);
+  const carteiras = forma?.aceita_carteira ? contas.filter(ehCarteira) : [];
+  const grupo = grupoDaForma(forma);
+  if (grupo === 'cartao') return contas.filter((c) => c.tipo === 'credito');
+  if (grupo === 'conta') return [...contas.filter((c) => c.tipo === 'debito'), ...carteiras];
+  return [...contas.filter((c) => !ehCarteira(c)), ...carteiras];
+}
+
+/** Formas que o app reconhece pelo nome; as outras (e nenhuma) mostram todas as contas. */
+function grupoDaForma(forma: FormaParaConta | undefined): 'cartao' | 'conta' | null {
+  const nome = semAcento(forma?.nome ?? '');
+  if (nome.includes('credito')) return 'cartao';
+  if (['debito', 'pix', 'boleto', 'transfer'].some((n) => nome.includes(n))) return 'conta';
+  return null;
+}
+
+/**
+ * A conta que fica ao trocar a forma: a escolhida, se combina com a forma nova; senão, a única
+ * que combina (cartão ou conta, nunca a carteira por conta própria); senão, nenhuma. Em dinheiro,
+ * sem carteira escolhida, o back põe a de quem lança.
  */
 export function contaAoTrocarForma(
   contaId: number | null,
-  forma: FormaPagamento | undefined,
+  forma: FormaParaConta | undefined,
   contas: CartaoConta[]
 ): number | null {
-  if (contaId === null) return null;
-  const carteira = ehCarteira(contas.find((c) => c.id === contaId));
-  return carteira === (forma?.usa_carteira === true) ? contaId : null;
+  const lista = contasDaForma(forma, contas);
+  if (contaId !== null && lista.some((c) => c.id === contaId)) return contaId;
+  if (grupoDaForma(forma) === null) return null;
+  return lista.length === 1 && !ehCarteira(lista[0]) ? lista[0].id : null;
+}
+
+/** Rótulo do campo da conta, depois da forma: "Cartão" no crédito, "Conta" nas outras. */
+export function rotuloDaContaDaForma(forma: FormaParaConta | undefined): string {
+  const grupo = grupoDaForma(forma);
+  return grupo === 'cartao' ? 'Cartão' : grupo === 'conta' ? 'Conta' : 'Cartão/conta';
+}
+
+/** A forma escolhida aceita esta conta? Sem conta, sempre. */
+export function formaAceitaConta(forma: FormaParaConta | undefined, conta: CartaoConta | undefined): boolean {
+  return !conta || contasDaForma(forma, [conta]).length === 1;
 }
 
 export const AVISO_SALDO_NEGATIVO = 'Saldo negativo: falta lançar um saque ou uma entrada, ou corrigir o valor na mão.';

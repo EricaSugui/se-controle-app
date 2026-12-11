@@ -1,6 +1,7 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 import { cores, raio } from '@/src/theme/tokens';
+import { GERACAO_WEB } from '@/src/utils/versaoWeb';
 
 // Shell HTML do web. Sem este arquivo o expo-router usa um default que
 // serve `lang="en"` num app todo em português.
@@ -19,6 +20,13 @@ const estilos = `
   outline-offset: 2px;
   border-radius: ${raio.md}px;
 }
+
+/* Campo de data (DatePickerField): o Safari do iPhone centraliza a data e
+   deixa o miolo com largura própria; à esquerda, como os outros campos. */
+.campo-data::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
 `;
 
 export default function Root({ children }: PropsWithChildren) {
@@ -31,6 +39,8 @@ export default function Root({ children }: PropsWithChildren) {
         {/* Identidade e instalação PWA */}
         <meta name="theme-color" content="#FDF6EF" />
         <meta name="application-name" content="Tenência" />
+        {/* Versão mínima: a aba aberta com geração menor que esta precisa recarregar (AtualizacaoObrigatoria) */}
+        <meta name="tenencia-geracao" content={String(GERACAO_WEB)} />
 
         {/* Instalação na tela inicial do iPhone */}
         <meta name="apple-mobile-web-app-capable" content="yes" />

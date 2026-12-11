@@ -8,7 +8,9 @@ import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { useHover } from '@/src/hooks/useHover';
 import { deleteCompra, deleteCompraEmGrupo, getCompras, getComprasCaixa } from '@/src/services/api/compras';
 import { SeletorEixo, type Eixo } from '@/src/components/ui/SeletorEixo';
-import { deCompra, deParcela, marcaDoGrupo, rotuloMoeda, rotuloParcelas, type LinhaDespesa } from '@/src/utils/linhaDespesa';
+import { acaoDaLinha, deCompra, deParcela, marcaDoGrupo, rotuloMoeda, rotuloParcelas, type LinhaDespesa } from '@/src/utils/linhaDespesa';
+import { mensagemDeExclusao } from '@/src/utils/acaoDaDespesa';
+import { DespesaLeitura } from '@/src/components/domain/DespesaLeitura';
 import { textoValorDuplo } from '@/src/utils/moeda';
 import { marcaDeEstorno } from '@/src/utils/estorno';
 import { cores, raio } from '@/src/theme/tokens';
@@ -29,12 +31,15 @@ export default function GastosScreen() {
   // Competência e gasto aberto vivem na URL, não em useState: assim o mês
   // é compartilhável por link, o voltar do browser funciona, e trocar de
   // linha no painel lateral não remonta a lista.
-  const params = useLocalSearchParams<{ competencia?: string; editar?: string; eixo?: string }>();
+  const params = useLocalSearchParams<{ competencia?: string; editar?: string; ver?: string; corrigir?: string; eixo?: string }>();
   const competencia = params.competencia || competenciaAtual();
   // Competência (padrão): uma linha por compra, no mês a que pertence.
   // Caixa: uma linha por parcela que sai do caixa no mês, pela data da compra.
   const eixo: Eixo = params.eixo === 'caixa' ? 'caixa' : 'competencia';
+  // Painel ao lado (desktop largo): a leitura (ver) ou o formulário (editar).
   const editandoId = params.editar ? Number(params.editar) : null;
+  const vendoId = editandoId == null && params.ver ? Number(params.ver) : null;
+  const abertoId = editandoId ?? vendoId;
 
   const [seletorVisivel, setSeletorVisivel] = useState(false);
   const buscar = useCallback(() => {
@@ -56,7 +61,7 @@ export default function GastosScreen() {
     direcao: 'desc',
   });
   const { compacto, painelDuplo } = useBreakpoint();
-  const mostrandoPainel = painelDuplo && editandoId != null;
+  const mostrandoPainel = painelDuplo && abertoId != null;
 
   const itensOrdenados = useMemo(() => ordenarCompras(itens, ordenacao), [itens, ordenacao]);
   // Celular: grupos por dia (a ordenação por coluna é só da tabela).
@@ -66,6 +71,7 @@ export default function GastosScreen() {
   );
   // Despesa aberta na janela de detalhes (celular).
   const [detalhe, setDetalhe] = useState<LinhaDespesa | null>(null);
+  const acaoDoDetalhe = detalhe ? acaoDaLinha(detalhe) : null;
 
   const vazio = (
     <EmptyState
@@ -96,31 +102,44 @@ export default function GastosScreen() {
   }
 
   function fecharPainel() {
-    router.setParams({ editar: undefined });
+    router.setParams({ editar: undefined, ver: undefined, corrigir: undefined });
   }
 
-  // Só o desktop largo edita no painel. Abaixo disso vai para a tela cheia,
-  // que no celular é o único jeito de o gesto de voltar fechar o formulário
+  // Só o desktop largo abre no painel. Abaixo disso vai para a tela cheia,
+  // que no celular é o único jeito de o gesto de voltar fechar a tela
   // (setParams não empilha no navegador nativo).
-  // Editar e excluir agem sobre a COMPRA (no caixa, a linha é uma parcela dela).
-  function editar(item: LinhaDespesa) {
+  // Ver, editar e excluir agem sobre a COMPRA (no caixa, a linha é uma parcela dela).
+  function ver(compraId: number, corrigir = false) {
     if (painelDuplo) {
-      router.setParams({ editar: String(item.compraId) });
+      router.setParams({ ver: String(compraId), editar: undefined, corrigir: corrigir ? '1' : undefined });
       return;
     }
-    router.push({ pathname: '/(app)/despesas/[id]', params: { id: item.compraId } });
+    router.push({ pathname: '/(app)/despesas/[id]', params: corrigir ? { id: compraId, corrigir: '1' } : { id: compraId } });
+  }
+
+  function editar(compraId: number) {
+    if (painelDuplo) {
+      router.setParams({ editar: String(compraId), ver: undefined, corrigir: undefined });
+      return;
+    }
+    router.push({ pathname: '/(app)/despesas/[id]/editar', params: { id: compraId } });
+  }
+
+  // Editar ou "Corrigir valor", conforme a despesa já entrou num acerto.
+  function editarOuCorrigir(item: LinhaDespesa) {
+    if (acaoDaLinha(item).tipo === 'corrigir') ver(item.compraId, true);
+    else editar(item.compraId);
   }
 
   function confirmarExcluir(item: LinhaDespesa) {
+    const emPartes = item.grupoId != null && item.grupoPartes >= 2;
     confirmar(
       {
         titulo: 'Excluir despesa',
-        mensagem: item.grupoId && item.grupoPartes >= 2
-          ? `Esta compra foi paga por ${item.grupoPartes} meios${item.descricao ? ` (${item.descricao})` : ''}. Deseja excluir as ${item.grupoPartes} partes? Todas as parcelas serão removidas.`
-          : `Deseja excluir esta despesa${item.descricao ? ` (${item.descricao})` : ''}? Todas as parcelas serão removidas.`,
+        mensagem: mensagemDeExclusao({ descricao: item.descricao, emAcerto: item.emAcerto, acertoEm: item.acertoEm, grupoPartes: emPartes ? item.grupoPartes : 0 }),
         textoConfirmar: 'Excluir',
       },
-      () => excluir(item.compraId, item.grupoId && item.grupoPartes >= 2 ? item.grupoId : null)
+      () => excluir(item.compraId, emPartes ? item.grupoId : null)
     );
   }
 
@@ -128,8 +147,8 @@ export default function GastosScreen() {
     try {
       if (grupoId) await deleteCompraEmGrupo(grupoId);
       else await deleteCompra(id);
-      // Excluir o que está aberto no painel deixaria um formulário órfão.
-      if (editandoId === id) fecharPainel();
+      // Excluir o que está aberto no painel deixaria a tela órfã.
+      if (abertoId === id) fecharPainel();
       carregar();
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
@@ -167,7 +186,7 @@ export default function GastosScreen() {
 
         <SeletorEixo
           eixo={eixo}
-          onChange={(e) => router.setParams({ eixo: e === 'caixa' ? 'caixa' : undefined, editar: undefined })}
+          onChange={(e) => router.setParams({ eixo: e === 'caixa' ? 'caixa' : undefined, editar: undefined, ver: undefined })}
           dica={eixo === 'caixa'
             ? `Caixa: o que sai da conta em ${competencia}, pela data da compra`
             : 'Competência: despesas decididas neste mês'}
@@ -216,8 +235,9 @@ export default function GastosScreen() {
             renderItem={({ item }: { item: LinhaDespesa }) => (
               <LinhaTabela
                 item={item}
-                selecionado={item.compraId === editandoId}
-                onEditar={() => editar(item)}
+                selecionado={item.compraId === abertoId}
+                onVer={() => ver(item.compraId)}
+                onEditar={() => editarOuCorrigir(item)}
                 onExcluir={() => confirmarExcluir(item)}
               />
             )}
@@ -227,21 +247,34 @@ export default function GastosScreen() {
         {mostrandoPainel && (
           <View style={styles.painel}>
             <View style={styles.painelCabecalho}>
-              <Text style={styles.painelTitulo}>Editar despesa</Text>
+              <Text style={styles.painelTitulo}>{editandoId != null ? 'Editar despesa' : 'Despesa'}</Text>
               <Pressable onPress={fecharPainel} style={styles.painelFechar}>
                 <Text style={styles.painelFecharTexto}>✕</Text>
               </Pressable>
             </View>
-            {/* key: trocar de linha remonta o editor, senão o formulário
-                ficaria com o estado da compra anterior enquanto carrega. */}
-            <CompraEditor
-              key={editandoId}
-              id={editandoId!}
-              onSalvo={() => {
-                fecharPainel();
-                carregar();
-              }}
-            />
+            {/* key: trocar de linha remonta, senão a tela ficaria com o
+                estado da compra anterior enquanto carrega. */}
+            {editandoId != null ? (
+              <CompraEditor
+                key={`editar-${editandoId}`}
+                id={editandoId}
+                onSalvo={() => {
+                  fecharPainel();
+                  carregar();
+                }}
+              />
+            ) : (
+              <DespesaLeitura
+                key={`ver-${vendoId}-${params.corrigir ?? ''}`}
+                id={vendoId!}
+                corrigir={params.corrigir === '1'}
+                onEditar={editar}
+                onFim={() => {
+                  fecharPainel();
+                  carregar();
+                }}
+              />
+            )}
           </View>
         )}
       </View>
@@ -292,9 +325,16 @@ export default function GastosScreen() {
             ...(marcaDoGrupo(detalhe) ? [{ rotulo: 'Pago por mais de um meio', valor: `${marcaDoGrupo(detalhe)} da mesma compra` }] : []),
             { rotulo: 'Competência', valor: detalhe.competencia },
             ...(detalhe.estornado > 0 ? [{ rotulo: 'Já voltou', valor: formatCurrency(detalhe.estornado, moedaEmFoco) }] : []),
+            ...(detalhe.emAcerto
+              ? [{ rotulo: 'Acerto', valor: detalhe.acertoEm ? `Entrou no acerto de ${formatDate(detalhe.acertoEm)}` : 'Já entrou num acerto' }]
+              : []),
           ]}
-          podeEditar={detalhe.pode_editar}
-          onEditar={() => { const item = detalhe; setDetalhe(null); editar(item); }}
+          podeEditar={acaoDoDetalhe!.tipo !== 'nenhuma'}
+          rotuloEditar={acaoDoDetalhe!.tipo === 'corrigir' ? 'Corrigir valor' : 'Editar'}
+          podeExcluir={detalhe.pode_editar}
+          motivo={acaoDoDetalhe!.tipo === 'nenhuma' ? acaoDoDetalhe!.motivo : undefined}
+          onVerDetalhes={() => { const item = detalhe; setDetalhe(null); ver(item.compraId); }}
+          onEditar={() => { const item = detalhe; setDetalhe(null); editarOuCorrigir(item); }}
           onExcluir={() => { const item = detalhe; setDetalhe(null); confirmarExcluir(item); }}
           onFechar={() => setDetalhe(null)}
         />
@@ -447,22 +487,33 @@ function compararNumero(a: number, b: number) {
   return a - b;
 }
 
+// A linha inteira abre a leitura; o link Ver repete isso para quem não sabe
+// que pode clicar. Plano: docs/planos/detalhe-da-despesa.md.
 function LinhaTabela({
   item,
   selecionado,
+  onVer,
   onEditar,
   onExcluir,
 }: {
   item: LinhaDespesa;
   selecionado: boolean;
+  onVer: () => void;
   onEditar: () => void;
   onExcluir: () => void;
 }) {
   const { hover, hoverProps } = useHover();
   const moeda = useMoedas().moedaDaCasa(item.casaId);
+  const acao = acaoDaLinha(item);
 
   return (
-    <View {...hoverProps} style={[styles.tr, hover && styles.trHover, selecionado && styles.trSelecionada]}>
+    <Pressable
+      {...hoverProps}
+      onPress={onVer}
+      accessibilityRole="button"
+      accessibilityLabel={`Ver ${item.descricao || 'despesa'}`}
+      style={[styles.tr, hover && styles.trHover, selecionado && styles.trSelecionada]}
+    >
       <Text style={[styles.td, COL.data]}>{formatDate(item.data)}</Text>
       <Text style={[styles.td, styles.tdForte, COL.descricao]} numberOfLines={1}>
         {item.despesa_fixa_id != null && <IconeRecorrencia />}
@@ -492,14 +543,13 @@ function LinhaTabela({
       </View>
 
       <View style={[COL.acoes, styles.acoes]}>
-        {item.pode_editar && (
-          <>
-            <AcaoTexto label="Editar" cor={cores.primaria} onPress={onEditar} />
-            <AcaoTexto label="Excluir" cor={cores.negativo} onPress={onExcluir} />
-          </>
+        <AcaoTexto label="Ver" cor={cores.primaria} onPress={onVer} />
+        {acao.tipo !== 'nenhuma' && (
+          <AcaoTexto label={acao.tipo === 'corrigir' ? 'Corrigir valor' : 'Editar'} cor={cores.primaria} onPress={onEditar} />
         )}
+        {item.pode_editar && <AcaoTexto label="Excluir" cor={cores.negativo} onPress={onExcluir} />}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -522,7 +572,7 @@ const COL = StyleSheet.create({
   pessoa:    { flex: 1, minWidth: 80 },
   cartao:    { flex: 1, minWidth: 80 },
   valor:     { width: 150, alignItems: 'flex-end' },
-  acoes:     { width: 118 },
+  acoes:     { width: 196 },
 });
 
 const styles = StyleSheet.create({
@@ -558,7 +608,7 @@ const styles = StyleSheet.create({
   tdValor:           { fontSize: 14, fontWeight: '600', color: cores.negativo },
   tdParcelas:        { fontSize: 11, color: cores.textoSuave, marginTop: 2 },
 
-  acoes:             { flexDirection: 'row', gap: 16 },
+  acoes:             { flexDirection: 'row', gap: 14 },
   acaoTexto:         { fontSize: 14 },
   acaoTextoHover:    { textDecorationLine: 'underline' },
 

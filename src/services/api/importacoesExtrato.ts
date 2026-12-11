@@ -6,11 +6,14 @@ import type {
   ConferenciaSaldo,
   DecisaoMovimentoInput,
   DespesaParaVincular,
+  ExclusaoImportacao,
   EventoDaTransferencia,
+  FaturaCandidata,
   FiltroRevisao,
   ImportacaoExtratoListada,
   OpcaoDeAcerto,
   OpcoesDeTransferencia,
+  PreviaExclusaoImportacao,
   ResumoDosVinculos,
   ResumoImportacaoExtrato,
   RevisaoImportacao,
@@ -21,7 +24,7 @@ import type {
 export function importarExtrato(input: {
   cartao_conta_id: number;
   conteudo_base64: string;
-  // só para PDF protegido; vai neste envio e não fica guardada
+  // só para arquivo protegido (PDF ou planilha); vai neste envio e não fica guardada
   senha?: string | null;
   // a pessoa já respondeu que o arquivo é desta conta, apesar do nome diferente
   confirmar_titular?: boolean;
@@ -33,12 +36,31 @@ export function getImportacoesExtrato(): Promise<ImportacaoExtratoListada[]> {
   return api.get<ImportacaoExtratoListada[]>('/importacoes-extrato');
 }
 
+// Excluir uma importação feita na conta errada (contrato 3.60.0)
+export function getPreviaExclusaoImportacao(id: number): Promise<PreviaExclusaoImportacao> {
+  return api.get<PreviaExclusaoImportacao>(`/importacoes-extrato/${id}/exclusao`);
+}
+
+export function excluirImportacao(id: number, escolha: { compras: number[]; receitas: number[] }): Promise<ExclusaoImportacao> {
+  return api.delete<ExclusaoImportacao>(`/importacoes-extrato/${id}`, escolha);
+}
+
 export function getRevisaoImportacao(id: number, filtro: FiltroRevisao = 'todos'): Promise<RevisaoImportacao> {
   return api.get<RevisaoImportacao>(`/importacoes-extrato/${id}/movimentos?filtro=${filtro}`);
 }
 
 export function decidirMovimento(id: number, decisao: DecisaoMovimentoInput): Promise<{ id: number; avisos: string[] }> {
   return api.put<{ id: number; avisos: string[] }>(`/movimentos-bancarios/${id}/decisao`, decisao);
+}
+
+/** As faturas que uma saída pode ter pago (back 3.62.0). */
+export function getFaturasCandidatas(movimentoId: number): Promise<{ candidatas: FaturaCandidata[]; sugerida: number | null }> {
+  return api.get<{ candidatas: FaturaCandidata[]; sugerida: number | null }>(`/movimentos-bancarios/${movimentoId}/faturas-candidatas`);
+}
+
+/** Liga (ou, com null, solta) a fatura de uma saída já marcada como pagamento de fatura. */
+export function ligarFaturaPaga(movimentoId: number, faturaId: number | null): Promise<{ id: number; fatura_id: number | null; avisos: string[] }> {
+  return api.put<{ id: number; fatura_id: number | null; avisos: string[] }>(`/movimentos-bancarios/${movimentoId}/fatura`, { fatura_id: faturaId });
 }
 
 export function getComprasParaEstorno(movimentoId: number, busca = ''): Promise<CompraParaEstorno[]> {

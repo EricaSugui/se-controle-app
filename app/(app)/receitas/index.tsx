@@ -1,4 +1,7 @@
 import { ReceitaEditor } from '@/src/components/domain/ReceitaEditor';
+import { ReceitaLeitura } from '@/src/components/domain/ReceitaLeitura';
+import { MOTIVO_SEM_PERMISSAO } from '@/src/utils/acaoDaDespesa';
+import { mensagemDeExclusaoDaReceita } from '@/src/utils/receita';
 import { MonthPicker } from '@/src/components/ui/MonthPicker';
 import { EmptyState } from '@/src/components/ui/EmptyState';
 import { IconeRecorrencia, MarcaRecorrencia } from '@/src/components/ui/MarcaRecorrencia';
@@ -33,12 +36,15 @@ export default function ReceitasScreen() {
   // Competência e receita aberta vivem na URL, como em Despesas: o mês é
   // compartilhável por link, o voltar do browser funciona e trocar de linha
   // no painel lateral não remonta a lista.
-  const params = useLocalSearchParams<{ competencia?: string; editar?: string; eixo?: string }>();
+  const params = useLocalSearchParams<{ competencia?: string; editar?: string; ver?: string; eixo?: string }>();
   const competencia = params.competencia || competenciaAtual();
   // Competência (padrão): receitas do mês a que pertencem. Caixa: o que
   // entrou no mês, pela data do recebimento.
   const eixo: Eixo = params.eixo === 'caixa' ? 'caixa' : 'competencia';
+  // Painel ao lado (desktop largo): a leitura (ver) ou o formulário (editar).
   const editandoId = params.editar ? Number(params.editar) : null;
+  const vendoId = editandoId == null && params.ver ? Number(params.ver) : null;
+  const abertoId = editandoId ?? vendoId;
 
   const [seletorVisivel, setSeletorVisivel] = useState(false);
   const buscar = useCallback(() => {
@@ -56,7 +62,7 @@ export default function ReceitasScreen() {
     direcao: 'desc',
   });
   const { compacto, painelDuplo } = useBreakpoint();
-  const mostrandoPainel = painelDuplo && editandoId != null;
+  const mostrandoPainel = painelDuplo && abertoId != null;
 
   const itensOrdenados = useMemo(() => ordenarReceitas(itens, ordenacao), [itens, ordenacao]);
   // Celular: grupos por dia (a ordenação por coluna é só da tabela).
@@ -92,27 +98,30 @@ export default function ReceitasScreen() {
   }
 
   function fecharPainel() {
-    router.setParams({ editar: undefined });
+    router.setParams({ editar: undefined, ver: undefined });
   }
 
-  // Só o desktop largo edita no painel. Abaixo disso vai para a tela cheia,
-  // que no celular é o único jeito de o gesto de voltar fechar o formulário.
-  function editar(item: Receita) {
+  // Só o desktop largo abre no painel. Abaixo disso vai para a tela cheia,
+  // que no celular é o único jeito de o gesto de voltar fechar a tela.
+  function ver(id: number) {
     if (painelDuplo) {
-      router.setParams({ editar: String(item.id) });
+      router.setParams({ ver: String(id), editar: undefined });
       return;
     }
-    router.push({ pathname: '/(app)/receitas/[id]', params: { id: item.id } });
+    router.push({ pathname: '/(app)/receitas/[id]', params: { id } });
+  }
+
+  function editar(id: number) {
+    if (painelDuplo) {
+      router.setParams({ editar: String(id), ver: undefined });
+      return;
+    }
+    router.push({ pathname: '/(app)/receitas/[id]/editar', params: { id } });
   }
 
   function confirmarExcluir(item: Receita) {
-    const nome = item.observacao || item.origem_nome;
     confirmar(
-      {
-        titulo: 'Excluir receita',
-        mensagem: `Deseja excluir esta receita${nome ? ` (${nome})` : ''}? Esta ação não pode ser desfeita.`,
-        textoConfirmar: 'Excluir',
-      },
+      { titulo: 'Excluir receita', mensagem: mensagemDeExclusaoDaReceita(item), textoConfirmar: 'Excluir' },
       () => excluir(item.id)
     );
   }
@@ -120,8 +129,8 @@ export default function ReceitasScreen() {
   async function excluir(id: number) {
     try {
       await deleteReceita(id);
-      // Excluir o que está aberto no painel deixaria um formulário órfão.
-      if (editandoId === id) fecharPainel();
+      // Excluir o que está aberto no painel deixaria a tela órfã.
+      if (abertoId === id) fecharPainel();
       carregar();
     } catch (e: unknown) {
       notificar('Erro', (e as Error).message);
@@ -159,7 +168,7 @@ export default function ReceitasScreen() {
 
         <SeletorEixo
           eixo={eixo}
-          onChange={(e) => router.setParams({ eixo: e === 'caixa' ? 'caixa' : undefined, editar: undefined })}
+          onChange={(e) => router.setParams({ eixo: e === 'caixa' ? 'caixa' : undefined, editar: undefined, ver: undefined })}
           dica={eixo === 'caixa'
             ? `Caixa: o que entrou em ${competencia}, pela data do recebimento`
             : 'Competência: receitas do mês a que pertencem'}
@@ -207,8 +216,9 @@ export default function ReceitasScreen() {
             renderItem={({ item }: { item: Receita }) => (
               <LinhaTabela
                 item={item}
-                selecionado={item.id === editandoId}
-                onEditar={() => editar(item)}
+                selecionado={item.id === abertoId}
+                onVer={() => ver(item.id)}
+                onEditar={() => editar(item.id)}
                 onExcluir={() => confirmarExcluir(item)}
               />
             )}
@@ -218,21 +228,33 @@ export default function ReceitasScreen() {
         {mostrandoPainel && (
           <View style={styles.painel}>
             <View style={styles.painelCabecalho}>
-              <Text style={styles.painelTitulo}>Editar receita</Text>
+              <Text style={styles.painelTitulo}>{editandoId != null ? 'Editar receita' : 'Receita'}</Text>
               <Pressable onPress={fecharPainel} style={styles.painelFechar}>
                 <Text style={styles.painelFecharTexto}>✕</Text>
               </Pressable>
             </View>
-            {/* key: trocar de linha remonta o editor, senão o formulário
-                ficaria com o estado da receita anterior enquanto carrega. */}
-            <ReceitaEditor
-              key={editandoId}
-              id={editandoId!}
-              onSalvo={() => {
-                fecharPainel();
-                carregar();
-              }}
-            />
+            {/* key: trocar de linha remonta, senão a tela ficaria com o
+                estado da receita anterior enquanto carrega. */}
+            {editandoId != null ? (
+              <ReceitaEditor
+                key={`editar-${editandoId}`}
+                id={editandoId}
+                onSalvo={() => {
+                  fecharPainel();
+                  carregar();
+                }}
+              />
+            ) : (
+              <ReceitaLeitura
+                key={`ver-${vendoId}`}
+                id={vendoId!}
+                onEditar={editar}
+                onFim={() => {
+                  fecharPainel();
+                  carregar();
+                }}
+              />
+            )}
           </View>
         )}
       </View>
@@ -279,7 +301,9 @@ export default function ReceitasScreen() {
             { rotulo: 'Competência', valor: detalhe.competencia || '—' },
           ]}
           podeEditar={detalhe.pode_editar}
-          onEditar={() => { const item = detalhe; setDetalhe(null); editar(item); }}
+          motivo={MOTIVO_SEM_PERMISSAO}
+          onVerDetalhes={() => { const item = detalhe; setDetalhe(null); ver(item.id); }}
+          onEditar={() => { const item = detalhe; setDetalhe(null); editar(item.id); }}
           onExcluir={() => { const item = detalhe; setDetalhe(null); confirmarExcluir(item); }}
           onFechar={() => setDetalhe(null)}
         />
@@ -387,14 +411,18 @@ function compararTexto(a: string, b: string) {
   return a.localeCompare(b, 'pt-BR', { sensitivity: 'base' });
 }
 
+// A linha inteira abre a leitura; o link Ver repete isso para quem não sabe
+// que pode clicar (como em Despesas).
 function LinhaTabela({
   item,
   selecionado,
+  onVer,
   onEditar,
   onExcluir,
 }: {
   item: Receita;
   selecionado: boolean;
+  onVer: () => void;
   onEditar: () => void;
   onExcluir: () => void;
 }) {
@@ -402,7 +430,13 @@ function LinhaTabela({
   const moeda = useMoedas().moedaDaCasa(item.casa_id);
 
   return (
-    <View {...hoverProps} style={[styles.tr, hover && styles.trHover, selecionado && styles.trSelecionada]}>
+    <Pressable
+      {...hoverProps}
+      onPress={onVer}
+      accessibilityRole="button"
+      accessibilityLabel={`Ver ${item.observacao || item.origem_nome || 'receita'}`}
+      style={[styles.tr, hover && styles.trHover, selecionado && styles.trSelecionada]}
+    >
       <Text style={[styles.td, COL.data]}>{item.data ? formatDate(item.data) : '—'}</Text>
       <Text style={[styles.td, styles.tdForte, COL.descricao]} numberOfLines={1}>
         {item.receita_fixa_id != null && <IconeRecorrencia />}
@@ -421,6 +455,7 @@ function LinhaTabela({
       </View>
 
       <View style={[COL.acoes, styles.acoes]}>
+        <AcaoTexto label="Ver" cor={cores.primaria} onPress={onVer} />
         {item.pode_editar && (
           <>
             <AcaoTexto label="Editar" cor={cores.primaria} onPress={onEditar} />
@@ -428,7 +463,7 @@ function LinhaTabela({
           </>
         )}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -450,7 +485,7 @@ const COL = StyleSheet.create({
   origem:    { flex: 1, minWidth: 80 },
   pessoa:    { flex: 1, minWidth: 80 },
   valor:     { width: 150, alignItems: 'flex-end' },
-  acoes:     { width: 118 },
+  acoes:     { width: 150 },
 });
 
 const styles = StyleSheet.create({
@@ -486,7 +521,7 @@ const styles = StyleSheet.create({
   tdValor:           { fontSize: 14, fontWeight: '600', color: cores.positivo },
   tdMoeda:           { fontSize: 11, color: cores.textoSuave, marginTop: 2 },
 
-  acoes:             { flexDirection: 'row', gap: 16 },
+  acoes:             { flexDirection: 'row', gap: 14 },
   acaoTexto:         { fontSize: 14 },
   acaoTextoHover:    { textDecorationLine: 'underline' },
 

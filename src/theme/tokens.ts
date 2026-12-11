@@ -54,3 +54,10 @@ export const raio = {
   /** Bottom sheets e modais. */
   lg: 16,
 } as const;
+
+/**
+ * Altura dos campos que ficam lado a lado (data e competência). Cada um mede
+ * diferente por conta própria: o input de data do navegador tem ícone e miolo
+ * próprios; a competência é texto com padding. Com a altura fixa, se alinham.
+ */
+export const alturaCampo = 48;

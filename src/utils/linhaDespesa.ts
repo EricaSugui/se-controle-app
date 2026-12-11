@@ -1,5 +1,6 @@
 import type { Compra, EstadoConversao, ParcelaCaixa } from '@/src/types';
 import { formatarEmMoeda } from './moeda';
+import { acaoDeEdicao, type AcaoDeEdicao } from './acaoDaDespesa';
 
 // Linha da lista de Despesas nos dois eixos:
 // - competência: uma linha por COMPRA, com o valor total;
@@ -38,7 +39,27 @@ export type LinhaDespesa = {
   grupoId: string | null;
   grupoPartes: number;
   grupoPosicao: number;
+  // já entrou num acerto confirmado: troca o Editar e muda o aviso de exclusão
+  emAcerto: boolean;
+  acertoEm: string | null;
 };
+
+const acertoDe = (x: { em_acerto?: boolean; acerto_em?: string | null }) => ({
+  emAcerto: x.em_acerto === true,
+  acertoEm: x.acerto_em ?? null,
+});
+
+/** O que a linha oferece no lugar do Editar (regra em acaoDaDespesa). */
+export function acaoDaLinha(l: LinhaDespesa): AcaoDeEdicao {
+  return acaoDeEdicao({
+    podeEditar: l.pode_editar,
+    emAcerto: l.emAcerto,
+    totalParcelas: l.totalParcelas,
+    moedaOriginal: l.moedaOriginal,
+    ehEstorno: l.estornoDeId != null || l.aIdentificar,
+    canceladas: l.canceladas,
+  });
+}
 
 const grupoDe = (x: Pick<Compra, 'grupo_id' | 'grupo_partes' | 'grupo_posicao'>) => ({
   grupoId: x.grupo_id ?? null,
@@ -87,6 +108,7 @@ export function deCompra(c: Compra): LinhaDespesa {
     ...estornoDe(c),
     totalCompra: c.valor_total != null ? Number(c.valor_total) : c.valor_parcela * c.total_parcelas,
     ...grupoDe(c),
+    ...acertoDe(c),
   };
 }
 
@@ -114,6 +136,7 @@ export function deParcela(p: ParcelaCaixa): LinhaDespesa {
     // as parcelas de uma compra têm o mesmo valor, salvo no conjunto (valor_total vem do back)
     totalCompra: p.valor_total != null ? Number(p.valor_total) : Number(p.valor) * p.total_parcelas,
     ...grupoDe(p),
+    ...acertoDe(p),
   };
 }
 

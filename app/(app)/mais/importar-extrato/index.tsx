@@ -2,6 +2,7 @@ import { moedaDaConta } from '@/src/utils/moeda';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { ExcluirImportacaoSheet } from '@/src/components/domain/ExcluirImportacaoSheet';
 import { EmptyState } from '@/src/components/ui/EmptyState';
 import { escolherArquivo, type ArquivoEscolhido } from '@/src/components/ui/escolherArquivo';
 import type { ErroApi } from '@/src/services/api/client';
@@ -19,7 +20,7 @@ import type { CartaoConta, ImportacaoExtratoListada, ResumoImportacaoExtrato } f
 
 const ACEITAR = '.ofx,.txt,.csv,.xls,.xlsx,.ods,.pdf,application/pdf,application/vnd.oasis.opendocument.spreadsheet,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/x-ofx';
 
-const FORMATOS = 'Conta: Itaú em TXT (melhor), OFX ou PDF · Nubank em CSV ou OFX · BTG em Excel (.xls) · Mercado Pago em PDF. Cartão: fatura do Itaú (.xlsx ou PDF), do BTG (.xlsx ou .ods, salva sem senha), do Nubank (CSV ou PDF) e do Mercado Pago (PDF, com ou sem senha).';
+const FORMATOS = 'Conta: Itaú em TXT (melhor), OFX ou PDF · Nubank em CSV ou OFX · BTG em Excel (.xls) · Mercado Pago em PDF. Cartão: fatura do Itaú (.xlsx ou PDF), do BTG (.xlsx, com ou sem senha, ou .ods), do Nubank (CSV ou PDF) e do Mercado Pago (PDF, com ou sem senha).';
 
 function periodo(i: { periodo_inicio: string | null; periodo_fim: string | null }): string {
   if (!i.periodo_inicio || !i.periodo_fim) return '';
@@ -33,7 +34,7 @@ export default function ImportarExtratoScreen() {
   const [carregando, setCarregando] = useState(true);
   const [importando, setImportando] = useState(false);
   const [resultado, setResultado] = useState<ResumoImportacaoExtrato | null>(null);
-  // PDF com senha: o arquivo espera aqui até a pessoa digitar a senha, que
+  // arquivo com senha (PDF ou planilha): espera aqui até a pessoa digitar a senha, que
   // vai só no envio e é apagada logo depois
   const [aguardandoSenha, setAguardandoSenha] = useState<{ arquivo: ArquivoEscolhido; erro: string } | null>(null);
   const [senha, setSenha] = useState('');
@@ -41,6 +42,9 @@ export default function ImportarExtratoScreen() {
   const [aguardandoTitular, setAguardandoTitular] = useState<{ arquivo: ArquivoEscolhido; senha: string | null; titulo: string; mensagem: string } | null>(null);
   // arquivo que chegou pelo menu de compartilhar do Android: entra no lugar do seletor
   const recebido = useArquivoRecebido();
+  // importação feita na conta errada: a confirmação lista o que sai junto
+  const [excluindo, setExcluindo] = useState<{ id: number; titulo: string } | null>(null);
+  const [excluida, setExcluida] = useState<string | null>(null);
 
   const carregar = useCallback(() => {
     setCarregando(true);
@@ -61,6 +65,7 @@ export default function ImportarExtratoScreen() {
   useFocusEffect(
     useCallback(() => {
       setResultado(null);
+      setExcluida(null);
       carregar();
     }, [carregar])
   );
@@ -77,6 +82,7 @@ export default function ImportarExtratoScreen() {
     setAguardandoTitular(null);
     setAguardandoSenha(null);
     setResultado(null);
+    setExcluida(null);
     if (arquivo.tamanho > TAMANHO_MAXIMO_EXTRATO) {
       notificar('Arquivo grande demais', 'O arquivo passa de 1 MB. Exporte um período menor.');
       return;
@@ -243,6 +249,12 @@ export default function ImportarExtratoScreen() {
         </View>
       )}
 
+      {excluida && (
+        <View style={styles.resultado}>
+          <Text style={styles.resultadoTexto}>{excluida}</Text>
+        </View>
+      )}
+
       {visiveis.length > 0 && <Text style={styles.secao}>Importações</Text>}
     </View>
   );
@@ -256,22 +268,45 @@ export default function ImportarExtratoScreen() {
       ListEmptyComponent={
         visiveis.length === 0 ? <EmptyState titulo="Nenhuma importação ainda" descricao="Escolha a conta e o arquivo exportado do banco." /> : null
       }
-      renderItem={({ item }) => (
-        <Pressable style={styles.lote} onPress={() => revisar(item.id)}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.loteNome}>
-              {item.conta_nome}
-              {item.fatura_vencimento
-                ? ` · fatura com vencimento em ${formatDate(item.fatura_vencimento)}`
-                : periodo(item) ? ` · ${periodo(item)}` : ''}
-            </Text>
-            <Text style={styles.loteDetalhe}>{resumoDoLote(item)}</Text>
-          </View>
-          <Text style={item.pendentes > 0 ? styles.pendentes : styles.tudoCerto}>
-            {item.pendentes > 0 ? `${item.pendentes} para revisar` : 'Tudo revisado'}
-          </Text>
-        </Pressable>
-      )}
+      renderItem={({ item }) => {
+        const titulo = `${item.conta_nome}${
+          item.fatura_vencimento
+            ? ` · fatura com vencimento em ${formatDate(item.fatura_vencimento)}`
+            : periodo(item) ? ` · ${periodo(item)}` : ''
+        }`;
+        return (
+          <Pressable style={styles.lote} onPress={() => revisar(item.id)}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.loteNome}>{titulo}</Text>
+              <Text style={styles.loteDetalhe}>{resumoDoLote(item)}</Text>
+            </View>
+            <View style={styles.loteLado}>
+              <Text style={item.pendentes > 0 ? styles.pendentes : styles.tudoCerto}>
+                {item.pendentes > 0 ? `${item.pendentes} para revisar` : 'Tudo revisado'}
+              </Text>
+              <Pressable
+                hitSlop={8}
+                onPress={() => { setExcluida(null); setExcluindo({ id: item.id, titulo }); }}
+                accessibilityRole="button"
+                accessibilityLabel={`Excluir a importação ${titulo}`}
+              >
+                <Text style={styles.excluir}>Excluir</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        );
+      }}
+      ListFooterComponent={
+        <ExcluirImportacaoSheet
+          importacao={excluindo}
+          onFechar={() => setExcluindo(null)}
+          onExcluida={(texto) => {
+            setExcluindo(null);
+            setExcluida(texto);
+            carregar();
+          }}
+        />
+      }
     />
   );
 }
@@ -307,4 +342,6 @@ const styles = StyleSheet.create({
   loteDetalhe:       { fontSize: 12, color: cores.textoSuave, marginTop: 2 },
   pendentes:         { fontSize: 13, color: cores.primaria, fontWeight: '600' },
   tudoCerto:         { fontSize: 13, color: cores.positivo },
+  loteLado:          { alignItems: 'flex-end', gap: 8 },
+  excluir:           { fontSize: 13, color: cores.negativo },
 });

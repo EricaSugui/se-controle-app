@@ -1,3 +1,4 @@
+import { alturaCampo } from '@/src/theme/tokens';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MonthPicker } from '@/src/components/ui/MonthPicker';
@@ -6,7 +7,8 @@ import { CurrencyInput } from '@/src/components/ui/CurrencyInput';
 import { useMoedaDaCasa } from '@/src/context/MoedasContext';
 import { competenciaDaData } from '@/src/utils/competencia';
 import { soEspacoPessoal } from '@/src/utils/casas';
-import { formatDate } from '@/src/utils/formatters';
+import { formatCurrency, formatDate } from '@/src/utils/formatters';
+import { brutoDaReceita } from '@/src/utils/receita';
 import {
   aplicarSugestaoEm,
   confirmarManual,
@@ -55,6 +57,12 @@ type Props = {
 
 export function ReceitaForm({ values, onChange, casas, membros, origens, contas, vinculadaAFixa = false }: Props) {
   const [seletorCompetenciaVisivel, setSeletorCompetenciaVisivel] = useState(false);
+  // o líquido vem primeiro (é o que entrou na conta); os descontos são opcionais e dão o bruto
+  const [comDescontos, setComDescontos] = useState((values.descontos ?? 0) > 0);
+  useEffect(() => {
+    // receita aberta para edição, ou preenchida depois, que já tem descontos
+    if ((values.descontos ?? 0) > 0) setComDescontos(true);
+  }, [values.descontos]);
   const noEspacoPessoal = casas.find((c) => c.id === values.casaId)?.pessoal === true;
 
   // No espaço pessoal, ou numa casa com uma só pessoa, quem recebeu é sempre ela: preenche
@@ -103,13 +111,13 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
     onChange({ ...values, moedaOriginal: codigo, conversao: 'estimada', conversaoFonte: null, valorBruto: null, descontos: null });
   }
 
-  function alterarBrutoOuDescontos(bruto: number | null, descontos: number | null) {
-    if (bruto != null) {
-      const liquido = bruto - (descontos ?? 0);
-      onChange({ ...values, valorBruto: bruto, descontos, valorLiquido: liquido });
-    } else {
-      onChange({ ...values, valorBruto: bruto, descontos });
-    }
+  function alterarLiquidoOuDescontos(liquido: number | null, descontos: number | null) {
+    onChange({ ...values, valorLiquido: liquido, descontos, valorBruto: brutoDaReceita(liquido, descontos) });
+  }
+
+  function alternarDescontos() {
+    if (comDescontos) alterarLiquidoOuDescontos(values.valorLiquido, null);
+    setComDescontos(!comDescontos);
   }
 
   return (
@@ -212,22 +220,21 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
         </>
       ) : (
         <>
-          <Text style={styles.label}>Valor bruto</Text>
-          <CurrencyInput
-            moeda={moedaDaCasa}
-            value={values.valorBruto}
-            onChange={(v) => alterarBrutoOuDescontos(v, values.descontos)}
-          />
+          <Text style={styles.label}>Valor líquido (o que entrou na conta)</Text>
+          <CurrencyInput moeda={moedaDaCasa} value={values.valorLiquido} onChange={(v) => alterarLiquidoOuDescontos(v, values.descontos)} />
 
-          <Text style={styles.label}>Descontos</Text>
-          <CurrencyInput
-            moeda={moedaDaCasa}
-            value={values.descontos}
-            onChange={(v) => alterarBrutoOuDescontos(values.valorBruto, v)}
-          />
-
-          <Text style={styles.label}>Valor líquido</Text>
-          <CurrencyInput moeda={moedaDaCasa} value={values.valorLiquido} onChange={(v) => set('valorLiquido', v)} />
+          <Pressable onPress={alternarDescontos} accessibilityRole="button">
+            <Text style={styles.link}>{comDescontos ? 'Sem descontos' : 'Teve descontos? (INSS, IR, taxa…)'}</Text>
+          </Pressable>
+          {comDescontos && (
+            <>
+              <Text style={styles.label}>Descontos</Text>
+              <CurrencyInput moeda={moedaDaCasa} value={values.descontos} onChange={(v) => alterarLiquidoOuDescontos(values.valorLiquido, v)} />
+              {values.valorBruto != null && (
+                <Text style={styles.bruto}>Valor bruto: {formatCurrency(values.valorBruto, moedaDaCasa)}</Text>
+              )}
+            </>
+          )}
         </>
       )}
 
@@ -265,18 +272,24 @@ export function ReceitaForm({ values, onChange, casas, membros, origens, contas,
           ))}
       </View>
 
-      <Text style={styles.label}>Data</Text>
-      <DatePickerField
-        valor={values.data}
-        // a competência default acompanha a data do evento (não "hoje");
-        // continua editável no seletor abaixo
-        onSelecionar={(v) => onChange({ ...values, data: v, competencia: competenciaDaData(v) })}
-      />
-
-      <Text style={styles.label}>Competência</Text>
-      <Pressable style={styles.input} onPress={() => setSeletorCompetenciaVisivel(true)}>
-        <Text>{values.competencia}</Text>
-      </Pressable>
+      {/* valores curtos: lado a lado também no celular, como na despesa */}
+      <View style={styles.ladoALado}>
+        <View style={[styles.coluna, styles.metade]}>
+          <Text style={styles.label}>Data</Text>
+          <DatePickerField
+            valor={values.data}
+            // a competência default acompanha a data do evento (não "hoje");
+            // continua editável no seletor ao lado
+            onSelecionar={(v) => onChange({ ...values, data: v, competencia: competenciaDaData(v) })}
+          />
+        </View>
+        <View style={[styles.coluna, styles.metade]}>
+          <Text style={styles.label}>Competência</Text>
+          <Pressable style={[styles.input, styles.campoAoLado]} onPress={() => setSeletorCompetenciaVisivel(true)}>
+            <Text style={styles.valorCampo}>{values.competencia}</Text>
+          </Pressable>
+        </View>
+      </View>
 
       <MonthPicker
         visivel={seletorCompetenciaVisivel}
@@ -295,6 +308,13 @@ const styles = StyleSheet.create({
   hint:            { fontSize: 13, color: '#777', marginTop: 4, flexShrink: 1 },
   linhaHint:       { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   link:            { fontSize: 13, color: '#1565c0', fontWeight: '600', marginTop: 4 },
+  bruto:           { fontSize: 15, fontWeight: '600', marginTop: 6 },
+  ladoALado:       { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  coluna:          { gap: 6 },
+  metade:          { flex: 1 },
+  valorCampo:      { fontSize: 16 },
+  // mesma altura do campo de data ao lado (tokens: alturaCampo)
+  campoAoLado:     { height: alturaCampo, justifyContent: 'center', paddingVertical: 0 },
 
   opcoesContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   opcao:           { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14 },

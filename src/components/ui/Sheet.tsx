@@ -29,7 +29,19 @@ export function Sheet({ visivel, titulo, onFechar, children }: Props) {
       <Pressable style={styles.backdrop} onPress={onFechar} />
 
       <View style={compacto ? styles.folha : styles.card}>
-        <Text style={styles.titulo}>{titulo}</Text>
+        {/* O ✕ deixa claro como fechar: tocar fora também fecha, mas nem todo mundo sabe */}
+        <View style={styles.cabecalho}>
+          <Text style={styles.titulo}>{titulo}</Text>
+          <Pressable
+            onPress={onFechar}
+            hitSlop={10}
+            style={styles.fechar}
+            accessibilityRole="button"
+            accessibilityLabel="Fechar"
+          >
+            <Text style={styles.fecharTexto}>✕</Text>
+          </Pressable>
+        </View>
         {children}
       </View>
     </Modal>
@@ -64,5 +76,8 @@ const styles = StyleSheet.create({
     padding: 20,
   },
 
-  titulo: { fontSize: 16, fontWeight: '600', marginBottom: 12 },
+  cabecalho:   { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 12 },
+  titulo:      { flex: 1, fontSize: 16, fontWeight: '600' },
+  fechar:      { padding: 4, marginTop: -4, marginRight: -4 },
+  fecharTexto: { fontSize: 18, color: cores.textoSuave },
 });

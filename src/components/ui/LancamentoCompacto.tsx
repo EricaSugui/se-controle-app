@@ -73,10 +73,19 @@ type DetalhesProps = {
   onEditar: () => void;
   onExcluir: () => void;
   onFechar: () => void;
+  /** Despesa: abre a página de leitura com tudo. */
+  onVerDetalhes?: () => void;
+  /** Texto do botão de editar (ex.: "Corrigir valor"). */
+  rotuloEditar?: string;
+  /** Excluir sem poder editar (despesa já acertada). Padrão: o mesmo que podeEditar. */
+  podeExcluir?: boolean;
+  /** Por que não há edição; padrão: a falta de permissão. */
+  motivo?: string;
 };
 
 export function DetalhesLancamento({
   visivel, titulo, valor, cor, linhas, marca, moeda = 'BRL', podeEditar, onEditar, onExcluir, onFechar,
+  onVerDetalhes, rotuloEditar = 'Editar', podeExcluir = podeEditar, motivo,
 }: DetalhesProps) {
   return (
     <Sheet visivel={visivel} titulo={titulo} onFechar={onFechar}>
@@ -90,17 +99,27 @@ export function DetalhesLancamento({
           </View>
         ))}
       </View>
-      {podeEditar ? (
+      {onVerDetalhes && (
+        <Pressable style={styles.verDetalhes} onPress={onVerDetalhes} accessibilityRole="button">
+          <Text style={styles.verDetalhesTexto}>Ver detalhes</Text>
+        </Pressable>
+      )}
+      {(podeEditar || podeExcluir) && (
         <View style={styles.detalheAcoes}>
-          <Pressable style={[styles.botao, styles.botaoSecundario]} onPress={onExcluir}>
-            <Text style={[styles.botaoTexto, { color: cores.negativo }]}>Excluir</Text>
-          </Pressable>
-          <Pressable style={[styles.botao, styles.botaoPrimario]} onPress={onEditar}>
-            <Text style={[styles.botaoTexto, { color: cores.textoInverso }]}>Editar</Text>
-          </Pressable>
+          {podeExcluir && (
+            <Pressable style={[styles.botao, styles.botaoSecundario]} onPress={onExcluir}>
+              <Text style={[styles.botaoTexto, { color: cores.negativo }]}>Excluir</Text>
+            </Pressable>
+          )}
+          {podeEditar && (
+            <Pressable style={[styles.botao, styles.botaoPrimario]} onPress={onEditar}>
+              <Text style={[styles.botaoTexto, { color: cores.textoInverso }]}>{rotuloEditar}</Text>
+            </Pressable>
+          )}
         </View>
-      ) : (
-        <Text style={styles.semPermissao}>Só quem lançou ou um administrador da casa pode editar.</Text>
+      )}
+      {!podeEditar && (
+        <Text style={styles.semPermissao}>{motivo ?? 'Só quem lançou ou um administrador da casa pode editar.'}</Text>
       )}
     </Sheet>
   );
@@ -130,5 +149,7 @@ const styles = StyleSheet.create({
   botaoPrimario:   { backgroundColor: cores.primaria },
   botaoSecundario: { borderWidth: 1, borderColor: cores.negativo },
   botaoTexto:      { fontSize: 15, fontWeight: '600' },
+  verDetalhes:     { marginTop: 16, paddingVertical: 10, alignItems: 'center', borderWidth: 1, borderColor: cores.borda, borderRadius: raio.md },
+  verDetalhesTexto:{ fontSize: 15, fontWeight: '600', color: cores.primaria },
   semPermissao:    { marginTop: 20, fontSize: 13, color: cores.textoSuave, textAlign: 'center' },
 });

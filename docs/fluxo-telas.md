@@ -35,6 +35,13 @@
 - No app Android, quando há versão nova publicada, uma faixa no topo oferece
   **Atualizar** (abre o endereço de download) ou **Agora não** (volta na
   próxima vez que o app for aberto do zero).
+- Abaixo da **versão mínima** (Android pelo Remote Config, web pela geração
+  publicada), o app abre só a tela "Atualize o Tenência para continuar",
+  sem o login.
+- Durante a **manutenção parcial** (ligada por SQL, por exemplo numa
+  migration), uma faixa no topo diz que dá para consultar, mas não para
+  lançar ou alterar; quem tenta gravar recebe a mesma mensagem. A faixa some
+  sozinha quando a manutenção acaba (o app confere de minuto em minuto).
 - Usuários já cadastrados recebem convites de casa no **sino** de
   notificações; novos usuários recebem o convite por e-mail.
 - Toda pessoa com login tem um **espaço pessoal** ("Pessoal"): o lugar do
@@ -80,10 +87,25 @@ com Receitas e com "Despesas fixas".
   da fatura que vence no mês), mostrada pela **data da compra**, como a
   fatura nos apps de banco ("2/3"). Celular: agrupada por dia (total do
   dia; "Hoje"/"Ontem" só no mês atual), linha compacta com ›, e o toque abre
-  a janela de detalhes com Editar e Excluir. Desktop: tabela ordenável e
-  edição em painel lateral. Lançamentos vinculados a conta recorrente
-  levam o ↻. A tela de edição também tem **Excluir despesa** (com
-  confirmação), para quem chegou a ela por outro caminho.
+  a janela de detalhes com **Ver detalhes**, Editar e Excluir. Desktop:
+  tabela ordenável; a **linha inteira abre a leitura** (no painel ao lado na
+  tela larga), e a linha tem os links **Ver**, **Editar** e **Excluir**.
+  Lançamentos vinculados a conta recorrente levam o ↻.
+- **Editar, por situação:** quem não lançou nem administra a casa não vê
+  Editar nem Excluir (o motivo aparece). Despesa que **já entrou num
+  acerto** não se edita: à vista, o Editar vira **Corrigir valor** (a antiga
+  fica cancelada, entra outra, e o próximo acerto ajusta); parcelada ou em
+  outra moeda, só excluindo e lançando de novo. Excluir uma despesa acertada
+  avisa que ela não some: fica cancelada, e o próximo acerto ajusta.
+- **Leitura da despesa** (`/despesas/[id]`, `DespesaLeitura`): tudo o que o
+  app sabe, sem formulário: pagamento (forma, conta, cada parcela com data e
+  fatura, canceladas, as partes da compra paga por mais de um meio), quando,
+  casa e acerto (quem paga, como entra no acerto, em que acerto entrou),
+  estornos, comprovantes, imposto de renda e origem (conta recorrente, quem
+  lançou e quando). Registrar estorno e anexar comprovante se faz dali. Os
+  links de outras telas (acerto, conferência de saldo, estornos) abrem a
+  leitura. O formulário fica em `/despesas/[id]/editar`, que também tem
+  **Excluir despesa** (com confirmação).
 - **Nova despesa** (formulário único, `NovaDespesa`): no topo, a pergunta
   opcional "É pagamento de uma conta recorrente?". Ligada, funciona como um
   campo de seleção: a lista (mês de referência com ‹ ›, busca, situação de
@@ -94,8 +116,9 @@ com Receitas e com "Despesas fixas".
   contrato. Conta já paga pede confirmação. Depois o form: **Lançar em** ("Pessoal" ou a casa; some para
   quem só tem o espaço pessoal; já vem com a casa principal), quem gastou
   (não aparece no espaço pessoal),
-  categoria (selector visual), descrição, valor, parcelas, cartão/conta,
-  forma de pagamento, data (competência derivada da data, editável). Ao
+  categoria (selector visual), descrição, À vista ou Parcelado (parcelado: parcelas ao lado do valor de
+  cada parcela), forma de pagamento e depois a conta que combina com ela (crédito: cartões; débito, PIX e
+  boleto: contas correntes, o boleto também a carteira; dinheiro: "dinheiro de quem?"), data (competência derivada da data, editável). Ao
   salvar, volta para a lista. Ajuda curta junto dos conceitos.
 - **Detalhe/edição** de uma compra, com rateio por pagadores quando a
   compra é exceção ao combinado. Em casas sem combinado, o bloco "Acerto
@@ -132,13 +155,20 @@ Espelho de Despesas (simetria entre receitas e despesas).
   por dia e detalhes no celular, tabela e painel lateral no desktop). Caixa:
   receitas com data no mês, pela data do recebimento (sem data ficam de
   fora). Linha: valor, descrição (ou a origem) e, abaixo, origem e pessoa.
+  Como em Despesas, a linha da tabela abre a **leitura**, com os links Ver,
+  Editar e Excluir, e o quadro do celular tem **Ver detalhes**. Receita não
+  entra em acerto: com permissão, sempre se edita.
+- **Leitura da receita** (`/receitas/[id]`, `ReceitaLeitura`): líquido,
+  descontos, bruto, outra moeda e conta onde entrou; data e competência;
+  casa, quem recebeu e origem; receita recorrente, quem lançou e quando.
+  O formulário fica em `/receitas/[id]/editar`.
 - **Nova receita** (formulário único, `NovaReceita`): no topo, "É
   recebimento de uma receita recorrente?", mesmo seletor da despesa.
   Escolher uma receita ajusta casa e pessoa ao contrato (na receita da
   casa, a pessoa é pré-selecionada uma vez e "Nenhuma" é respeitada),
   preenche origem, descrição e valor vazios e usa a conta de destino
   padrão. Depois o form: **Lançar em** (como na despesa),
-  quem recebeu (não aparece no espaço pessoal), origem, descrição, valor bruto, descontos, valor líquido, conta
+  quem recebeu (não aparece no espaço pessoal), origem, descrição, valor líquido (o que entrou; com "Teve descontos?", os descontos e o bruto calculado), conta
   de destino, data, competência. Ao salvar, volta para a lista.
 - **Edição** de uma receita.
 
@@ -149,6 +179,12 @@ os avisos de configuração incompleta (cartão sem conta de débito, contrato
 sem meio padrão etc.) — guiam, não bloqueiam.
 
 ### 5. Mais (hub de gestão)
+A tela abre em **cards por grupo**: Planejamento (despesas fixas, receitas
+fixas, metas, dívidas), Contas e documentos (cartões e contas, importar
+extrato, comprovantes, imposto de renda), Casa (gerenciar casas, repasses,
+relatórios, convidar) e Você (perfil, ajuda, administração). Cada card tem
+ícone, nome e uma linha dizendo para que serve; 2 por linha no celular, 3 ou
+4 nas telas maiores. **Sair** fica no pé, discreto.
 - **Metas** — lista, criação e edição.
 - **Cartões e contas** — lista, novo, detalhe; **faturas** do cartão. **Moeda da conta** (cabeçalho `conta-com-moeda`): o cadastro escolhe a moeda (reais por padrão), a lista mostra a moeda fora de reais e esconde "Conferir saldo"; conta em outra moeda não entra na importação de extrato, só se compartilha com casa da mesma moeda, e os seletores de conta de despesa, receita e contratos mostram só as contas da moeda da casa. **Espaço por moeda** (cabeçalho `espaco-por-moeda`): ao cadastrar uma conta própria numa moeda em que a pessoa não tem casa, o app avisa, confirma e cria o espaço pessoal daquela moeda ("Espaço dólar" etc.) antes de gravar a conta; com casa na moeda (fora de reais), mostra onde a conta fica disponível. O espaço extra aparece com o próprio nome nos seletores, logo depois de "Pessoal"
   (lista e detalhe); **visibilidade/compartilhamento** com casas
@@ -159,13 +195,19 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   titular, não compartilha nem ativa/desativa.
 - **Importar extrato** — escolher a conta corrente ou o cartão e o arquivo
   do banco (extrato: Itaú TXT, OFX ou PDF, Nubank CSV ou OFX, BTG Excel, Mercado Pago PDF; fatura:
-  Itaú `.xlsx` ou PDF, BTG `.xlsx`/`.ods` sem senha, Nubank CSV, Mercado Pago PDF, pedindo a
-  senha quando o PDF tem). Se o nome no cabeçalho do arquivo não for o do
+  Itaú `.xlsx` ou PDF, BTG `.xlsx`/`.ods`, Nubank CSV, Mercado Pago PDF, pedindo a
+  senha quando o PDF ou a planilha `.xlsx` tem). Se o nome no cabeçalho do arquivo não for o do
   titular da conta, pergunta antes de gravar (Importar mesmo assim / Não
   importar). Reenvios sem nada novo não aparecem na lista (salvo se forem o
   único registro de uma fatura), e cada
   pendência conta só na importação que a trouxe. Mostra o resumo (novas, já vistas, saldos
   ignorados, avisos) e a lista de importações com quantos faltam revisar.
+  **Excluir** (na linha da importação, para quando foi feita na conta
+  errada): a confirmação diz quantas linhas saem e quantas ficam (as que
+  vieram também em outra importação), as transferências desfeitas, e lista
+  as despesas e receitas ligadas; as da conta da importação vêm marcadas
+  para excluir junto, e a pessoa pode desmarcar (as desmarcadas ficam, só
+  soltas do extrato; a acertada vira estorno).
   **Revisão**: filtros Para revisar / Resolvidos / Todos, sugestão na
   lista, e um painel por movimento (ao lado no desktop largo, tela cheia no
   celular) com a evidência do banco, a pergunta ("Vamos entender para onde
@@ -176,6 +218,18 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   e **não é gasto nem receita** (motivo e observação). Depois de decidir,
   vai para o próximo (opcional) e pode desfazer. Na fatura, o topo mostra a
   **conferência** do total do banco com o da fatura do Tenência.
+  **Pagamento de fatura** (back 3.62.0): numa saída da conta marcada como
+  pagamento de fatura, o painel pergunta **qual fatura foi paga**, com as
+  faturas dos cartões que vencem perto (a sugerida já marcada, quando o nome
+  do cartão está no extrato ou o valor é o que falta) e "Sem fatura" (cartão
+  fora do Tenência). Resolvida, a linha mostra a fatura e permite trocar. A
+  **tela da fatura** (Cartões e contas → faturas) mostra a situação (em
+  aberto, paga em parte, paga, parcelada, paga a mais), os pagamentos
+  ligados (soltar) e "Ligar pagamento do extrato". **Par com o cartão**: a
+  saída na conta e o crédito "PAGAMENTO" na fatura do cartão (mesmo valor,
+  até 5 dias) aparecem como a outra ponta; concluir com ela marca as duas, com
+  a mesma fatura do cartão, e desfazer qualquer uma volta as duas. Linha
+  resolvida sem par mostra "Ligar ao crédito no cartão" (ou "à saída na conta").
 - **Comprovantes** — a **caixa de entrada**: notas (foto ou PDF) guardadas
   que ainda não têm despesa. Escolhe a casa, **anexa um arquivo** ou **tira
   uma foto** (no celular abre a câmera). Imagem, da câmera ou escolhida,
@@ -204,7 +258,8 @@ sem meio padrão etc.) — guiam, não bloqueiam.
   → Grupos → Envio de comprovantes); quem não está vê só o aviso, e continua
   vendo e apagando o que já enviou. **Apagar para sempre** é só de quem
   enviou; o admin da casa arquiva.
-- **Meus comprovantes** — tudo o que a pessoa enviou, agrupado por casa, com
+- **Meus comprovantes** (link no pé de Comprovantes; não tem card próprio em
+  Mais) — tudo o que a pessoa enviou, agrupado por casa, com
   **Baixar tudo (ZIP)** e por casa. Em casa de onde saiu: ver, baixar, deixar
   privado e apagar, sem os dados da despesa.
 - **Imposto de renda** — revisão das despesas **dedutíveis** do ano (hoje o

@@ -11,6 +11,7 @@ import { CenteredColumn } from '@/src/components/ui/CenteredColumn';
 import { ABAS } from '@/src/navigation/abas';
 import { EnvironmentBanner } from '@/src/components/ui/EnvironmentBanner';
 import { AvisoDeVersao } from '@/src/components/ui/AvisoDeVersao';
+import { AvisoDeManutencao } from '@/src/components/ui/AvisoDeManutencao';
 import { useOnboarding } from '@/src/context/OnboardingContext';
 import { NotificationBell } from '@/src/components/ui/NotificationBell';
 import { PerguntaPaisDeResidencia } from '@/src/components/domain/PerguntaPaisDeResidencia';
@@ -42,6 +43,7 @@ export default function AppLayout() {
       <CenteredColumn>
         <EnvironmentBanner />
         <AvisoDeVersao />
+        <AvisoDeManutencao />
         <Tabs
           screenOptions={{
             // Ao sair de uma aba, a pilha dela volta para a primeira tela.

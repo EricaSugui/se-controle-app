@@ -18,6 +18,7 @@ import { EstornoDaDespesa } from '@/src/components/domain/EstornoDaDespesa';
 import { EstornoSalvo } from '@/src/components/domain/EstornoSalvo';
 import { ParcelasCanceladas } from '@/src/components/domain/ParcelasCanceladas';
 import { ehEstorno } from '@/src/utils/estorno';
+import { mensagemDeExclusao } from '@/src/utils/acaoDaDespesa';
 import type { MarcacaoAtual } from '@/src/components/domain/MarcacaoFiscal';
 import { ajusteDeEscopo, type OcorrenciaRecorrente } from '@/src/utils/vinculoRecorrencia';
 import { formatCurrency, formatDate } from '@/src/utils/formatters';
@@ -238,9 +239,11 @@ function CompraEditorSimples({ id, onSalvo, onCarregado }: Props) {
   }
 
   function confirmarExcluir() {
-    const descricao = salva?.descricao ? ` (${salva.descricao})` : '';
+    const mensagem = mensagemDeExclusao({
+      descricao: salva?.descricao ?? null, emAcerto: salva?.em_acerto === true, acertoEm: salva?.acerto_em ?? null, grupoPartes: 0,
+    });
     confirmar(
-      { titulo: 'Excluir despesa', mensagem: `Deseja excluir esta despesa${descricao}? Todas as parcelas serão removidas.`, textoConfirmar: 'Excluir' },
+      { titulo: 'Excluir despesa', mensagem, textoConfirmar: 'Excluir' },
       () => {
         deleteCompra(id)
           .then(onSalvo)
