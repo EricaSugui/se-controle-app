@@ -41,16 +41,22 @@ app/
     │                            src/navigation/abas.ts; banner de ambiente; sino;
     │                            redireciona p/ onboarding quando status = not_started
     ├── dashboard/index        ← inclui o checklist de onboarding
-    ├── despesas/              ← index (lista), novo, [id] (detalhe/edição)
-    ├── receitas/              ← index (lista), novo, [id] (edição)
+    ├── despesas/              ← index (lista), novo, [id] (leitura), [id]/editar
+    ├── receitas/              ← index (lista), novo, [id] (leitura), [id]/editar
     ├── projecao/index         ← saldo projetado
     ├── onboarding/index       ← wizard "Comece aqui" (aba oculta da sidebar)
     └── mais/                  ← hub de gestão
-        ├── index              ← menu
+        ├── index              ← cards por grupo (Planejamento, Contas e documentos,
+        │                         Casa, Você); Sair no pé
         ├── metas/             ← index, novo, [id]
-        ├── cartoes-contas/    ← index, novo, [id], faturas, fatura, visibilidade
-        ├── importar-extrato/  ← index (importar + lotes), [id] (revisão, com
-        │                         PainelMovimento)
+        ├── cartoes-contas/    ← index, novo, [id], faturas, fatura (situação e
+        │                         pagamentos ligados), carteira, conferir, visibilidade
+        ├── dividas/           ← index, nova, [id], quitar
+        ├── comprovantes/      ← index, meus
+        ├── imposto-de-renda/  ← index (jornada fiscal escondida)
+        ├── receber-arquivo    ← destino do "Compartilhar para o Tenência" (Android)
+        ├── importar-extrato/  ← index (importar + lotes, excluir importação), [id]
+        │                         (revisão, com PainelMovimento)
         ├── repasses           ← repasses esperando confirmação (confirmar,
         │                         contestar, desfazer)
         ├── despesas-fixas/    ← index (status), contratos, novo, [id], pagamento (→ NovaDespesa), justificar, reajuste
@@ -189,6 +195,17 @@ de senha, convites internos e exibição dos membros da casa.
   da DATA escolhida, não de hoje.
 - **Texto para o usuário diz "Tenência"**; identificadores técnicos seguem
   "se-controle" (ver tabela no topo).
+- **`X-App-Suporta`** (em `client.ts`) diz ao back o que este app entende
+  (`conciliacao-multipla`, `carteira` etc.); sem a capacidade, o back responde
+  no formato antigo, para a APK antiga não quebrar.
+- **`Idempotency-Key`**: cada POST de lançamento manda um UUID
+  (`ChaveDeEnvio`, em `utils/chaveDeEnvio.ts`), o mesmo enquanto o conteúdo
+  não muda e outro quando a pessoa muda os dados; se a resposta se perder e
+  ela salvar de novo, o back devolve o lançamento já gravado.
+- **Manutenção parcial**: o app confere `GET /health/manutencao` ao abrir,
+  ao voltar o foco e, durante a manutenção, de minuto em minuto; uma gravação
+  recusada com `codigo: "manutencao"` também liga a faixa
+  (`AvisoDeManutencao`).
 
 ## Testes e desenvolvimento
 
@@ -327,12 +344,18 @@ do Firebase e App Distribution, assinatura).
   `{"versao":"1.2.0","versao_codigo":3,"url":"https://..."}`; o script de distribuição imprime a
   linha pronta. O app compara com o próprio `versionCode`; no PROD consulta no máximo de hora em
   hora. Sem o parâmetro, não há aviso. O TCC não consulta. APKs anteriores à 1.2.0 não avisam.
-- **Versão mínima obrigatória** (a partir da APK que trouxer `AtualizacaoObrigatoria`): o campo opcional
+- **Tag por APK de PROD:** o `android:distribute` marca o commit com `apk-vX.Y.Z` e envia a tag (desde a
+  1.8.0). Exige a árvore sem alteração nos arquivos versionados e recusa versão com tag já existente.
+- **Versão mínima obrigatória** (a partir da APK 1.9.0, versionCode 10, a primeira com `AtualizacaoObrigatoria`): o campo opcional
   `"versao_codigo_minima": N` no mesmo JSON faz a APK com `versionCode` menor que N abrir só a tela "Atualize o
   Tenência para continuar", sem o login. Tirar o campo desfaz. A mínima acima de `versao_codigo` é ignorada. Na
   web, o equivalente é `GERACAO_WEB` (`src/utils/versaoWeb.ts`), publicada na `<meta name="tenencia-geracao">` do
   `index.html`: somar 1 só numa release que quebra a aba antiga. Plano: se-controle-workspace,
   `docs/planos/versao-minima.md`.
+- **Compartilhar para o Tenência** (desde a APK 1.8.0): o filtro de intent está escrito à mão em
+  `android/app/src/main/AndroidManifest.xml` (versionado; não rodar o prebuild sem revisar o diff) e
+  abre `mais/receber-arquivo`, que pergunta se o arquivo é extrato ou fatura (vai para a importação)
+  ou comprovante (vai para a caixa de entrada); só arquivos, não texto nem link.
 - Assinatura release: keystore e senhas vêm das propriedades Gradle
   `TENENCIA_UPLOAD_STORE_FILE`, `TENENCIA_UPLOAD_STORE_PASSWORD`,
   `TENENCIA_UPLOAD_KEY_ALIAS` e `TENENCIA_UPLOAD_KEY_PASSWORD`

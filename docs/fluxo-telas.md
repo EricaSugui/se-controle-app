@@ -30,7 +30,7 @@
   com sidebar lateral — nenhuma tela é duplicada, muda só a moldura.
 - Acesso: login por e-mail/senha (Supabase). Cadastro novo, confirmação de
   e-mail, recuperação de senha e entrada por **convite** (link que já
-  vincula a pessoa à casa). Pessoa criada sem login (ex.: Karina) entra
+  vincula a pessoa à casa). Pessoa criada sem login (ex.: a irmã da autora) entra
   depois vinculando a conta.
 - No app Android, quando há versão nova publicada, uma faixa no topo oferece
   **Atualizar** (abre o endereço de download) ou **Agora não** (volta na
