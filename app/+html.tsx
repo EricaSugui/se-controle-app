@@ -2,6 +2,7 @@ import { ScrollViewStyleReset } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
 import { cores, raio } from '@/src/theme/tokens';
 import { GERACAO_WEB } from '@/src/utils/versaoWeb';
+import { SPLASH_ESMAECER_MS } from '@/src/utils/splashWeb';
 
 // Shell HTML do web. Sem este arquivo o expo-router usa um default que
 // serve `lang="en"` num app todo em português.
@@ -27,7 +28,43 @@ const estilos = `
   text-align: left;
   margin: 0;
 }
+
+/* Splash da web (src/utils/splashWeb.ts): o creme e o logo da splash da APK,
+   por cima de tudo até o app ficar pronto. */
+#splash-web {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FDF6EF;
+  transition: opacity ${SPLASH_ESMAECER_MS}ms ease-out;
+}
+#splash-web img {
+  width: min(72vw, 360px);
+  height: auto;
+}
+#splash-web.saindo {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #splash-web { transition: none; }
+}
 `;
+
+// Marca quando a splash vai de fato para a tela (o primeiro quadro desenhado), para o
+// tempo mínimo contar dali, e não do início da navegação: a espera pelo HTML e a página
+// anterior segurada pelo navegador ao recarregar não comem o mínimo.
+// Se o app nunca ficar pronto (erro ao carregar), a splash não pode esconder a
+// tela para sempre: sai sozinha depois de 15 s.
+const travaDaSplash = `(function () {
+  var s = document.getElementById('splash-web');
+  if (!s) return;
+  requestAnimationFrame(function () { s.setAttribute('data-visivel-desde', String(performance.now())); });
+  setTimeout(function () { s.remove(); }, 15000);
+})();`;
 
 export default function Root({ children }: PropsWithChildren) {
   return (
@@ -54,7 +91,13 @@ export default function Root({ children }: PropsWithChildren) {
 
         <style dangerouslySetInnerHTML={{ __html: estilos }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <div id="splash-web" aria-hidden="true">
+          <img src="/splash.png" alt="" width={640} height={184} />
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: travaDaSplash }} />
+        {children}
+      </body>
     </html>
   );
 }
