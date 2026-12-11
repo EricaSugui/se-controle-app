@@ -5,7 +5,7 @@
 // carregamento rápido ela ainda aparece como splash, e com o lento sai na hora, sem somar espera.
 
 /** Tempo mínimo da splash na tela, contado desde a abertura da página. */
-export const SPLASH_MINIMO_MS = 1000;
+export const SPLASH_MINIMO_MS = 2000;
 
 /** Duração do esmaecer na saída; igual à transição do CSS em app/+html.tsx. */
 export const SPLASH_ESMAECER_MS = 300;

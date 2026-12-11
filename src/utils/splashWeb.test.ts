@@ -7,7 +7,7 @@ describe('tempo mínimo da splash na web', () => {
   });
 
   it('com o app pronto depois do mínimo, sai na hora, sem somar espera', () => {
-    expect(esperaDaSplash(2500)).toBe(0);
+    expect(esperaDaSplash(SPLASH_MINIMO_MS + 500)).toBe(0);
     expect(esperaDaSplash(SPLASH_MINIMO_MS)).toBe(0);
   });
 
