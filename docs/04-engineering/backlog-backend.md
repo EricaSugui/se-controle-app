@@ -28,8 +28,8 @@
   GET /casas/:id/acerto (conta corrente entre pessoas) + POST/DELETE de
   pagamentos/adiantamentos; eixo competência|caixa com precedência
   casa→compra. Implementa em código a regra de `regra-rateio-custeio.md`.
-  Dados de produção: Karina criada (pessoa 39, admin da casa 2, sem login)
-  e combinado JUL-26 registrado (Karina 100 / Erica 0). **Frontend
+  Dados de produção: a irmã da autora criada como pessoa (admin da casa,
+  sem login) e combinado JUL-26 registrado (irmã 100 / autora 0). **Frontend
   concluído** (PR #37 do se-controle-rn, jul/2026).
 
 ## Próximos candidatos

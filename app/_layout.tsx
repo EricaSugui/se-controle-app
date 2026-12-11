@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import Head from 'expo-router/head';
 import * as SplashScreen from 'expo-splash-screen';
@@ -8,6 +9,7 @@ import { OnboardingProvider, useOnboarding } from '@/src/context/OnboardingConte
 import { MoedasProvider } from '@/src/context/MoedasContext';
 import { AtualizacaoObrigatoria } from '@/src/components/ui/AtualizacaoObrigatoria';
 import { useAtualizacaoObrigatoria } from '@/src/hooks/useAtualizacaoObrigatoria';
+import { esconderSplashWeb } from '@/src/utils/splashWeb';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,6 +24,8 @@ function AppInitializer() {
   useEffect(() => {
     if (ready) {
       void SplashScreen.hideAsync();
+      // na web o expo-splash-screen não faz nada; a splash é o bloco do HTML
+      if (Platform.OS === 'web') esconderSplashWeb();
     }
   }, [ready]);
 
