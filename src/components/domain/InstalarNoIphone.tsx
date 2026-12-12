@@ -20,7 +20,7 @@ import {
 
 const PASSOS: { icone: keyof typeof Ionicons.glyphMap; texto: string }[] = [
   { icone: 'share-outline', texto: 'Toque em Compartilhar, o quadrado com a seta para cima. Se ele não estiver na barra do navegador, toque antes no botão de menu ao lado do endereço (··· ou ≡).' },
-  { icone: 'add-circle-outline', texto: 'Role as opções e toque em "Adicionar à Tela de Início".' },
+  { icone: 'add-circle-outline', texto: 'Toque em "Ver Mais" (a seta para baixo) e depois em "Adicionar à Tela de Início". Sem "Ver Mais", role as opções até achar.' },
   { icone: 'checkmark-circle-outline', texto: 'Toque em "Adicionar". O ícone do Tenência aparece na tela de início.' },
 ];
 
