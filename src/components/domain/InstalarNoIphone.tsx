@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/src/components/ui/Button';
 import { Sheet } from '@/src/components/ui/Sheet';
@@ -19,7 +19,7 @@ import {
 // Instalar na tela de início do iPhone ou iPad (docs/planos/instalar-no-iphone.md, no workspace).
 
 const PASSOS: { icone: keyof typeof Ionicons.glyphMap; texto: string }[] = [
-  { icone: 'share-outline', texto: 'Toque em Compartilhar, o quadrado com a seta para cima (no iPhone, na barra do navegador; no iPad, no alto).' },
+  { icone: 'share-outline', texto: 'Toque em Compartilhar, o quadrado com a seta para cima. Se ele não estiver na barra do navegador, toque antes no botão de menu ao lado do endereço (··· ou ≡).' },
   { icone: 'add-circle-outline', texto: 'Role as opções e toque em "Adicionar à Tela de Início".' },
   { icone: 'checkmark-circle-outline', texto: 'Toque em "Adicionar". O ícone do Tenência aparece na tela de início.' },
 ];
@@ -28,7 +28,7 @@ const PASSOS: { icone: keyof typeof Ionicons.glyphMap; texto: string }[] = [
 export function JanelaComoInstalar({ visivel, onFechar, onJaInstalei }: { visivel: boolean; onFechar: () => void; onJaInstalei?: () => void }) {
   return (
     <Sheet visivel={visivel} titulo="Instalar no iPhone ou iPad" onFechar={onFechar}>
-      <View style={styles.janela}>
+      <ScrollView contentContainerStyle={styles.janela}>
         {PASSOS.map((p, i) => (
           <View key={p.icone} style={styles.passo}>
             <View style={styles.numero}>
@@ -45,7 +45,7 @@ export function JanelaComoInstalar({ visivel, onFechar, onJaInstalei }: { visive
           </Text>
         </View>
         {onJaInstalei && <Button label="Pronto, já instalei" onPress={onJaInstalei} />}
-      </View>
+      </ScrollView>
     </Sheet>
   );
 }
