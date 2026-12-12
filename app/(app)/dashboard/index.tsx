@@ -7,6 +7,7 @@ import { useHover } from '@/src/hooks/useHover';
 import { MonthPicker } from '@/src/components/ui/MonthPicker';
 import { EmptyState } from '@/src/components/ui/EmptyState';
 import { OnboardingChecklist } from '@/src/components/domain/OnboardingChecklist';
+import { CartaoInstalarNoIphone } from '@/src/components/domain/InstalarNoIphone';
 import { getStatusDespesasFixas } from '@/src/services/api/despesasFixas';
 import { getStatusReceitasFixas } from '@/src/services/api/receitasFixas';
 import { getRepasses } from '@/src/services/api/repasses';
@@ -153,6 +154,9 @@ export default function DashboardScreen() {
             onPress={() => router.push('/(app)/mais/repasses' as Href)}
           />
         )}
+
+        {/* só no iPhone ou iPad, pelo navegador, para quem ainda não tem o app na tela de início */}
+        <CartaoInstalarNoIphone />
 
         <OnboardingChecklist
           casa={data.casas[0]}

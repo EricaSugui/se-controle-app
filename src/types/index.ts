@@ -50,6 +50,8 @@ export type Usuario = {
   casa_principal_id: number | null;
   // país onde mora (espaço por moeda): null = ainda não respondeu, o app pergunta; ausente = back antigo
   pais_residencia?: 'BR' | 'US' | 'JP' | null;
+  // último dia em que abriu pelo app instalado na tela de início, por tipo de aparelho; ausente = back antigo
+  app_instalado?: { iphone: string | null; ipad: string | null };
 };
 
 export type OnboardingPerfil = 'individual' | 'responsavel' | 'convidado';
