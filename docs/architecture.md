@@ -303,6 +303,13 @@ até a baseline do TCC.
   `display: standalone`, cor `#FDF6EF`) e as metas de `app/+html.tsx`
   (incluindo `apple-mobile-web-app-*` para "Adicionar à Tela de Início"
   no iPhone).
+- **Instalar no iPhone** (`src/utils/instalarNoIphone.ts`, `components/domain/InstalarNoIphone.tsx`):
+  no iPhone ou iPad pelo navegador (iPad também pelo UA "Macintosh" com toque), o Dashboard mostra o
+  cartão "Use o Tenência como app", com "Como instalar", "Agora não" (some por 30 dias) e "Não mostrar
+  mais"; a escolha fica no `localStorage` (`tenencia:instalar-no-iphone`). Aberto pelo ícone
+  (`navigator.standalone` ou `display-mode: standalone`), o `getMe` manda `X-App-Instalado: iphone|ipad`
+  e o back guarda o dia; o cartão some naquele tipo de aparelho enquanto esse dia tiver menos de 60
+  dias. A Ajuda tem o item fixo "Instalar no iPhone".
 - Ícones web/PWA ficam em `public/` (`favicon.png`, `apple-touch-icon.png`,
   `pwa-192.png`, `pwa-512.png`); os originais centralizados estão em
   `assets/images/`.

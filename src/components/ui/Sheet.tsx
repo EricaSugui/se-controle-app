@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useBreakpoint } from '@/src/hooks/useBreakpoint';
 import { cores, raio } from '@/src/theme/tokens';
 
@@ -18,6 +19,15 @@ type Props = {
 // onde o polegar alcança.
 export function Sheet({ visivel, titulo, onFechar, children }: Props) {
   const { compacto } = useBreakpoint();
+  const [pe, setPe] = useState(0);
+
+  // No Safari do iPhone, o que é fixo na tela vai até o fim dela, por baixo da barra
+  // flutuante do navegador, mas a página termina acima da barra. A folha sobe essa
+  // diferença para terminar junto com a página; nos outros navegadores ela é zero.
+  const medirPe = (e: LayoutChangeEvent) => {
+    const pagina = typeof document !== 'undefined' ? document.documentElement.clientHeight : 0;
+    setPe(pagina > 0 ? Math.max(0, Math.round(e.nativeEvent.layout.height - pagina)) : 0);
+  };
 
   return (
     <Modal
@@ -26,9 +36,13 @@ export function Sheet({ visivel, titulo, onFechar, children }: Props) {
       animationType={compacto ? 'slide' : 'fade'}
       onRequestClose={onFechar}
     >
-      <Pressable style={styles.backdrop} onPress={onFechar} />
+      <Pressable
+        style={styles.backdrop}
+        onPress={onFechar}
+        onLayout={Platform.OS === 'web' ? medirPe : undefined}
+      />
 
-      <View style={compacto ? styles.folha : styles.card}>
+      <View style={compacto ? [styles.folha, pe > 0 && { bottom: pe }] : styles.card}>
         {/* O ✕ deixa claro como fechar: tocar fora também fecha, mas nem todo mundo sabe */}
         <View style={styles.cabecalho}>
           <Text style={styles.titulo}>{titulo}</Text>

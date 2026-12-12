@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/src/components/ui/Button';
+import { JanelaComoInstalar } from '@/src/components/domain/InstalarNoIphone';
+import { abertoPeloAppInstalado, aparelhoDesteNavegador, guardarEscolhaDoCartao } from '@/src/utils/instalarNoIphone';
 import { router } from 'expo-router';
 import { useOnboarding } from '@/src/context/OnboardingContext';
 import { cores, raio } from '@/src/theme/tokens';
@@ -73,6 +76,9 @@ const SECOES = [
 
 export default function AjudaScreen() {
   const { reabrir } = useOnboarding();
+  const [instalar, setInstalar] = useState(false);
+  // "Pronto, já instalei" só no iPhone ou iPad, pelo navegador
+  const podeInstalar = aparelhoDesteNavegador() !== null && !abertoPeloAppInstalado();
 
   async function reverPrimeirosPassos() {
     await reabrir();
@@ -93,6 +99,19 @@ export default function AjudaScreen() {
           <Text style={styles.cardTexto}>{secao.texto}</Text>
         </View>
       ))}
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitulo}>Instalar no iPhone</Text>
+        <Text style={styles.cardTexto}>
+          No iPhone e no iPad, dá para colocar o Tenência na tela de início: ele abre em tela cheia, como um app, sem as barras do navegador.
+        </Text>
+        <Button label="Como instalar" variant="outline" onPress={() => setInstalar(true)} />
+      </View>
+      <JanelaComoInstalar
+        visivel={instalar}
+        onFechar={() => setInstalar(false)}
+        onJaInstalei={podeInstalar ? () => { guardarEscolhaDoCartao({ jaInstalei: true }); setInstalar(false); } : undefined}
+      />
     </ScrollView>
   );
 }

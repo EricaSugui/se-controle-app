@@ -76,7 +76,10 @@ Estado do mês por casa: receitas, gastos, saldo e "minha parte" (pelo
 combinado de custeio). Alterna eixo **competência/caixa** e mês. Abre na
 **casa principal** escolhida no perfil. É o mapa, não o tribunal — mostra
 situação, não julga. O sino da barra superior permite consultar e aceitar
-convites pendentes.
+convites pendentes. No iPhone ou iPad pelo navegador aparece o cartão "Use o
+Tenência como app", que abre os 3 passos de "Adicionar à Tela de Início"; some
+com "Agora não" (30 dias), "Não mostrar mais" ou depois que o app é aberto pelo
+ícone.
 
 ### 2. Despesas
 Rota e tela "Despesas" (`/despesas`); no código e na API, "compras". Par
@@ -303,7 +306,8 @@ relatórios, convidar) e Você (perfil, ajuda, administração). Cada card tem
 - **Convidar** — gera convite para entrar numa casa.
 - **Ajuda e como usar** — primeiros passos, como registrar um gasto, caixa
   e competência, combinado, acerto, importar extrato e fatura, relatórios e
-  convites; permite rever o wizard de primeiro uso.
+  convites; permite rever o wizard de primeiro uso e mostra como instalar
+  no iPhone.
 - **Perfil** — dados da pessoa, fuso horário e **casa principal**.
 - **Administração** — só para admin do sistema: gestão dos catálogos
   (categorias, formas de pagamento, origens de receita).
